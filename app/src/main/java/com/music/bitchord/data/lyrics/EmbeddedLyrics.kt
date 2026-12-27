@@ -73,7 +73,7 @@ object EmbeddedLyrics {
                 ?: return@withContext null
             // The same last pass the network sources get, so a downloaded track
             // and a streamed one draw their backing vocals the same way.
-            linesOf(raw)?.withBackgroundVocals()
+            linesOf(raw)?.withBackgroundVocals()?.let(ChineseScript::lines)
         }
 
     /**

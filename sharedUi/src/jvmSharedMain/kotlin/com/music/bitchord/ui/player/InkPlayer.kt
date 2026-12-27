@@ -130,8 +130,9 @@ private const val AWAKE_MS = 9_000L
  * The player in OLED mode: a lyric on black.
  *
  * The cover is a small square of colour in the corner and everything else is a
- * line. Left alone, the controls go out and only the words are lit; the first
- * touch brings them back and does nothing else. What does stay on screen moves
+ * line. Left alone, whichever way the words are set, it becomes the page the
+ * lock shows (see [InkAlone]); the first touch brings the controls back and
+ * does nothing else. What does stay on screen moves
  * by a couple of dp now and then, so no pixel is asked to hold still all night.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -185,8 +186,11 @@ internal fun InkPlayer(
     val hideStatusBar by PlayerSettings.hideStatusBar.collectAsStateWithLifecycle()
     // Locked to the words: the whole screen is theirs and no touch reaches anything.
     var sealed by rememberSaveable { mutableStateOf(false) }
-    HideStatusBar(hideStatusBar && !sealed)
-    HideSystemBars(sealed)
+    // Left alone, the player turns into the same page by itself, but for the lock: a touch brings it back.
+    var awake by remember { mutableStateOf(true) }
+    val alone = sealed || !awake
+    HideStatusBar(hideStatusBar && !alone)
+    HideSystemBars(alone)
     // Not while paused: a still page has no reason to hold the screen up.
     KeepScreenOn(sealed && isPlaying)
     val haptics = rememberHaptics()
@@ -263,12 +267,19 @@ internal fun InkPlayer(
 
     // ---- Going dark ----
     var touches by remember { mutableIntStateOf(0) }
-    var awake by remember { mutableStateOf(true) }
-    LaunchedEffect(touches, isPlaying, page, overlay, song.videoId, sealed) {
-        awake = true
-        if (isPlaying && page == InkPage.WORDS && !overlay && !sealed) {
-            delay(AWAKE_MS)
-            awake = false
+    // Words with no times have to be read and turned by hand; the list of songs likewise.
+    val reading = page == InkPage.QUEUE || (page == InkPage.LYRICS && timed == null && !lyrics.isNullOrEmpty())
+    LaunchedEffect(touches, page, overlay, sealed, reading) { awake = true }
+    LaunchedEffect(touches, page, overlay, sealed, reading, isPlaying, awake) {
+        if (awake) {
+            if (isPlaying && !reading && !overlay && !sealed) {
+                delay(AWAKE_MS)
+                awake = false
+            }
+        } else if (!isPlaying) {
+            // Paused, and not just catching its breath between two songs.
+            delay(900)
+            awake = true
         }
     }
     val lit by animateFloatAsState(if (awake) 1f else 0f, tween(if (awake) 260 else 1_400, easing = FastOutSlowInEasing), label = "inkLit")
@@ -469,14 +480,19 @@ internal fun InkPlayer(
             },
     ) {
         AnimatedContent(
-            targetState = sealed,
-            transitionSpec = { fadeIn(tween(620, delayMillis = 160)) togetherWith fadeOut(tween(240)) },
+            targetState = alone,
+            transitionSpec = {
+                // Asked for, it comes at once; by itself, it takes its time.
+                if (targetState && !sealed) fadeIn(tween(1_000, delayMillis = 420)) togetherWith fadeOut(tween(520))
+                else fadeIn(tween(620, delayMillis = 160)) togetherWith fadeOut(tween(240))
+            },
             label = "inkSealed",
-        ) { alone ->
-            if (alone) InkAlone(
+        ) { bare ->
+            if (bare) InkAlone(
                 song, nudges, { undo.value },
+                bolted = sealed,
                 resting = !moving || silent,
-                lull = lull && (page != InkPage.LYRICS || timed == null),
+                lull = lull,
                 moving = moving,
                 rest = when {
                     restsIn == null -> null
@@ -574,6 +590,8 @@ internal fun InkAlone(
     song: Song,
     nudges: Int,
     undo: () -> Float,
+    /** Whether there is a lock to show the way out of. */
+    bolted: Boolean,
     /** Nobody singing just now. */
     resting: Boolean,
     /** A long rest: the middle of the page is the cover's. */
@@ -589,7 +607,7 @@ internal fun InkAlone(
 ) {
     var hint by remember { mutableStateOf(false) }
     var fresh by remember { mutableStateOf(true) }
-    LaunchedEffect(nudges) { hint = true; delay(2_200); hint = false }
+    LaunchedEffect(nudges, bolted) { hint = bolted; delay(2_200); hint = false }
     // Left alone it sinks to a night light; a touch brings it back.
     var deep by remember { mutableStateOf(false) }
     LaunchedEffect(nudges) { deep = false; delay(20_000); deep = true }
@@ -631,7 +649,8 @@ internal fun InkAlone(
                 Spacer(Modifier.weight(1f))
                 InkClockText(clock.date + (clock.battery?.let { "　$it%" } ?: ""), 13)
             }
-            Box(Modifier.weight(1f).fillMaxWidth()) { words() }
+            // A page of lines has something in its middle even while nobody sings: it makes way.
+            Box(Modifier.weight(1f).fillMaxWidth().graphicsLayer { alpha = (1f - lift.value / 0.3f).coerceIn(0f, 1f) }) { words() }
             // Kept clear at the foot, so what comes and goes never crosses a line of the song.
             Box(Modifier.fillMaxWidth().height(if (flat) 46.dp else 64.dp), contentAlignment = Alignment.Center) {
                 if (flat) {

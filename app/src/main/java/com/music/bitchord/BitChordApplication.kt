@@ -116,7 +116,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         migrateScriptOnlyAppLocale()
         LyricsTranslation.cacheDir = cacheDir
         com.music.bitchord.flowrics.FlowLyrics.init(this)
-        com.music.bitchord.flowrics.FlowLyrics.traditional = {
+        com.music.bitchord.data.lyrics.ChineseScript.source = { assets.open("chinese/st.txt") }
+        com.music.bitchord.data.lyrics.ChineseScript.wanted = {
             val tag = AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag() ?: java.util.Locale.getDefault().toLanguageTag()
             com.music.bitchord.data.LocaleTags.translationWireTarget(tag).equals("zh-TW", ignoreCase = true)
         }

@@ -37,6 +37,7 @@ import com.halilibo.richtext.ui.RichTextStyle
 import com.halilibo.richtext.ui.material3.RichText
 import com.music.bitchord.R
 import com.music.bitchord.data.AppUpdateChecker
+import com.music.bitchord.ui.player.inkEdge
 import com.music.bitchord.data.settings.AppSettings
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
@@ -113,6 +114,7 @@ fun UpdateAvailableDialog(
         Column(
             modifier = Modifier
                 .width(ALERT_WIDTH)
+                .inkEdge(shape)
                 .clip(shape)
                 .then(
                     if (reduceDynamicBlur) {

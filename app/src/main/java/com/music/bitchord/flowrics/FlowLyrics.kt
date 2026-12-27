@@ -1,6 +1,7 @@
 package com.music.bitchord.flowrics
 
 import android.content.Context
+import com.music.bitchord.data.lyrics.ChineseScript
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.LyricSyllable
 import com.music.bitchord.data.lyrics.LyricWord
@@ -21,10 +22,6 @@ import kotlin.math.abs
 /** 流詞's search, in this player's terms: its lines, translations found with them, and the listener's own choice. */
 object FlowLyrics {
     private var store: File? = null
-
-    /** Whether Chinese is shown in Traditional characters. Read each time: the language can change. */
-    @Volatile
-    var traditional: () -> Boolean = { true }
 
     /** A song's lyrics were chosen, or the choice was dropped. */
     val changed = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
@@ -119,7 +116,7 @@ object FlowLyrics {
 
     /** Somebody's translation of [lines], line for line and blank where there is none; null when nobody has one. */
     suspend fun notes(trackId: String, query: SongQuery, lines: List<LyricLine>): List<String>? = withContext(Dispatchers.IO) {
-        val file = store?.let { File(it, trackId.filter { c -> c.isLetterOrDigit() || c == '-' || c == '_' } + "-" + Integer.toHexString(lines.map { it.text }.hashCode()) + (if (traditional()) "-t" else "-s")) }
+        val file = store?.let { File(it, trackId.filter { c -> c.isLetterOrDigit() || c == '-' || c == '_' } + "-" + Integer.toHexString(lines.map { it.text }.hashCode()) + (if (ChineseScript.wanted()) "-t2" else "-s")) }
         file?.takeIf { it.exists() }?.let { f ->
             runCatching { JSONArray(f.readText()).let { a -> List(a.length()) { a.getString(it) } } }.getOrNull()
                 ?.takeIf { it.size == lines.size }?.let { f.setLastModified(System.currentTimeMillis()); return@withContext it }
@@ -151,9 +148,12 @@ object FlowLyrics {
 
     private fun paired(doc: LyricDoc, lines: List<LyricLine>): List<String>? {
         if (doc.translation.isEmpty()) return null
+        // Judged on the whole translation: a line by itself often doesn't show which it is.
+        val script: (String) -> String =
+            if (ChineseScript.wanted() && ChineseScript.isSimplified(doc.translation.map { it.text })) ChineseScript::toTraditional else { it -> it }
         val told = doc.lines.filter { it.text.isNotBlank() }.map { line ->
             val near = doc.translation.minByOrNull { abs(it.startMs - line.startMs) }?.takeIf { abs(it.startMs - line.startMs) <= 400L }
-            LyricPairing.Told(line.text, near?.text?.takeUnless(::isFiller)?.let(::script).orEmpty())
+            LyricPairing.Told(line.text, near?.text?.takeUnless(::isFiller)?.let(script).orEmpty())
         }
         return LyricPairing.pair(lines, told)
     }
@@ -161,14 +161,11 @@ object FlowLyrics {
     /** What QQ writes where a line was left untranslated. */
     private fun isFiller(text: String) = text.none(Char::isLetterOrDigit)
 
-    private fun script(text: String) = if (traditional()) LyricRepository.toTraditional(text) else text
-
     // ---- shaping ----
 
     private val CREDIT = Regex("""^\s*(作?[词詞]|作?曲|[编編]曲|制作人?|製作人?|监制|監製|混音|母[带帶]|录音.{0,3}|錄音.{0,3}|吉他|贝斯|貝斯|鼓|和[声聲].{0,2}|配唱.{0,3}|出品.{0,2}|[发發]行.{0,2}|OP|SP|Lyrics?(\s+by)?|Composed?(\s+by)?|Composer|Arrang\w*(\s+by)?|Produced?r?(\s+by)?|Written by)\s*[:：].*""", RegexOption.IGNORE_CASE)
 
-    internal fun shown(source: LyricDoc): List<LyricLine>? {
-        val doc = if (traditional()) LyricFormats.convertChinese(source, LyricRepository::toTraditional) else source
+    internal fun shown(doc: LyricDoc): List<LyricLine>? {
         val body = doc.lines.filterIndexed { i, l ->
             !CREDIT.matches(l.text) &&
                 // "歌名 - 歌手" at the very top.
@@ -181,7 +178,7 @@ object FlowLyrics {
                 words = words(line.words),
                 sungUntilMs = line.words.lastOrNull()?.let { it.startMs + it.durationMs },
             )
-        }.takeIf { all -> all.any { it.text.isNotBlank() } }
+        }.takeIf { all -> all.any { it.text.isNotBlank() } }?.let(ChineseScript::lines)
     }
 
     /** Pieces of one Latin word are put back together: "e" and "nough" are laid out as one, and sung as two. */
