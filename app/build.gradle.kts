@@ -91,8 +91,10 @@ android {
         // Haze falls back to a translucent scrim below that.
         minSdk = 26
         targetSdk = 36
-        versionCode = rootProject.extra["bitchordVersionCode"] as Int
-        versionName = rootProject.extra["bitchordVersionName"] as String
+        val oleiBuild = rootProject.extra["oleiBuild"] as Int
+        val basedOn = (rootProject.extra["bitchordVersionName"] as String).split(".")
+        versionCode = (rootProject.extra["bitchordVersionCode"] as Int) * 1000 + oleiBuild
+        versionName = (basedOn + List(maxOf(0, 3 - basedOn.size)) { "0" } + "$oleiBuild").joinToString(".")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -149,7 +151,9 @@ android {
         }
         create("prod") {
             dimension = "env"
-            // Matches defaultConfig — this is the package already shipped/installed.
+            // A modified build, so not under BitChord's own package or name: it
+            // installs beside the original and never replaces it.
+            applicationId = "com.enweilo.bitchord.ink"
         }
     }
 

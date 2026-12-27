@@ -62,6 +62,7 @@ import com.music.bitchord.ui.haptics.rememberHaptics
 import dev.chrisbanes.haze.HazeState
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.music.bitchord.ui.theme.Ink
 
 private val DrawerShape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
 private val ControlShape = RoundedCornerShape(16.dp)
@@ -158,7 +159,7 @@ internal fun LyricsOffsetSheet(
                         .padding(bottom = 12.dp)
                         .size(width = 36.dp, height = 4.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.25f)),
+                        .background(Ink.White.copy(alpha = 0.25f)),
                 )
                 Text(
                     text = stringResource(Res.string.lyrics_offset),
@@ -166,13 +167,13 @@ internal fun LyricsOffsetSheet(
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
                     ),
-                    color = Color.White,
+                    color = Ink.White,
                     modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
                 )
                 Text(
                     text = stringResource(Res.string.lyrics_offset_description),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = Ink.White.copy(alpha = 0.55f),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 4.dp, top = 3.dp, bottom = 14.dp),
@@ -182,7 +183,7 @@ internal fun LyricsOffsetSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(ControlShape)
-                        .background(Color.White.copy(alpha = 0.05f))
+                        .background(Ink.White.copy(alpha = 0.05f))
                         .padding(horizontal = 12.dp, vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -191,7 +192,7 @@ internal fun LyricsOffsetSheet(
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontWeight = FontWeight.SemiBold,
                         ),
-                        color = Color.White,
+                        color = Ink.White,
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(
@@ -228,7 +229,7 @@ internal fun LyricsOffsetSheet(
                 Text(
                     text = stringResource(Res.string.lyrics_offset_reset),
                     style = MaterialTheme.typography.labelLarge,
-                    color = Color.White.copy(alpha = if (offsetMs == 0) 0.35f else 0.8f),
+                    color = Ink.White.copy(alpha = if (offsetMs == 0) 0.35f else 0.8f),
                     modifier = Modifier
                         .padding(top = 12.dp)
                         .clip(CircleShape)
@@ -258,7 +259,7 @@ private fun OffsetButton(
         Text(
             text = label,
             style = MaterialTheme.typography.titleLarge,
-            color = Color.White.copy(alpha = if (enabled) 0.85f else 0.25f),
+            color = Ink.White.copy(alpha = if (enabled) 0.85f else 0.25f),
         )
     }
 }

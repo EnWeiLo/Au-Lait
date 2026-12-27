@@ -53,6 +53,7 @@ import com.music.bitchord.ui.components.PAGE_GUTTER
 import com.music.bitchord.ui.components.PullToRefresh
 import com.music.bitchord.ui.components.ShimmerBox
 import com.music.bitchord.ui.components.feedSkeleton
+import com.music.bitchord.ui.theme.Ink
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -205,7 +206,7 @@ fun MoodGenreSleeve(
                 shadow = Shadow(Color.Black.copy(alpha = .35f), offset = Offset(0f, 1f), blurRadius = 6f),
             ),
             fontWeight = FontWeight.Bold,
-            color = Color.White,
+            color = Ink.White,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
@@ -223,7 +224,7 @@ private fun moodTone(item: MoodGenre): MoodTone {
     // glowing against the black page.
     val stripe = lerp(base, Color.Black, .08f)
     val shadow = lerp(base, Color.Black, .68f)
-    val highlight = lerp(base, Color.White, .32f)
+    val highlight = lerp(base, Ink.White, .32f)
     return MoodTone(
         stripe = stripe,
         placeholder = lerp(shadow, highlight, .45f),

@@ -341,6 +341,7 @@ object LanConnect {
         LyricsSource.BETTER_LYRICS to "better-lyrics",
         LyricsSource.BETTER_LYRICS_PORTATO to "better-lyrics-portato",
         LyricsSource.LYRICS_PLUS to "lyrics-plus",
+        LyricsSource.FLOWRICS to "flowrics",
         LyricsSource.UNISON to "unison",
         LyricsSource.YOUTUBE_TRANSCRIPT to "youtube-captions",
         LyricsSource.YOUTUBE_MUSIC to "youtube-music",

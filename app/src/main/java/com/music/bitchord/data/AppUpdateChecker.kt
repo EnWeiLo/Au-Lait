@@ -119,6 +119,12 @@ object AppUpdateChecker {
     )
 
     suspend fun check() = withContext(Dispatchers.IO) {
+        // BitChord's own releases can't install over this modified build, so it
+        // asks its own branch instead. See [OwnUpdates].
+        if (OwnUpdates.active) {
+            OwnUpdates.latest()?.let { _available.value = it }
+            return@withContext
+        }
         runCatching {
             val prefix = BuildConfig.UPDATE_APK_PREFIX
             val abis = Build.SUPPORTED_ABIS.toList()
@@ -505,6 +511,14 @@ object AppUpdateChecker {
             _download.value = DownloadState.Failed("Downloaded APK is not ${context.packageName}")
             return
         }
+        if (OwnUpdates.active && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val app = context.applicationContext
+            downloadScope.launch {
+                runCatching { OwnUpdates.install(app, file) }
+                    .onFailure { installFailed(it.message) }
+            }
+            return
+        }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         context.startActivity(
             Intent(Intent.ACTION_INSTALL_PACKAGE)
@@ -516,6 +530,11 @@ object AppUpdateChecker {
                         Intent.FLAG_ACTIVITY_NEW_TASK,
                 ),
         )
+    }
+
+    /** An install that didn't go through, shown in the same place as a failed download. */
+    internal fun installFailed(reason: String?) {
+        _download.value = DownloadState.Failed(reason ?: "Install failed")
     }
 
     /** Whether a downloaded APK's package is the one installed; an unreadable archive is not. */
@@ -539,7 +558,7 @@ object AppUpdateChecker {
      * the tag it was testing toward. Without this, a beta and the release it
      * matches compare equal and testers never get nudged onto the real build.
      */
-    private fun isNewer(latest: String, current: String): Boolean {
+    internal fun isNewer(latest: String, current: String): Boolean {
         val l = parseVersion(latest)
         val c = parseVersion(current)
         for (i in 0 until maxOf(l.parts.size, c.parts.size)) {

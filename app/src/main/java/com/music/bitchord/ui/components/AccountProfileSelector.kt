@@ -18,7 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import com.music.bitchord.ui.icons.SfIcons
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,6 +50,7 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
+import com.music.bitchord.ui.theme.Ink
 
 /** Shared compact selector for every visible YouTube account avatar. */
 @OptIn(ExperimentalHazeMaterialsApi::class)
@@ -79,7 +80,7 @@ fun AccountProfileSelector(
         HazeStyle(
             backgroundColor = material.backgroundColor,
             tints = material.tints + HazeTint(
-                if (dark) Color.Black.copy(alpha = 0.38f) else Color.White.copy(alpha = 0.40f),
+                if (dark) Color.Black.copy(alpha = 0.38f) else Ink.White.copy(alpha = 0.40f),
             ),
             blurRadius = material.blurRadius,
             noiseFactor = material.noiseFactor,
@@ -114,7 +115,7 @@ fun AccountProfileSelector(
                     0.5.dp,
                     // White on dark like the bars; a light surface has nothing
                     // for a white hairline to show against.
-                    if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.10f),
+                    if (dark) Ink.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.10f),
                     shape,
                 )
                 .clickable(onClick = {}),

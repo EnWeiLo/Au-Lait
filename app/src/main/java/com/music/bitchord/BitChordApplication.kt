@@ -115,6 +115,12 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         Innertube.appLanguage = { AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag() }
         migrateScriptOnlyAppLocale()
         LyricsTranslation.cacheDir = cacheDir
+        com.music.bitchord.flowrics.FlowLyrics.init(this)
+        com.music.bitchord.flowrics.FlowLyrics.traditional = {
+            val tag = AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag() ?: java.util.Locale.getDefault().toLanguageTag()
+            com.music.bitchord.data.LocaleTags.translationWireTarget(tag).equals("zh-TW", ignoreCase = true)
+        }
+        com.music.bitchord.data.lyrics.LyricsRepository.flowrics = com.music.bitchord.flowrics.FlowLyrics::lines
         // PlaybackService shares this process, so seeding the cookie here means
         // stream resolution is authenticated from the first play onwards.
         authStore = AuthStore(this)

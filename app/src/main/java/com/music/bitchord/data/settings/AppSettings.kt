@@ -28,6 +28,8 @@ import com.music.bitchord.ui.player.AutoMixArtworkPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.Json
+import com.music.bitchord.ui.theme.Ink
+import com.music.bitchord.ui.player.MagazineOnCover
 
 
 /**
@@ -663,6 +665,15 @@ object AppSettings {
 
     /** Real backdrop-sampled glass (blur, lens refraction) on the floating nav bar, Android 12+ only. */
     val liquidGlass = MutableStateFlow(false)
+
+    /** The whole app in warm line-work on pure black. See [com.music.bitchord.ui.theme.Ink]. */
+    val oledMode = MutableStateFlow(false)
+
+    /** Sets the line being sung over the cover, in place of the strip above the scrubber. */
+    val coverLyrics = MutableStateFlow(true)
+
+    /** A translation in small type under a foreign line, in OLED mode. */
+    val lyricNotes = MutableStateFlow(true)
 
     /**
      * Frosts the glass instead of refracting it, for phones the lens shader is too
@@ -1358,9 +1369,16 @@ object AppSettings {
         squareVideoThumbnails.value = prefs.getBoolean(KEY_SQUARE_VIDEO_THUMBNAILS, false)
         VideoThumbnails.square = squareVideoThumbnails.value
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
-        reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
+        reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false) || prefs.getBoolean(KEY_OLED_MODE, false)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
-        liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, false)
+        coverLyrics.value = prefs.getBoolean(KEY_COVER_LYRICS, true)
+        oledMode.value = prefs.getBoolean(KEY_OLED_MODE, false)
+        Ink.oled = oledMode.value
+        Ink.toggle = { setOledMode(!oledMode.value) }
+        MagazineOnCover.enabled = coverLyrics.value
+        lyricNotes.value = prefs.getBoolean(KEY_LYRIC_NOTES, true)
+        com.music.bitchord.ui.player.InkNotes.enabled = lyricNotes.value
+        liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, false) && !oledMode.value
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
@@ -2004,6 +2022,31 @@ object AppSettings {
         val editor = prefs.edit().putBoolean(KEY_REDUCE_BLUR, value)
         if (value) editor.putBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
         editor.apply()
+    }
+
+    /**
+     * Blur and glass have nothing to do on black, and cost what they always cost,
+     * so both stand down while the mode is on. The listener's own choices stay
+     * saved as they were and come back with the mode off.
+     */
+    fun setOledMode(value: Boolean) {
+        oledMode.value = value
+        prefs.edit().putBoolean(KEY_OLED_MODE, value).apply()
+        reduceDynamicBlur.value = value || prefs.getBoolean(KEY_REDUCE_BLUR, false)
+        liquidGlass.value = !value && prefs.getBoolean(KEY_LIQUID_GLASS, false)
+        Ink.oled = value
+    }
+
+    fun setCoverLyrics(value: Boolean) {
+        coverLyrics.value = value
+        MagazineOnCover.enabled = value
+        prefs.edit().putBoolean(KEY_COVER_LYRICS, value).apply()
+    }
+
+    fun setLyricNotes(value: Boolean) {
+        lyricNotes.value = value
+        com.music.bitchord.ui.player.InkNotes.enabled = value
+        prefs.edit().putBoolean(KEY_LYRIC_NOTES, value).apply()
     }
 
     fun setLiquidGlass(value: Boolean) {
@@ -2924,6 +2967,9 @@ object AppSettings {
     private const val KEY_REDUCE_BLUR = "reduce_dynamic_blur"
     private const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
     private const val KEY_LIQUID_GLASS = "liquid_glass"
+    private const val KEY_OLED_MODE = "oled_mode"
+    private const val KEY_COVER_LYRICS = "cover_lyrics"
+    private const val KEY_LYRIC_NOTES = "lyric_notes"
     private const val KEY_GLASS_PERFORMANCE = "glass_performance"
     private const val KEY_PROGRESSIVE_BLUR = "progressive_blur"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"

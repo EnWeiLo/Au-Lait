@@ -65,6 +65,11 @@ enum class LyricsSource(
         detail = "Syllable by syllable, on community mirrors",
         wordSynced = true,
     ),
+    FLOWRICS(
+        label = "流詞",
+        detail = "QQ Music, KuGou and AMLL searched together, word by word where they have it",
+        wordSynced = true,
+    ),
     SIMP_MUSIC(
         label = "SimpMusic",
         detail = "Matched on the video, so never the wrong edit",

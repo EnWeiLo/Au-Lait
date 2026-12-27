@@ -53,7 +53,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -155,6 +155,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import com.music.bitchord.ui.theme.Ink
 
 
 /** Returns true if any character in [text] belongs to a BMP RTL script. */
@@ -733,7 +734,7 @@ private fun nanosToMs(nanos: Long): Double = nanos / 1_000_000.0
  * whole line would recompose sixty times a second.
  */
 @Composable
-private fun rememberLyricClock(
+internal fun rememberLyricClock(
     trackKey: Any,
     playhead: LyricPlayhead,
     isPlaying: Boolean,
@@ -826,7 +827,7 @@ private fun SweptLyricLine(
     laneLocked: Boolean = false,
     translationProgress: State<Float>? = null,
     /** What the words are set in — see [PanelVoice] for which lines differ. */
-    color: Color = Color.White,
+    color: Color = Ink.White,
 ) {
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
 
@@ -1067,7 +1068,7 @@ private fun ContentDrawScope.glowGrown(
                 // brightness down and leaves its neighbours — which have their
                 // own, a beat behind — where they are.
                 drawRect(
-                    color = Color.White.copy(alpha = growth.bloom),
+                    color = Ink.White.copy(alpha = growth.bloom),
                     blendMode = BlendMode.DstIn,
                 )
             }
@@ -1469,7 +1470,7 @@ private fun ContentDrawScope.sweepTo(
         clipRect(top = top, bottom = bottom) {
             drawRect(
                 brush = Brush.horizontalGradient(
-                    0f to Color.White,
+                    0f to Ink.White,
                     1f to Color.Transparent,
                     startX = safeCharPos,
                     endX = if (rtl) safeCharPos - featherPx else safeCharPos + featherPx,
@@ -1497,7 +1498,7 @@ internal fun TranslationToggleButton(
     val chrome = LocalPlayerChrome.current
     val tint = when {
         !enabled || state is LyricsTranslationUiState.SameLanguage -> chromeWhite(0.42f)
-        active -> Color.White.copy(alpha = if (chrome) CHROME_FULL_ALPHA else 1f)
+        active -> Ink.White.copy(alpha = if (chrome) CHROME_FULL_ALPHA else 1f)
         else -> chromeWhite(0.78f)
     }
     val discAlpha by animateFloatAsState(
@@ -1509,7 +1510,7 @@ internal fun TranslationToggleButton(
             .size(34.dp)
             .clip(CircleShape)
             .additiveChrome(chrome)
-            .background(Color.White.copy(alpha = discAlpha))
+            .background(Ink.White.copy(alpha = discAlpha))
             .clickable(
                 enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
@@ -1550,7 +1551,7 @@ internal fun RomanizationToggleButton(
     val chrome = LocalPlayerChrome.current
     val tint = when {
         !enabled || state is LyricsTranslationUiState.SameLanguage -> chromeWhite(0.42f)
-        active -> Color.White.copy(alpha = if (chrome) CHROME_FULL_ALPHA else 1f)
+        active -> Ink.White.copy(alpha = if (chrome) CHROME_FULL_ALPHA else 1f)
         else -> chromeWhite(0.78f)
     }
     val discAlpha by animateFloatAsState(
@@ -1562,7 +1563,7 @@ internal fun RomanizationToggleButton(
             .size(34.dp)
             .clip(CircleShape)
             .additiveChrome(chrome)
-            .background(Color.White.copy(alpha = discAlpha))
+            .background(Ink.White.copy(alpha = discAlpha))
             .clickable(
                 enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
@@ -1669,8 +1670,8 @@ private fun Modifier.lyricParticles(
                     )
                     // Two inexpensive circles give a soft halo without another
                     // blur layer; opacity rises and falls without a flash.
-                    drawCircle(Color.White, particle.radius * 2.7f, center, alpha = envelope * 0.07f)
-                    drawCircle(Color.White, particle.radius, center, alpha = envelope * 0.58f)
+                    drawCircle(Ink.White, particle.radius * 2.7f, center, alpha = envelope * 0.07f)
+                    drawCircle(Ink.White, particle.radius, center, alpha = envelope * 0.58f)
                 }
             }
         }
@@ -1725,9 +1726,9 @@ private fun LyricsSkeleton(modifier: Modifier = Modifier) {
                                     val startX = -band + sweep.value * (full + band * 2)
                                     val brush = Brush.horizontalGradient(
                                         colors = listOf(
-                                            Color.White.copy(alpha = 0.10f),
-                                            Color.White.copy(alpha = 0.26f),
-                                            Color.White.copy(alpha = 0.10f),
+                                            Ink.White.copy(alpha = 0.10f),
+                                            Ink.White.copy(alpha = 0.26f),
+                                            Ink.White.copy(alpha = 0.10f),
                                         ),
                                         startX = startX,
                                         endX = startX + band,
@@ -2070,7 +2071,7 @@ internal fun LyricsPanel(
                 Text(
                     text = stringResource(Res.string.no_lyrics_for_track),
                     style = MaterialTheme.typography.titleMedium,
-                    color = Color.White.copy(alpha = 0.6f),
+                    color = Ink.White.copy(alpha = 0.6f),
                 )
             }
         }
@@ -2118,7 +2119,7 @@ internal fun LyricsPanel(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color.White.copy(alpha = 0.14f))
+                            .background(Ink.White.copy(alpha = 0.14f))
                             .padding(horizontal = 11.dp, vertical = 4.dp),
                     ) {
                         Text(
@@ -2128,7 +2129,7 @@ internal fun LyricsPanel(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.5.sp,
                             ),
-                            color = Color.White.copy(alpha = 0.9f),
+                            color = Ink.White.copy(alpha = 0.9f),
                         )
                     }
                 }
@@ -2248,7 +2249,7 @@ internal fun LyricsPanel(
                                 // fills across it, so they light left to right.
                                 val lit = (through * GAP_DOTS - dot).coerceIn(0f, 1f)
                                 drawCircle(
-                                    color = Color.White.copy(
+                                    color = Ink.White.copy(
                                         alpha = GAP_DOT_REST + (1f - GAP_DOT_REST) * lit,
                                     ),
                                     radius = radius,
@@ -2366,8 +2367,8 @@ internal fun LyricsPanel(
                     // is picked is read against what isn't.
                     .background(
                         when {
-                            index in picked -> Color.White.copy(alpha = 0.16f)
-                            picking -> Color.White.copy(alpha = 0.05f)
+                            index in picked -> Ink.White.copy(alpha = 0.16f)
+                            picking -> Ink.White.copy(alpha = 0.05f)
                             else -> Color.Transparent
                         },
                     )
@@ -2645,7 +2646,7 @@ private fun PanelVoice(
             alignEnd = alignEnd,
             laneLocked = laneLocked,
             translationProgress = translationProgress,
-            color = Color.White,
+            color = Ink.White,
         )
     } else if (line.isWordSynced) {
         // Browsing: keep the sweep so sung lines stay fully lit and unsung
@@ -2669,7 +2670,7 @@ private fun PanelVoice(
             alignEnd = alignEnd,
             laneLocked = laneLocked,
             translationProgress = translationProgress,
-            color = Color.White,
+            color = Ink.White,
         )
     } else {
         // No word timings, so there is no sweep to light the words as they are
@@ -2689,7 +2690,7 @@ private fun PanelVoice(
         Text(
             text = line.text,
             style = lyricStyle,
-            color = Color.White.copy(alpha = lit),
+            color = Ink.White.copy(alpha = lit),
             onTextLayout = { layout = it },
             modifier = modifier.lyricParticles(layout, translationProgress, room).padding(room),
         )
@@ -2862,10 +2863,10 @@ private fun Modifier.lyricStripScroll(
                             this@onDrawWithContent.drawContent()
                             drawRect(
                                 brush = Brush.horizontalGradient(
-                                    0f to Color.White.copy(alpha = 1f - leftFade),
-                                    edge to Color.White,
-                                    (1f - edge) to Color.White,
-                                    1f to Color.White.copy(alpha = 1f - rightFade),
+                                    0f to Ink.White.copy(alpha = 1f - leftFade),
+                                    edge to Ink.White,
+                                    (1f - edge) to Ink.White,
+                                    1f to Ink.White.copy(alpha = 1f - rightFade),
                                 ),
                                 topLeft = bounds.topLeft,
                                 size = bounds.size,
@@ -2936,14 +2937,14 @@ private fun CurrentLyricLine(
             Icon(
                 imageVector = BitChordIcons.Instrumental,
                 contentDescription = null,
-                tint = Color.White,
+                tint = Ink.White,
                 modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(6.dp))
             Text(
                 text = stringResource(Res.string.open_lyrics),
                 style = stripStyle,
-                color = Color.White,
+                color = Ink.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
@@ -2952,7 +2953,7 @@ private fun CurrentLyricLine(
             Icon(
                 imageVector = BitChordIcons.ChevronRight,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.5f),
+                tint = Ink.White.copy(alpha = 0.5f),
                 modifier = Modifier.size(14.dp),
             )
         }
@@ -3018,7 +3019,7 @@ private fun CurrentLyricLine(
             Icon(
                 imageVector = BitChordIcons.Instrumental,
                 contentDescription = null,
-                tint = Color.White,
+                tint = Ink.White,
                 modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(6.dp))
@@ -3114,7 +3115,7 @@ private fun CurrentLyricLine(
                     text = lineText,
                     style = voiceStyle(
                         stripStyle.copy(
-                            color = if (itemInstrumental) Color.White.copy(alpha = 0.5f) else Color.White
+                            color = if (itemInstrumental) Ink.White.copy(alpha = 0.5f) else Ink.White
                         ),
                         lineText,
                         alignEnd = false,
@@ -3132,7 +3133,7 @@ private fun CurrentLyricLine(
             Icon(
                 imageVector = BitChordIcons.ChevronRight,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.5f),
+                tint = Ink.White.copy(alpha = 0.5f),
                 modifier = Modifier.size(14.dp),
             )
         } else {
@@ -3140,7 +3141,7 @@ private fun CurrentLyricLine(
             Icon(
                 imageVector = BitChordIcons.ChevronRight,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.5f),
+                tint = Ink.White.copy(alpha = 0.5f),
                 modifier = Modifier
                     .size(14.dp)
                     .graphicsLayer { scaleX = -1f },
@@ -3169,7 +3170,7 @@ private fun LyricsUnavailableLine(trackKey: Any, modifier: Modifier = Modifier) 
     Text(
         text = stringResource(Res.string.lyrics_not_available),
         style = MaterialTheme.typography.titleMedium,
-        color = Color.White,
+        color = Ink.White,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
@@ -3184,7 +3185,7 @@ private fun LyricsLoadingLine(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
-        color = Color.White.copy(alpha = 0.55f),
+        color = Ink.White.copy(alpha = 0.55f),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier.padding(vertical = 4.dp),

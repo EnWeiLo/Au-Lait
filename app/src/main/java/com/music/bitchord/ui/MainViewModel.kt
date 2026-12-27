@@ -404,6 +404,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     private var lyricsFor: List<Any>? = null
 
+    /** The lookup for the playing song, to run again when the listener picks its lyrics by hand. */
+    private var reloadLyrics: (() -> Unit)? = null
+
+    init {
+        viewModelScope.launch {
+            com.music.bitchord.flowrics.FlowLyrics.changed.collect {
+                lyricsFor = null
+                reloadLyrics?.invoke()
+            }
+        }
+    }
+
     /**
      * Called as the playing track changes; cheap no-op when already loaded.
      *
@@ -440,6 +452,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // pausing is when the duration is most likely to arrive a frame late.
         if (localUri == null && durationMs <= 0L) return
         lyricsFor = key
+        reloadLyrics = { loadLyrics(videoId, title, artist, durationMs, album, localUri) }
         lyricsGeneration += 1
         val generation = lyricsGeneration
         currentLyricsRequest = LyricsRequest(videoId, title, artist, durationMs, album)
@@ -461,6 +474,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         _lyricsChecked.value = false
         lyricsJob = viewModelScope.launch {
+            // Picked by hand for this song: nothing else is asked. If it can't be had just now, the usual search goes on.
+            val chosen = runCatching {
+                com.music.bitchord.flowrics.FlowLyrics.chosen(title, artist, durationMs, album)
+            }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it else null }
+            when (chosen) {
+                com.music.bitchord.flowrics.FlowLyrics.Choice.Silence -> {
+                    _lyricsChecked.value = true
+                    return@launch
+                }
+                is com.music.bitchord.flowrics.FlowLyrics.Choice.Words -> {
+                    showLyricsResult(LyricsRepository.Result(LyricsSource.FLOWRICS, LyricsRepository.rested(chosen.lines)))
+                    return@launch
+                }
+                null -> Unit
+            }
             // The file first, and without the duration gate below: a length is
             // only needed to *match* a track against a stranger's database, and
             // nothing is being matched here — these lyrics were written into

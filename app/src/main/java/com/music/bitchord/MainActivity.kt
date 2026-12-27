@@ -84,7 +84,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -410,6 +410,8 @@ import dev.chrisbanes.haze.materials.HazeMaterials
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import java.util.Locale
+import com.music.bitchord.ui.theme.Ink
+import com.music.bitchord.ui.components.InkDock
 
 /** A full first screen of a native YouTube Music radio before AutoPlay tops it up. */
 /** How much of an artist page's header scrolls away before the top fade begins. */
@@ -478,7 +480,7 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
-            }
+            } || Ink.oled
             BitChordTheme(darkTheme = darkTheme, font = appFont) {
                 // The glass surfaces sample this layer, and a layer records only
                 // what is drawn into it — which, for BitChord, is a page that
@@ -3758,7 +3760,7 @@ private fun BitChordApp(
                                     artworkMotion = artworkMotion,
                                     replayYear = replayYearBadge,
                                     homeLayout = homeLayout,
-                                    onSantaCapTap = playChristmas,
+                                    onSantaCapTap = null,
                                     onTopPickLongPress = { pick ->
                                         pick.browseId?.let { browseId ->
                                             onShelfLongPress(
@@ -4488,7 +4490,7 @@ private fun BitChordApp(
                     )
 
                     // Drawn before the bars so their own glass reads on top of it.
-                    BottomFadeScrim(
+                    if (!Ink.oled) BottomFadeScrim(
                         withMiniPlayer = player.song != null,
                         // Not the wash: by the foot of the screen the page has finished
                         // easing out of it and into this, so this is what is actually
@@ -4537,7 +4539,38 @@ private fun BitChordApp(
                     }
 
                     val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
-                    if (glassActive) Column(
+                    if (Ink.oled) Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .onSizeChanged { floatingBarsHeight.intValue = it.height },
+                    ) {
+                        QueueActionNoticeHost(queueNotice)
+                        InkDock(
+                            tabs = tabs,
+                            selectedIndex = selectedTab,
+                            onTabSelected = onTabSelected,
+                            onActiveTabTap = onActiveTabTap,
+                            song = player.song,
+                            isPlaying = player.isPlaying,
+                            isLoading = playPauseBusy,
+                            position = player.position,
+                            durationMs = player.durationMs,
+                            onPlayPause = { togglePlayPause() },
+                            onNext = { controller?.seekToNextMediaItem() },
+                            onPrevious = { controller?.seekToPrevious() },
+                            onExpand = if (reducePlayerMotion) {
+                                { showNowPlaying = true }
+                            } else {
+                                playerSheetMotion::open
+                            },
+                            controlsLocked = controlsLocked,
+                            onBlockedControl = showHostOnlyNotice,
+                            dock = activeDock,
+                            pull = playerSheetMotion.takeIf { !reducePlayerMotion },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else if (glassActive) Column(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .widthIn(max = FLOATING_BAR_MAX_WIDTH)

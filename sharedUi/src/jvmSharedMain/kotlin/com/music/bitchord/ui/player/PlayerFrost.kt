@@ -24,6 +24,7 @@ import com.music.bitchord.ui.components.liveMenuFrost
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import com.music.bitchord.ui.theme.Ink
 
 /**
  * The ⋯ menu's frost, for the player's own drawers and popups: a still of the
@@ -139,6 +140,7 @@ fun Modifier.playerMenuSurface(
     val frost = LocalPlayerFrost.current
     return clip(shape).then(
         when {
+            Ink.oled -> Modifier.background(Color.Black).inkEdge(shape)
             reduceDynamicBlur || (frost == null && hazeState == null) -> Modifier.background(MenuFrostDark)
             frost != null -> with(frost) { Modifier.frostPanel(shape, MenuFrostDark.copy(alpha = slabAlpha)) }
             else -> Modifier.liveMenuFrost(hazeState!!, MenuFrostDark, slabAlpha)
@@ -158,5 +160,5 @@ fun Modifier.playerBarSurface(shape: Shape, hazeState: HazeState?): Modifier {
     // Thinner than the menu's 60%: the menu's frost also draws the colour up 1.8×,
     // which haze can't, so the same slab here reads as near-solid charcoal.
     return playerMenuSurface(shape, hazeState, slabAlpha = if (plain) 0.70f else 0.45f)
-        .border(0.5.dp, Color.White.copy(alpha = 0.10f), shape)
+        .border(0.5.dp, Ink.White.copy(alpha = 0.10f), shape)
 }

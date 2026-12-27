@@ -204,7 +204,7 @@
     <string name="subscriptions">订阅</string>
     <string name="your_replay">你的 Replay</string>
     <string name="your_listening_experience">你的收听体验</string>
-    <string name="default_replay_holder">BitChord 听众</string>
+    <string name="default_replay_holder">歐蕾普雷爾听众</string>
     <string name="member_since">加入时间</string>
     <string name="import_spotify">从 Spotify 导入</string>
     <string name="import_spotify_subtitle">从播放列表链接</string>
@@ -236,4 +236,21 @@
     <plurals name="library_item_count">
         <item quantity="other">%1$d 项</item>
     </plurals>
+    <string name="ink_unlock">长按解锁</string>
+    <string name="ink_lock">全屏锁定歌词</string>
+    <string name="ink_sleep">睡前模式</string>
+    <string name="ink_sleep_song">这首歌播完</string>
+    <string name="ink_sleep_minutes">%1$d 分钟</string>
+    <string name="ink_sleep_off">关闭定时</string>
+    <string name="ink_sleep_left">%1$d 分钟后休息</string>
+    <string name="ink_sleep_after">播完这首就休息</string>
+    <string name="ink_sleep_note">音乐会慢慢变小声，画面也跟着暗下来</string>
+    <string name="lyric_versions">换歌词</string>
+    <string name="lyric_versions_auto">自动选择</string>
+    <string name="lyric_versions_none">这首歌不显示歌词</string>
+    <string name="lyric_versions_word">逐字</string>
+    <string name="lyric_versions_translated">有翻译</string>
+    <string name="lyric_versions_empty">没有找到其他版本</string>
+    <string name="lyric_versions_sources">或是换一个来源</string>
+    <string name="lyric_versions_found">流词找到的版本</string>
 </resources>

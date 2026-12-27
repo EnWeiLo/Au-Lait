@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
+import com.music.bitchord.ui.theme.Ink
 
 /**
  * The iOS 26 switch: a wide green capsule and a white pill of a thumb, which
@@ -133,7 +134,7 @@ fun IosSwitch(
                 }
                 .size(ThumbWidth, ThumbHeight)
                 .shadow(2.dp, CircleShape)
-                .background(Color.White, CircleShape),
+                .background(Ink.White, CircleShape),
         )
     }
 }

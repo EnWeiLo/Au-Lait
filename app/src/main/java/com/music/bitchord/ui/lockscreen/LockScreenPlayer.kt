@@ -79,7 +79,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -785,7 +785,7 @@ private fun LockScreenChrome(
                 }
                 QuickAction(
                     icon = painterResource(R.drawable.ic_logo),
-                    iconSize = DpSize(28.dp, 18.dp),
+                    iconSize = DpSize(22.dp, 24.dp),
                     contentDescription = stringResource(R.string.lock_screen_open_app),
                     active = false,
                     haze = haze,

@@ -39,7 +39,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.SwipeToDismissBoxState
@@ -108,6 +108,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.border
+import com.music.bitchord.ui.theme.Ink
 
 /**
  * The left and right inset every page's content sits at — the artist page's
@@ -771,7 +772,7 @@ fun SearchPlayingBars(modifier: Modifier = Modifier) {
             PLAYING_BAR_MINIMUMS.forEachIndexed { index, minimum ->
                 val height = size.height * playingBarHeight(index, minimum, ms)
                 drawRoundRect(
-                    color = Color.White,
+                    color = Ink.White,
                     topLeft = Offset(index * step, size.height - height),
                     size = Size(barWidth, height),
                     cornerRadius = corner,
@@ -874,27 +875,31 @@ fun SignInBanner(
     ) {
         // A card is a few hundred dp the reader is looking straight at, which
         // is the case the mesh lets keep moving — see its `continuous` note.
-        MeshGradientBackground(
-            palette = cyclingMeshPalette(WelcomeMeshPalettes, running = motion),
-            modifier = Modifier.matchParentSize(),
-            continuous = true,
-            paused = !motion,
-            driftMillis = 6_000,
-            blurRadius = 36.dp,
-            colorFadeMillis = MESH_CYCLE_MILLIS,
-        )
+        if (Ink.oled) {
+            Box(Modifier.matchParentSize().border(1.dp, Ink.Line, RoundedCornerShape(22.dp)))
+        } else {
+            MeshGradientBackground(
+                palette = cyclingMeshPalette(WelcomeMeshPalettes, running = motion),
+                modifier = Modifier.matchParentSize(),
+                continuous = true,
+                paused = !motion,
+                driftMillis = 6_000,
+                blurRadius = 36.dp,
+                colorFadeMillis = MESH_CYCLE_MILLIS,
+            )
+        }
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 18.dp)) {
             Text(
                 text = stringResource(Res.string.sign_in_youtube_music),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.W800,
-                color = Color.White,
+                color = Ink.White,
             )
             Spacer(Modifier.height(16.dp))
             Row(
                 Modifier
                     .clip(CircleShape)
-                    .background(Color.White)
+                    .background(Ink.White)
                     .padding(start = 16.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

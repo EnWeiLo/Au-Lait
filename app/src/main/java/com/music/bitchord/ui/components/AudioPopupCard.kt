@@ -32,6 +32,7 @@ import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.utils.containSheetGestures
 import com.music.bitchord.ui.player.LocalPlayerFrost
 import dev.chrisbanes.haze.HazeState
+import com.music.bitchord.ui.theme.Ink
 
 private val POPUP_CARD_SHAPE = RoundedCornerShape(ALERT_CORNER)
 private val POPUP_SCRIM_COLOR = Color.Black.copy(alpha = 0.4f)
@@ -112,7 +113,7 @@ internal fun AudioPopupCard(
                         fontSize = 17.sp,
                         fontWeight = FontWeight.W600,
                     ),
-                    color = Color.White,
+                    color = Ink.White,
                     textAlign = TextAlign.Center,
                 )
                 Text(
@@ -122,7 +123,7 @@ internal fun AudioPopupCard(
                         fontSize = 13.sp,
                         lineHeight = 17.sp,
                     ),
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = Ink.White.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center,
                 )
             }

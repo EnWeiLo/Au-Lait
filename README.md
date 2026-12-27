@@ -1,3 +1,15 @@
+# 歐蕾普雷爾
+
+個人自用的 [BitChord](https://github.com/TeamBitChord/BitChord) 修改版，以 BitChord 1.12 為基礎，跟原作者沒有關係，使用上的問題請不要回報給他們。
+
+主要改動：整個 App 的 OLED 模式、雜誌排版歌詞、全螢幕鎖定歌詞頁、睡前模式、外文歌詞翻譯，以及隨機播放時不重複同一首歌的 MV 版本。
+
+BitChord 的部分依 GPL-3.0 授權；歌詞搜尋取自流詞 Flowrics，依 [AGPL-3.0](licenses/Flowrics-AGPL-3.0.txt) 授權。APK 放在 `olei-update` 分支。
+
+以下是 BitChord 原本的說明。
+
+---
+
 <div align="center">
 
 <br/>

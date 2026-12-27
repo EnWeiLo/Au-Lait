@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.data.model.Song
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,7 +19,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ import com.music.bitchord.ui.LyricsProviderState
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import dev.chrisbanes.haze.HazeState
+import com.music.bitchord.ui.theme.Ink
 
 /**
  * Manual provider chooser for the lyrics half-player.
@@ -59,6 +61,9 @@ internal fun LyricsProviderSheet(
     onSelect: (LyricsSource) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    /** With a song, the versions 流詞 found for it come first, to be picked one by one. */
+    song: Song? = null,
+    durationMs: Long = 0L,
 ) {
     val savedOrder by PlayerSettings.lyricsSourceOrder.collectAsStateWithLifecycle()
     val sources = remember(savedOrder) { LyricsSource.ordered(savedOrder) }
@@ -69,7 +74,7 @@ internal fun LyricsProviderSheet(
 
     PlayerDrawer(
         hazeState = hazeState,
-        title = stringResource(Res.string.choose_lyrics_provider),
+        title = stringResource(if (song != null) Res.string.lyric_versions else Res.string.choose_lyrics_provider),
         onDismiss = onDismiss,
         modifier = modifier,
     ) {
@@ -77,6 +82,7 @@ internal fun LyricsProviderSheet(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            if (song != null) LyricVersions(song, durationMs, onDismiss)
             sources.forEach { source ->
                 LyricsProviderRow(
                     source = source,
@@ -117,7 +123,7 @@ private fun LyricsProviderRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(ROW_SHAPE)
-            .background(Color.White.copy(alpha = if (current) 0.10f else 0.05f))
+            .background(Ink.White.copy(alpha = if (current) 0.10f else 0.05f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -133,31 +139,31 @@ private fun LyricsProviderRow(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = if (current) 0.16f else 0.08f)),
+                .background(Ink.White.copy(alpha = if (current) 0.16f else 0.08f)),
             contentAlignment = Alignment.Center,
         ) {
             when {
                 state == LyricsProviderState.FETCHING -> CircularProgressIndicator(
-                    color = Color.White.copy(alpha = 0.8f),
+                    color = Ink.White.copy(alpha = 0.8f),
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(20.dp),
                 )
                 current || state == LyricsProviderState.FOUND -> Icon(
                     imageVector = Icons.Rounded.Check,
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = if (current) 1f else 0.75f),
+                    tint = Ink.White.copy(alpha = if (current) 1f else 0.75f),
                     modifier = Modifier.size(21.dp),
                 )
                 state == LyricsProviderState.NOT_FOUND -> Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.4f),
+                    tint = Ink.White.copy(alpha = 0.4f),
                     modifier = Modifier.size(20.dp),
                 )
                 else -> Icon(
                     imageVector = Icons.Rounded.Search,
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.7f),
+                    tint = Ink.White.copy(alpha = 0.7f),
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -169,17 +175,76 @@ private fun LyricsProviderRow(
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
                 ),
-                color = Color.White.copy(alpha = if (current) 1f else 0.85f),
+                color = Ink.White.copy(alpha = if (current) 1f else 0.85f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = status,
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = if (current) 0.7f else 0.5f),
+                color = Ink.White.copy(alpha = if (current) 0.7f else 0.5f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+/** The same song as different people wrote it down. What is picked is kept for this song. */
+@Composable
+private fun LyricVersions(song: Song, durationMs: Long, onDone: () -> Unit) {
+    val haptics = rememberHaptics()
+    val flow = remember(song.videoId, durationMs) { PlayerPlatform.host.lyricPicks(song, durationMs) } ?: return
+    var picks by remember(song.videoId) { mutableStateOf(LyricPicks(emptyList(), LyricPick.Auto, looking = true)) }
+    LaunchedEffect(flow) { runCatching { flow.collect { picks = it } }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }; picks = picks.copy(looking = false) }
+    fun pick(p: LyricPick) {
+        haptics.play(Haptic.Select)
+        PlayerPlatform.host.pickLyrics(song, durationMs, p)
+        onDone()
+    }
+    LyricSectionTitle(stringResource(Res.string.lyric_versions_found), picks.looking)
+    LyricVersionRow(stringResource(Res.string.lyric_versions_auto), null, picks.current == LyricPick.Auto) { pick(LyricPick.Auto) }
+    val word = stringResource(Res.string.lyric_versions_word)
+    val translated = stringResource(Res.string.lyric_versions_translated)
+    picks.versions.forEach { v ->
+        val detail = listOfNotNull(
+            v.source,
+            v.artist.takeIf { it.isNotBlank() },
+            v.durationMs.takeIf { it > 0L }?.let { "%d:%02d".format(it / 60_000L, it / 1000L % 60L) },
+            word.takeIf { v.wordByWord == true },
+            translated.takeIf { v.translated == true },
+        ).joinToString(" · ")
+        LyricVersionRow(v.title, detail, picks.current == v) { pick(v) }
+    }
+    if (!picks.looking && picks.versions.isEmpty()) Text(
+        stringResource(Res.string.lyric_versions_empty), color = Ink.White.copy(alpha = 0.5f),
+        style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+    )
+    LyricVersionRow(stringResource(Res.string.lyric_versions_none), null, picks.current == LyricPick.Silent) { pick(LyricPick.Silent) }
+    LyricSectionTitle(stringResource(Res.string.lyric_versions_sources), false)
+}
+
+@Composable
+private fun LyricSectionTitle(text: String, busy: Boolean) {
+    Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.labelLarge, color = Ink.White.copy(alpha = 0.6f), modifier = Modifier.weight(1f))
+        if (busy) CircularProgressIndicator(color = Ink.White.copy(alpha = 0.6f), strokeWidth = 1.5.dp, modifier = Modifier.size(14.dp))
+    }
+}
+
+@Composable
+private fun LyricVersionRow(title: String, detail: String?, current: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(ROW_SHAPE)
+            .background(Ink.White.copy(alpha = if (current) 0.10f else 0.05f))
+            .clickable(remember { MutableInteractionSource() }, null, enabled = !current, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = if (detail == null) 14.dp else 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal), color = Ink.White.copy(alpha = if (current) 1f else 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (detail != null) Text(detail, style = MaterialTheme.typography.labelMedium, color = Ink.White.copy(alpha = if (current) 0.7f else 0.5f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (current) Icon(Icons.Rounded.Check, null, tint = Ink.White, modifier = Modifier.padding(start = 10.dp).size(20.dp))
     }
 }

@@ -18,7 +18,7 @@ import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +42,7 @@ import com.music.bitchord.playback.cast.CastController
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import dev.chrisbanes.haze.HazeState
+import com.music.bitchord.ui.theme.Ink
 
 /**
  * Where to send the music: the receivers on this network, opened from the
@@ -127,7 +128,7 @@ private fun CastDeviceRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (pressed) Color.White.copy(alpha = 0.09f) else Color.Transparent)
+            .background(if (pressed) Ink.White.copy(alpha = 0.09f) else Color.Transparent)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -136,7 +137,7 @@ private fun CastDeviceRow(
             Icon(
                 imageVector = if (connected) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = if (connected) 1f else 0.8f),
+                tint = Ink.White.copy(alpha = if (connected) 1f else 0.8f),
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -148,7 +149,7 @@ private fun CastDeviceRow(
                     fontSize = 15.sp,
                     fontWeight = if (connected) FontWeight.W600 else FontWeight.Normal,
                 ),
-                color = Color.White,
+                color = Ink.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -159,20 +160,20 @@ private fun CastDeviceRow(
                     ),
                     modifier = Modifier.padding(top = 1.dp),
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                    color = Color.White.copy(alpha = 0.6f),
+                    color = Ink.White.copy(alpha = 0.6f),
                 )
             }
         }
         when {
             connecting -> CircularProgressIndicator(
                 modifier = Modifier.size(16.dp),
-                color = Color.White.copy(alpha = 0.8f),
+                color = Ink.White.copy(alpha = 0.8f),
                 strokeWidth = 1.75.dp,
             )
             connected -> Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = null,
-                tint = Color.White,
+                tint = Ink.White,
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -190,20 +191,20 @@ private fun SearchingRow() {
     ) {
         CircularProgressIndicator(
             modifier = Modifier.size(20.dp),
-            color = Color.White.copy(alpha = 0.7f),
+            color = Ink.White.copy(alpha = 0.7f),
             strokeWidth = 2.dp,
         )
         Spacer(Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.cast_searching),
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-            color = Color.White,
+            color = Ink.White,
         )
         Text(
             text = stringResource(R.string.cast_searching_hint),
             modifier = Modifier.padding(top = 4.dp),
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
-            color = Color.White.copy(alpha = 0.6f),
+            color = Ink.White.copy(alpha = 0.6f),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
@@ -216,7 +217,7 @@ private fun CastActionRow(label: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (pressed) Color.White.copy(alpha = 0.09f) else Color.Transparent)
+            .background(if (pressed) Ink.White.copy(alpha = 0.09f) else Color.Transparent)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         contentAlignment = Alignment.CenterStart,

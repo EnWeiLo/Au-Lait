@@ -44,6 +44,7 @@ import com.music.bitchord.ui.components.ShelfRow
 import com.music.bitchord.ui.components.contextClick
 import com.music.bitchord.ui.components.longPressMenuClickable
 import com.music.bitchord.ui.components.thumbnailBorder
+import com.music.bitchord.ui.theme.Ink
 
 /** Tiles stacked in each column of the grid. */
 private const val SPEED_DIAL_ROWS = 3
@@ -204,7 +205,7 @@ private fun SpeedDialTile(
         Text(
             text = item.title,
             style = MaterialTheme.typography.labelMedium,
-            color = Color.White,
+            color = Ink.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier

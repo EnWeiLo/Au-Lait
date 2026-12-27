@@ -1,0 +1,23 @@
+<!-- 歐蕾普雷爾: a play button poured full of au lait. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="23.9dp"
+    android:height="26dp"
+    android:viewportWidth="51"
+    android:viewportHeight="55.4">
+    <group android:translateX="-28.6" android:translateY="-26.3">
+        <group>
+            <clip-path android:pathData="M71.60,47.76 A7.2,7.2 0 0 1 71.60,60.24 L43.85,76.26 A7.2,7.2 0 0 1 33.05,70.02 L33.05,37.98 A7.2,7.2 0 0 1 43.85,31.74 Z" />
+            <path android:pathData="M28,50 C36,44.5 42,45.5 50,51 C58,56.5 66,57.5 82,50 V90 H28Z" android:fillColor="#FFF1E6D2" />
+            <path android:pathData="M28,55 C36,49.5 42,50.5 50,56 C58,61.5 66,62 82,54.5 V84 H28Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient android:type="linear" android:startX="54" android:startY="50" android:endX="54" android:endY="84">
+                        <item android:offset="0.0" android:color="#FFEBCFA9" />
+                        <item android:offset="0.45" android:color="#FFC99A6B" />
+                        <item android:offset="1.0" android:color="#FF8F5B38" />
+                    </gradient>
+                </aapt:attr>
+            </path>
+        </group>
+    </group>
+</vector>

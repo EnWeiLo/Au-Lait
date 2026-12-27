@@ -52,7 +52,24 @@ object SleepTimer {
     /** Whether any kind of timer is currently armed. */
     val isRunning: Boolean get() = deadline.value != null || afterTrack.value
 
+    /** Set for bed: the last [SLOW_FADE_MS] go quiet by degrees, whatever the setting says. */
+    @Volatile
+    var slowly = false
+        private set
+
+    /** The music is on its way down. Nothing should start a blend across it. */
+    @Volatile
+    var fading = false
+
+    const val SLOW_FADE_MS = 120_000L
+
+    fun startSlowly(minutes: Int) {
+        start(minutes)
+        slowly = true
+    }
+
     fun start(minutes: Int) {
+        slowly = false
         afterTrack.value = false
         this.minutes.value = minutes
         deadline.value = SystemClock.elapsedRealtime() + minutes * 60_000L
@@ -60,12 +77,14 @@ object SleepTimer {
 
     /** Pause once the track playing right now finishes. */
     fun startAfterTrack() {
+        slowly = false
         minutes.value = null
         deadline.value = null
         afterTrack.value = true
     }
 
     fun cancel() {
+        slowly = false
         minutes.value = null
         deadline.value = null
         afterTrack.value = false

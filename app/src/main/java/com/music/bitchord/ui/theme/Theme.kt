@@ -36,6 +36,32 @@ private val DarkColors = darkColorScheme(
     outline = Color(0xFF2C2C2E),
 )
 
+/** See [Ink]: no greys, only the ink with less light in it. */
+private val InkColors = darkColorScheme(
+    primary = Ink.Paper,
+    onPrimary = Color.Black,
+    primaryContainer = Color.Black,
+    onPrimaryContainer = Ink.Paper,
+    secondary = Ink.Paper,
+    onSecondary = Color.Black,
+    secondaryContainer = Color(0xFF17150F),
+    onSecondaryContainer = Ink.Paper,
+    background = Color.Black,
+    onBackground = Ink.Paper,
+    surface = Color.Black,
+    onSurface = Ink.Paper,
+    surfaceVariant = Color(0xFF0E0D0B),
+    onSurfaceVariant = Color(0xFF92897A),
+    surfaceTint = Color.Transparent,
+    surfaceContainerLowest = Color.Black,
+    surfaceContainerLow = Color.Black,
+    surfaceContainer = Color.Black,
+    surfaceContainerHigh = Color.Black,
+    surfaceContainerHighest = Color(0xFF0E0D0B),
+    outline = Color(0xFF35312A),
+    outlineVariant = Color(0xFF26231E),
+)
+
 private val LightColors = lightColorScheme(
     primary = Color.Black,
     onPrimary = Color.White,
@@ -171,7 +197,7 @@ fun BitChordTheme(
 ) {
     val isPersian = LocalConfiguration.current.locales.get(0)?.language == "fa"
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = if (Ink.oled) InkColors else if (darkTheme) DarkColors else LightColors,
         typography = when {
             isPersian -> VazirmatnTypography
             font == AppFont.LEGACY -> LegacyTypography

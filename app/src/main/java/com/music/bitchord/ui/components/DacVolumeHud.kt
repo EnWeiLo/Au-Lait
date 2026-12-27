@@ -30,7 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeMute
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import android.view.KeyEvent
 import android.view.Window
 import androidx.compose.runtime.Composable
@@ -71,6 +71,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
+import com.music.bitchord.ui.theme.Ink
 
 /**
  * What the volume keys tell [DacVolumeHud]. Kept apart from [DacVolume] so a
@@ -268,7 +269,7 @@ fun DacVolumeHud(hazeState: HazeState) {
                             )
                         },
                     )
-                    .border(0.5.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(percent = 50))
+                    .border(0.5.dp, Ink.White.copy(alpha = 0.12f), RoundedCornerShape(percent = 50))
                     .pointerInput(Unit) {
                         var start = 0f
                         var travelled = 0f
@@ -311,7 +312,7 @@ fun DacVolumeHud(hazeState: HazeState) {
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .fillMaxHeight(fill.coerceIn(0f, 1f))
-                        .background(Color.White),
+                        .background(Ink.White),
                 )
                 if (width > COMPACT_WIDTH + 18.dp) {
                     Icon(
@@ -322,7 +323,7 @@ fun DacVolumeHud(hazeState: HazeState) {
                         },
                         contentDescription = null,
                         // Dark where the white fill is behind it, as on iOS.
-                        tint = if (fill > 0.12f) Color(0xFF3A3A3C) else Color.White,
+                        tint = if (fill > 0.12f) Color(0xFF3A3A3C) else Ink.White,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(bottom = 12.dp)

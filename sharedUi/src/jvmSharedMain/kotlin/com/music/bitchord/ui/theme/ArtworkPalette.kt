@@ -103,6 +103,16 @@ fun rememberArtworkPalette(
     artPx: Int = CARD_ART_PX,
     keyColors: ArtworkKeyColors? = null,
 ): ArtworkPalette {
+    // One ink on black, whatever the sleeve is.
+    if (Ink.oled) return ArtworkPalette(
+        background = Color.Black,
+        wash = Color.Black,
+        elevated = Color(0xFF0E0D0B),
+        accent = Ink.Paper,
+        onBackground = Ink.Paper,
+        onBackgroundVariant = Ink.Paper.copy(alpha = 0.58f),
+        divider = Ink.Line,
+    )
     val scheme = MaterialTheme.colorScheme
     val reduceAnimation by PlayerPlatform.host.settings.reduceAnimation.collectAsStateWithLifecycle()
     // Always asked, so the composable call is unconditional; handed nothing to

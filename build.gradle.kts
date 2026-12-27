@@ -44,6 +44,10 @@ buildscript {
 extra["bitchordVersionCode"] = 48
 extra["bitchordVersionName"] = "1.12"
 
+// This modified build's own count on top of the BitChord version it is based on:
+// 1.12 becomes 1.12.0.1, 1.12.0.2, … Raise it for every APK that goes out.
+extra["oleiBuild"] = 2
+
 /*
  * Bump this by hand before cutting each sideloaded test build ("beta2",
  * "beta3", ...) and blank it out before cutting the real release. Marks the

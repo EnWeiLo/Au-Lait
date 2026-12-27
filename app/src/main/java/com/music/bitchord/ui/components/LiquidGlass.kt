@@ -37,6 +37,7 @@ import com.music.bitchord.ui.components.backdrop.highlight.HighlightElement
 import com.music.bitchord.ui.components.backdrop.internal.ShapeProvider
 import com.music.bitchord.ui.components.backdrop.shadow.Shadow
 import androidx.compose.ui.unit.dp
+import com.music.bitchord.ui.theme.Ink
 
 /** Whether the liquid glass nav bar is turned on — see [AppSettings.liquidGlass]. */
 val LocalLiquidGlassEnabled = staticCompositionLocalOf { false }
@@ -98,7 +99,7 @@ private const val FROST_RESOLUTION_SCALE = 0.25f
  * its edge from [Highlight], and this is that edge for everything that does not.
  */
 internal val GLASS_EDGE_WIDTH = 0.5.dp
-internal val GLASS_EDGE_COLOR = Color.White.copy(alpha = 0.10f)
+internal val GLASS_EDGE_COLOR: Color get() = Ink.White.copy(alpha = if (Ink.oled) 0.20f else 0.10f)
 
 /**
  * Icon and label colour for content sitting on a glass surface.
@@ -110,7 +111,7 @@ internal val GLASS_EDGE_COLOR = Color.White.copy(alpha = 0.10f)
  */
 @Composable
 fun glassContentColor(): Color =
-    if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color.Black else Color.White
+    if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color.Black else Ink.White
 
 /**
  * Selected-tab indicator colour for a glass surface: white in both themes.
@@ -123,9 +124,9 @@ fun glassContentColor(): Color =
 @Composable
 fun glassIndicatorColor(): Color =
     if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
-        Color.White.copy(alpha = 0.5f)
+        Ink.White.copy(alpha = 0.5f)
     } else {
-        Color.White.copy(alpha = DARK_INDICATOR_OPACITY)
+        Ink.White.copy(alpha = DARK_INDICATOR_OPACITY)
     }
 
 /** The selected tab's pill in dark theme, a step whiter than the bar. */

@@ -1036,7 +1036,7 @@ class PlaybackService : MediaLibraryService() {
         scope.launch {
             val window = boundedContextWindow ?: return@launch
             if (snapshot.contextToken != boundedContextToken) return@launch
-            window.extendTo(snapshot.songs.size)
+            window.extendTo(snapshot.songs.size).passOverRepeats(snapshot.songs)
             boundedContextRequest?.let { BoundedContextRequests.publish(it, snapshot) }
             player?.let(::saveBoundedContextSnapshot)
             scheduleBoundedContextTopUp()
@@ -4007,7 +4007,7 @@ class PlaybackService : MediaLibraryService() {
     private fun replaceBoundedUpcoming(exoPlayer: ExoPlayer, window: QueueWindow) {
         val snapshot = boundedContextRegistry.snapshot() ?: return
         if (snapshot.contextToken != boundedContextToken) return
-        window.extendTo(snapshot.songs.size)
+        window.extendTo(snapshot.songs.size).passOverRepeats(snapshot.songs)
         val from = exoPlayer.currentMediaItemIndex + 1
         if (from < 0) return
         val existing = (from until exoPlayer.mediaItemCount).map(exoPlayer::getMediaItemAt)
@@ -4090,6 +4090,7 @@ class PlaybackService : MediaLibraryService() {
         // same album the same "shuffled" order every time it was played.
         val window = QueueWindow(registered.songs.size, shuffleSeed = Random.nextLong())
             .startAt(selectedIndex, shuffle)
+            .passOverRepeats(registered.songs, anchor = selectedIndex)
 
         boundedContinuationJob?.cancel()
         boundedContextWindow = window
@@ -4233,7 +4234,7 @@ class PlaybackService : MediaLibraryService() {
         val window = boundedContextWindow ?: return
         val snapshot = boundedContextRegistry.snapshot() ?: return
         if (snapshot.contextToken != boundedContextToken) return
-        window.extendTo(snapshot.songs.size)
+        window.extendTo(snapshot.songs.size).passOverRepeats(snapshot.songs)
         val currentIndex = boundedContextAnchor(exoPlayer) ?: window.currentCanonicalIndex ?: return
         if (window.currentCanonicalIndex != currentIndex) {
             window.jumpTo(currentIndex)
@@ -8408,8 +8409,14 @@ class PlaybackService : MediaLibraryService() {
                 // cancelled or reset would cut into a fade it is running.
                 var faded: ExoPlayer? = null
                 try {
-                    val fadeDurationMs = if (AppSettings.sleepTimerFadeOut.value) SleepTimer.FADE_OUT_DURATION_MS else 0L
                     val totalRemaining = deadline - SystemClock.elapsedRealtime()
+                    // Read a moment in: startSlowly says so just after it sets the deadline.
+                    delay(50L)
+                    val fadeDurationMs = when {
+                        SleepTimer.slowly -> SleepTimer.SLOW_FADE_MS
+                        AppSettings.sleepTimerFadeOut.value -> SleepTimer.FADE_OUT_DURATION_MS
+                        else -> 0L
+                    }
                     val waitBeforeFade = (totalRemaining - fadeDurationMs).coerceAtLeast(0L)
                     if (waitBeforeFade > 0) delay(waitBeforeFade)
 
@@ -8417,10 +8424,12 @@ class PlaybackService : MediaLibraryService() {
                     if (fadeDurationMs > 0 && remainingBeforeFade > 0) {
                         val fadeStart = SystemClock.elapsedRealtime()
                         val actualDuration = remainingBeforeFade.coerceAtMost(fadeDurationMs)
+                        SleepTimer.fading = true
                         while (true) {
                             val elapsed = SystemClock.elapsedRealtime() - fadeStart
                             val remaining = (actualDuration - elapsed).coerceAtLeast(0L)
-                            player?.let {
+                            // A blend already under way has both volumes until it is done.
+                            if (crossfade?.isTransitioning() != true) player?.let {
                                 it.volume = SleepTimer.calculateFadeVolume(remaining, actualDuration, true)
                                 faded = it
                             }
@@ -8432,6 +8441,7 @@ class PlaybackService : MediaLibraryService() {
                     pauseActiveForSleep()
                     SleepTimer.cancel()
                 } finally {
+                    SleepTimer.fading = false
                     faded?.volume = 1f
                 }
             }
@@ -12840,3 +12850,7 @@ internal fun isControllerAllowed(
     automotive ||
     autoCompanion ||
     packageName in TRUSTED_CONTROLLER_PACKAGES
+
+/** The same song's audio track and music video are one entry to play, not two. */
+private fun QueueWindow.passOverRepeats(songs: List<Song>, anchor: Int? = null): QueueWindow =
+    settleRepeats { known, settled -> SongRepeats.repeats(songs, anchor, known, settled) }

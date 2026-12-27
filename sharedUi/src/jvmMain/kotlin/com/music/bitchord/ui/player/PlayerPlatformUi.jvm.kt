@@ -32,6 +32,13 @@ internal actual val supportsLyricStripMarquee: Boolean = false
 @Composable
 internal actual fun KeepScreenOn(enabled: Boolean) = Unit
 
+// Only the phone's locked page has a clock on it.
+@Composable
+internal actual fun rememberDeskClock(): DeskClock = remember {
+    val now = java.time.LocalDateTime.now()
+    DeskClock("%d:%02d".format(now.hour, now.minute), "${now.monthValue}/${now.dayOfMonth}", null)
+}
+
 @Composable
 internal actual fun appLanguageTag(): String = Locale.getDefault().toLanguageTag()
 

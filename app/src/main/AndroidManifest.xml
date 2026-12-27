@@ -46,6 +46,8 @@
       only lets the request reach the installer.
     -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Lets the app update itself on Android 12+ without a prompt each time. See OwnUpdates. -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <!-- Reading local audio files across the device -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
@@ -775,6 +777,10 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+
+        <receiver
+            android:name=".data.InstallResultReceiver"
+            android:exported="false" />
 
         <!-- The transport buttons. Reached only by this app's own PendingIntents. -->
         <receiver

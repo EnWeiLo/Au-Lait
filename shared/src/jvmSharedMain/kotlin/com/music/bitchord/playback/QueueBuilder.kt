@@ -60,7 +60,7 @@ object QueueBuilder {
 
         for (candidate in ordered) {
             if (out.size >= limit) break
-            if (taken.any { isSameRecording(it, candidate) }) continue
+            if (taken.any { SongRepeats.same(it, candidate) }) continue
 
             val artists = artistSet(candidate.artist)
             val key = artists.minOrNull()

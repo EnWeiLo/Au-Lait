@@ -353,6 +353,8 @@ object BoundedContextPersistence {
         val lastCycleFinalCanonicalIndex: Int?,
         val plannedCycles: List<StoredCycle> = emptyList(),
         val excludedEntries: List<StoredExclusion> = emptyList(),
+        val repeats: List<Int> = emptyList(),
+        val repeatsKnown: Int = 0,
     ) {
         fun toSnapshot(): QueueWindowSnapshot? {
             if (canonicalSize < 0 || order.size != canonicalSize) return null
@@ -370,6 +372,8 @@ object BoundedContextPersistence {
                 plannedCycles = plannedCycles.map {
                     QueueWindowCycleSnapshot(it.cycleId, it.order)
                 },
+                repeats = repeats,
+                repeatsKnown = repeatsKnown,
                 excludedEntries = excludedEntries.map {
                     QueueWindowEntry(it.canonicalIndex, it.cycleId)
                 },
@@ -389,6 +393,8 @@ object BoundedContextPersistence {
                 lastCycleFinalCanonicalIndex = snapshot.lastCycleFinalCanonicalIndex,
                 plannedCycles = snapshot.plannedCycles.map(StoredCycle::from),
                 excludedEntries = snapshot.excludedEntries.map(StoredExclusion::from),
+                repeats = snapshot.repeats,
+                repeatsKnown = snapshot.repeatsKnown,
             )
         }
     }

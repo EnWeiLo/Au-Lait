@@ -27,7 +27,7 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,6 +54,7 @@ import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.listentogether.PartyPreview
 import com.music.bitchord.ui.components.PillTextField
 import com.music.bitchord.ui.components.QrCode
+import com.music.bitchord.ui.theme.Ink
 
 /**
  * Which of the party sheets is up, if any.
@@ -160,7 +161,7 @@ internal fun GlowingAvatar(
                 modifier = Modifier
                     .size(size)
                     .clip(CircleShape)
-                    .border(2.dp, Color.White.copy(alpha = 0.12f), CircleShape),
+                    .border(2.dp, Ink.White.copy(alpha = 0.12f), CircleShape),
             )
         } else {
             Box(
@@ -168,7 +169,7 @@ internal fun GlowingAvatar(
                     .size(size)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .border(2.dp, Color.White.copy(alpha = 0.12f), CircleShape),
+                    .border(2.dp, Ink.White.copy(alpha = 0.12f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

@@ -64,7 +64,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -187,6 +187,7 @@ import com.music.bitchord.ui.theme.ArtworkPalette
 import com.music.bitchord.ui.theme.rememberArtworkPalette
 import kotlin.math.roundToInt
 import java.util.Locale
+import com.music.bitchord.ui.theme.Ink
 
 private const val MAX_ARTIST_SONGS = 20
 private const val SONGS_PER_COLUMN = 4
@@ -949,7 +950,7 @@ private fun ReleaseHeader(
     var artFailed by remember(page.thumbnailUrl) { mutableStateOf(false) }
     // A placeholder is a sleeve or it is nothing, as on the player: blown out
     // to the page's width it would only tint the top of the screen.
-    val bleed = fullBleed && page.thumbnailUrl != null && !artFailed
+    val bleed = !Ink.oled && fullBleed && page.thumbnailUrl != null && !artFailed
 
     Column(
         modifier = Modifier
@@ -1020,8 +1021,8 @@ private fun ReleaseHeader(
             }
         } else Box(
             Modifier
-                .size(sleeveSize)
-                .shadow(SLEEVE_SHADOW, SLEEVE_SHAPE)
+                .size(if (Ink.oled) INK_SLEEVE else sleeveSize)
+                .shadow(if (Ink.oled) 0.dp else SLEEVE_SHADOW, SLEEVE_SHAPE)
                 .background(palette.elevated)
                 .thumbnailBorder(SLEEVE_SHAPE),
         ) {
@@ -1236,7 +1237,7 @@ private fun DetailSearchField(
             .height(46.dp)
             .clip(PILL_SHAPE)
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
-            .border(0.5.dp, Color.White.copy(alpha = 0.10f), PILL_SHAPE)
+            .border(0.5.dp, Ink.White.copy(alpha = 0.10f), PILL_SHAPE)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1367,7 +1368,7 @@ private fun ArtistHeader(
         // inverted plate. Scanned photos (jpeg/png) keep their own pixels:
         // tinting an opaque light scan would flatten it into a white blob.
         val tint = if (logoUrl == null && signature?.format == "svg") {
-            ColorFilter.tint(Color.White)
+            ColorFilter.tint(Ink.White)
         } else {
             null
         }
@@ -1521,6 +1522,8 @@ private fun PageBackground(
                 model = art,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                // The photograph is the page here, so it stays, well turned down.
+                alpha = if (Ink.oled) 0.55f else 1f,
                 modifier = Modifier
                     .matchParentSize()
                     .background(palette.elevated),
@@ -1645,7 +1648,7 @@ private fun ActionRow(
             onClick = onPlay,
             size = ARTIST_PLAY_BUTTON,
             iconScale = ARTIST_PLAY_ICON_SCALE,
-            containerColor = playColor ?: Color.White,
+            containerColor = playColor ?: Ink.White,
         )
 
         if (subscription != null) {
@@ -1696,12 +1699,12 @@ private fun ActionPill(
             .clip(CircleShape)
             .then(
                 if (filled) {
-                    Modifier.background(Color.White)
+                    Modifier.background(Ink.White)
                 } else {
                     Modifier
-                        .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
+                        .background(Ink.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
                         .liquidGlassRim(CircleShape)
-                        .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
+                        .border(1.dp, Ink.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
                 },
             )
             .clickable {
@@ -1753,6 +1756,10 @@ private fun PlayCircle(
             // not whatever the page has behind.
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithContent {
+                if (Ink.oled) {
+                    drawInkPlay(iconScale)
+                    return@drawWithContent
+                }
                 drawCircle(containerColor)
                 val box = this.size.minDimension * iconScale
                 val unit = box / 24f
@@ -1777,6 +1784,29 @@ private fun PlayCircle(
                 )
             }
             .semantics { contentDescription = description },
+    )
+}
+
+/** A cover the size of a stamp: in OLED mode the page is its list. */
+private val INK_SLEEVE = 132.dp
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawInkPlay(iconScale: Float) {
+    val pen = androidx.compose.ui.graphics.drawscope.Stroke(
+        1.2.dp.toPx(),
+        cap = androidx.compose.ui.graphics.StrokeCap.Round,
+        join = androidx.compose.ui.graphics.StrokeJoin.Round,
+    )
+    drawCircle(Ink.Paper, size.minDimension / 2f - 1.dp.toPx(), style = pen)
+    val u = size.minDimension * iconScale / 24f
+    drawPath(
+        androidx.compose.ui.graphics.Path().apply {
+            moveTo(center.x - 4.4f * u, center.y - 6.8f * u)
+            lineTo(center.x + 6.6f * u, center.y)
+            lineTo(center.x - 4.4f * u, center.y + 6.8f * u)
+            close()
+        },
+        Ink.Paper,
+        style = pen,
     )
 }
 
@@ -1805,11 +1835,11 @@ private fun CircleIconButton(
             .size(size)
             .alpha(if (enabled) 1f else DISABLED_ACTION_ALPHA)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
+            .background(if (Ink.oled) Color.Transparent else Ink.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
             // The glass rim the floating bars wear, with Liquid Glass on. Rim
             // only: over the page's flat tint a blurred fill would look the same.
             .liquidGlassRim(CircleShape)
-            .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
+            .border(1.dp, Ink.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
             .clickable(enabled = enabled) {
                 haptics.play(haptic)
                 onClick()
@@ -1958,7 +1988,7 @@ private fun AboutSignature(
             model = request,
             contentDescription = name,
             contentScale = ContentScale.Fit,
-            colorFilter = if (isSvg) ColorFilter.tint(Color.White) else null,
+            colorFilter = if (isSvg) ColorFilter.tint(Ink.White) else null,
             onState = { if (it is AsyncImagePainter.State.Success) loaded = true },
             modifier = Modifier
                 .padding(top = 20.dp, bottom = 6.dp)
@@ -2268,8 +2298,8 @@ private fun TopReleaseCard(
             // A light veil rather than the dark glass: Apple's containers read
             // slightly white against the page, and a dark panel reads as a hole.
             .clip(shape)
-            .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), shape)
-            .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), shape)
+            .background(Ink.White.copy(alpha = LIGHT_FILL_ALPHA), shape)
+            .border(1.dp, Ink.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), shape)
             .clip(shape)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .padding(
@@ -2286,7 +2316,7 @@ private fun TopReleaseCard(
             modifier = Modifier
                 .size(96.dp)
                 .clip(coverShape)
-                .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_COVER_EDGE_ALPHA), coverShape)
+                .border(1.dp, Ink.White.copy(alpha = TOP_RELEASE_COVER_EDGE_ALPHA), coverShape)
                 .background(palette.elevated),
         )
         Spacer(Modifier.width(12.dp))
@@ -2326,8 +2356,8 @@ private fun TopReleaseCard(
                 modifier = Modifier
                     .size(32.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
-                    .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
+                    .background(Ink.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
+                    .border(1.dp, Ink.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
                     .clickable {
                         haptics.play(if (saved) Haptic.ToggleOff else Haptic.ToggleOn)
                         onToggleSaved()

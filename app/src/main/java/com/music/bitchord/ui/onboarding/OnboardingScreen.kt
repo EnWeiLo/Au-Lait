@@ -41,7 +41,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,6 +80,7 @@ import com.music.bitchord.ui.player.MESH_CYCLE_MILLIS
 import com.music.bitchord.ui.player.MeshPalette
 import com.music.bitchord.ui.player.WelcomeMeshPalettes
 import com.music.bitchord.ui.player.cyclingMeshPalette
+import com.music.bitchord.ui.theme.Ink
 
 /**
  * The two welcome pages: a name for Listen Together, then the YouTube sign-in.
@@ -219,11 +220,7 @@ private fun ColumnScope.NamePage(
     ) {
         Column {
             Spacer(Modifier.height(56.dp))
-            Image(
-                painter = painterResource(Res.drawable.ic_logo),
-                contentDescription = null,
-                modifier = Modifier.size(width = 46.dp, height = 30.dp),
-            )
+            com.music.bitchord.ui.components.AuLaitMark(Modifier.size(width = 46.dp, height = 50.dp), Color(0xFFF1E6D2))
         }
     }
     Spacer(Modifier.height(24.dp))
@@ -235,7 +232,7 @@ private fun ColumnScope.NamePage(
         text = stringResource(R.string.onboarding_name_prompt),
         style = MaterialTheme.typography.titleMedium,
         fontSize = 17.sp,
-        color = Color.White.copy(alpha = 0.78f),
+        color = Ink.White.copy(alpha = 0.78f),
         modifier = Modifier.padding(start = 4.dp),
     )
     Spacer(Modifier.height(12.dp))
@@ -244,7 +241,7 @@ private fun ColumnScope.NamePage(
     Text(
         text = stringResource(R.string.onboarding_name_footer),
         style = MaterialTheme.typography.bodyMedium,
-        color = Color.White.copy(alpha = 0.55f),
+        color = Ink.White.copy(alpha = 0.55f),
         modifier = Modifier.padding(horizontal = 4.dp),
     )
     Spacer(Modifier.height(28.dp))
@@ -273,7 +270,7 @@ private fun ColumnScope.ConnectPage(
         style = MaterialTheme.typography.bodyLarge,
         fontSize = 17.sp,
         lineHeight = 23.sp,
-        color = Color.White.copy(alpha = 0.72f),
+        color = Ink.White.copy(alpha = 0.72f),
     )
 
     Spacer(Modifier.weight(1f))
@@ -309,7 +306,7 @@ private fun Title(text: String) {
             lineHeight = 44.sp,
             letterSpacing = (-1.2).sp,
         ),
-        color = Color.White,
+        color = Ink.White,
     )
 }
 
@@ -323,14 +320,14 @@ private fun NameField(value: String, onValueChange: (String) -> Unit, onDone: ()
         fontSize = 26.sp,
         lineHeight = 30.sp,
         letterSpacing = (-0.6).sp,
-        color = Color.White,
+        color = Ink.White,
     )
     Box(
         Modifier
             .fillMaxWidth()
             .height(64.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.14f))
+            .background(Ink.White.copy(alpha = 0.14f))
             .padding(horizontal = 24.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -338,7 +335,7 @@ private fun NameField(value: String, onValueChange: (String) -> Unit, onDone: ()
             Text(
                 text = stringResource(R.string.onboarding_name_hint),
                 style = style,
-                color = Color.White.copy(alpha = 0.38f),
+                color = Ink.White.copy(alpha = 0.38f),
                 maxLines = 1,
             )
         }
@@ -347,7 +344,7 @@ private fun NameField(value: String, onValueChange: (String) -> Unit, onDone: ()
             onValueChange = onValueChange,
             singleLine = true,
             textStyle = style,
-            cursorBrush = SolidColor(Color.White),
+            cursorBrush = SolidColor(Ink.White),
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,
                 autoCorrectEnabled = false,
@@ -386,7 +383,7 @@ private fun PillButton(
                 this.alpha = alpha
             }
             .clip(CircleShape)
-            .background(if (primary) Color.White else Color.White.copy(alpha = 0.16f))
+            .background(if (primary) Ink.White else Ink.White.copy(alpha = 0.16f))
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -405,7 +402,7 @@ private fun PillButton(
             style = MaterialTheme.typography.titleMedium,
             fontSize = 17.sp,
             fontWeight = FontWeight.W700,
-            color = if (primary) Color.Black else Color.White,
+            color = if (primary) Color.Black else Ink.White,
             textAlign = TextAlign.Center,
             maxLines = 1,
         )
@@ -418,14 +415,14 @@ private fun BackButton(onClick: () -> Unit) {
         Modifier
             .size(40.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.16f))
+            .background(Ink.White.copy(alpha = 0.16f))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = BitChordIcons.ChevronRight,
             contentDescription = stringResource(R.string.onboarding_back),
-            tint = Color.White,
+            tint = Ink.White,
             modifier = Modifier
                 .size(18.dp)
                 .graphicsLayer { scaleX = -1f },

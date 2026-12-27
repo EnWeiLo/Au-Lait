@@ -30,7 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import com.music.bitchord.ui.theme.Ink
 
 /** Personal library actions; none edits the playback queue or enters Undo history. */
 enum class QueueBulkAction { PLAYLIST, DOWNLOAD }
@@ -200,11 +201,11 @@ private fun RowScope.BulkActionButton(icon: ImageVector, label: String, enabled:
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = Ink.White, modifier = Modifier.size(22.dp))
         // One line on every width and font scale: shrinks a little before it ever ellipsizes.
         BasicText(
             text = label,
-            style = labelStyle.copy(color = Color.White, textAlign = TextAlign.Center),
+            style = labelStyle.copy(color = Ink.White, textAlign = TextAlign.Center),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = labelStyle.fontSize),

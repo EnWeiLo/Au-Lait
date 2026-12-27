@@ -68,7 +68,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -191,6 +191,7 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import com.music.bitchord.ui.theme.Ink
 
 
 /** Collapsed-header geometry, shared by the layout and its animation. */
@@ -1043,6 +1044,54 @@ fun NowPlayingScreen(
     onLiveCanvasChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    if (Ink.oled) {
+        InkPlayer(
+            song = song,
+            playedBy = playedBy,
+            isPlaying = isPlaying,
+            isLoading = isLoading,
+            position = position,
+            durationMs = durationMs,
+            queue = queue,
+            queueIndex = queueIndex,
+            hasPrevious = hasPrevious,
+            hasNext = hasNext,
+            repeatMode = repeatMode,
+            shuffleEnabled = shuffleEnabled,
+            autoplayEnabled = autoplayEnabled,
+            signedIn = signedIn,
+            accountName = accountName,
+            likeStatus = likeStatus,
+            onToggleLike = onToggleLike,
+            onPlayPause = onPlayPause,
+            onNext = onNext,
+            onPrevious = onPrevious,
+            onBlockedControl = onBlockedControl,
+            onSeek = onSeek,
+            onSeekFraction = onSeekFraction,
+            onToggleShuffle = onToggleShuffle,
+            onCycleRepeat = onCycleRepeat,
+            onJumpTo = onJumpTo,
+            onRemoveFromQueue = onRemoveFromQueue,
+            onMoveInQueue = onMoveInQueue,
+            onClearQueue = onClearQueue,
+            onQueueSongMenu = onQueueSongMenu,
+            onOpenMenu = onOpenMenu,
+            onOpenAlbum = onOpenAlbum,
+            onOpenArtist = onOpenArtist,
+            onOpenPlaybackSource = onOpenPlaybackSource,
+            onListenTogether = onListenTogether,
+            lyrics = lyrics,
+            lyricsSource = lyricsSource,
+            lyricsProviderStates = lyricsProviderStates,
+            onSelectLyricsProvider = onSelectLyricsProvider,
+            lyricsUnavailable = lyricsUnavailable,
+            lyricsOffsetOpen = lyricsOffsetOpen,
+            onDismissLyricsOffset = onDismissLyricsOffset,
+            modifier = modifier,
+        )
+        return
+    }
     val density = LocalDensity.current
     val haptics = rememberHaptics()
 
@@ -1097,6 +1146,8 @@ fun NowPlayingScreen(
     val seekToLyric: (Long) -> Unit = { lineTimeMs ->
         onSeek(adjustedLyricsSeekTarget(lineTimeMs, lyricsOffsetMs))
     }
+    // A picture of its own under the words is one too many: videos and clips keep the strip.
+    val timedLyrics = remember(lyrics) { lyrics?.any { it.timeMs > 0L } == true }
     val hideVolumeBar by PlayerSettings.hideVolumeBar.collectAsStateWithLifecycle()
     val hidePlayerHandle by PlayerSettings.hidePlayerHandle.collectAsStateWithLifecycle()
     val disableBlendEffects by PlayerSettings.disableBlendEffects.collectAsStateWithLifecycle()
@@ -1174,6 +1225,7 @@ fun NowPlayingScreen(
     LaunchedEffect(fullscreenInPlace, videoMode) {
         if (!fullscreenInPlace || !videoMode) inPlaceFullscreen = false
     }
+    val magazineOnCover = MagazineOnCover.enabled && syncedLyricsEnabled && timedLyrics && !videoMode
     val videoFullscreen = videoMode && if (fullscreenInPlace) inPlaceFullscreen else sideways
     val enterFullscreen = {
         if (fullscreenInPlace) {
@@ -2059,6 +2111,8 @@ fun NowPlayingScreen(
                 states = lyricsProviderStates,
                 onSelect = onSelectLyricsProvider,
                 onDismiss = { showLyricsProviders = false },
+                song = song,
+                durationMs = durationMs,
             )
         }
         if (showAudioPipeline) {
@@ -4125,7 +4179,7 @@ fun NowPlayingScreen(
                                     Icon(
                                         imageVector = BitChordIcons.MusicNote,
                                         contentDescription = null,
-                                        tint = Color.White.copy(alpha = 0.35f),
+                                        tint = Ink.White.copy(alpha = 0.35f),
                                         modifier = Modifier
                                             .size(40.dp)
                                             .graphicsLayer {
@@ -4313,7 +4367,7 @@ fun NowPlayingScreen(
                                             closeLyrics()
                                         }
                                     } else {
-                                        Modifier
+                                        Modifier.holdForInk { haptics.play(Haptic.Select); Ink.toggle() }
                                     },
                                 ),
                             contentAlignment = Alignment.Center,
@@ -4321,6 +4375,24 @@ fun NowPlayingScreen(
                             // Measured stats stay on the sleeve's bottom centre. They
                             // fade away with Spotify's lower control deck rather than
                             // following the compact credits to the bottom edge.
+                            if (magazineOnCover) {
+                                WhileShown({ !collapsePastHalf }) {
+                                    MagazineLyrics(
+                                        lines = lyrics.orEmpty(),
+                                        trackKey = song.videoId,
+                                        playhead = lyricsPlayhead,
+                                        isPlaying = isPlaying && position.advancing,
+                                        coverUrl = remoteArt,
+                                        modifier = Modifier
+                                            .matchParentSize()
+                                            .graphicsLayer {
+                                                // No buffer of its own: that would crop the words' shade to the slot.
+                                                compositingStrategy = CompositingStrategy.ModulateAlpha
+                                                alpha = (1f - p() * 2.5f).coerceIn(0f, 1f) * dockFade()
+                                            },
+                                    )
+                                }
+                            }
                             WhileShown({ !collapsePastHalf }) {
                                 SleeveNerdStats(
                                     song = song,
@@ -4501,7 +4573,7 @@ fun NowPlayingScreen(
                                             style = MaterialTheme.typography.titleLarge.copy(
                                                 fontSize = 20.sp,
                                             ),
-                                            color = Color.White,
+                                            color = Ink.White,
                                             enabled = scrolling,
                                             // Before the title, in the artist line's
                                             // colour.
@@ -4857,7 +4929,8 @@ fun NowPlayingScreen(
                     // loading, "not available", status and blank lines titleMedium's
                     // 24sp, taller again in Devanagari or Thai — so every track change
                     // (sung line → loading line) grew the deck and shrank the sleeve.
-                    val lyricsPreviewHidden = hideLyricsPreview || !syncedLyricsEnabled
+                    // Set on the cover, the line isn't repeated under it.
+                    val lyricsPreviewHidden = hideLyricsPreview || !syncedLyricsEnabled || (magazineOnCover && !queueOpen)
                     // Animated, so opening the lyrics panel eases the controls down
                     // to make room for the source label rather than snapping them.
                     val lyricSlot by animateDpAsState(

@@ -33,7 +33,7 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +64,7 @@ import com.music.bitchord.download.DownloadSession
 import com.music.bitchord.download.Downloads
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
+import com.music.bitchord.ui.theme.Ink
 
 /**
  * The download indicator in the top bar, beside the account photo.
@@ -340,7 +341,7 @@ private fun DownloadManagerRow(
                         tint = if (failed != null) {
                             MaterialTheme.colorScheme.error
                         } else {
-                            Color.White
+                            Ink.White
                         },
                         modifier = Modifier.size(20.dp),
                     )

@@ -138,6 +138,32 @@ interface PlayerHost {
         targetLanguageTag: String,
     ): LyricsRomanizationResult
 
+    // Lyrics from 流詞. Defaults: a platform without it.
+
+    /** A translation somebody wrote, line for line with [lines] and blank where there is none; null when nobody has. */
+    suspend fun writtenTranslation(song: Song, durationMs: Long, lines: List<LyricLine>): List<LyricLine>? = null
+
+    /** Versions of [song]'s lyrics to choose from: at once as they are found, then again with what each one has. Null: no such thing here. */
+    fun lyricPicks(song: Song, durationMs: Long): kotlinx.coroutines.flow.Flow<LyricPicks>? = null
+
+    fun pickLyrics(song: Song, durationMs: Long, pick: LyricPick) {}
+
+    // The sleep timer, for the page that goes dark with it. Defaults: a platform without one.
+
+    /** Milliseconds until the music stops, or null with no such timer set. */
+    fun sleepRemainingMs(): Long? = null
+
+    /** Changes whenever a timer is set, moved or gone. Null when none is running. */
+    val sleepTimer: StateFlow<Any?> get() = noSleepTimer
+
+    /** Whether the timer that is running waits for this song to end rather than for a time. */
+    val sleepsAfterSong: Boolean get() = false
+
+    /** Stop in [minutes], or when this song ends for null, going quiet slowly. */
+    fun sleepIn(minutes: Int?) {}
+
+    fun stayAwake() {}
+
     /** A short, non-blocking notice — a Toast on the phone. */
     fun showMessage(message: String)
 
@@ -272,6 +298,22 @@ data class CastUi(
 )
 
 /** Where the installed [PlayerHost] lives. */
+sealed interface LyricPick {
+    /** Back to whatever the search thinks best. */
+    data object Auto : LyricPick
+    /** No lyrics for this song. */
+    data object Silent : LyricPick
+    /** [handle] is the host's own. [wordByWord] and [translated] are null until it has been looked into. */
+    data class Version(
+        val handle: Any, val source: String, val title: String, val artist: String, val durationMs: Long,
+        val wordByWord: Boolean?, val translated: Boolean?,
+    ) : LyricPick
+}
+
+data class LyricPicks(val versions: List<LyricPick.Version>, val current: LyricPick, val looking: Boolean)
+
+private val noSleepTimer: StateFlow<Any?> = kotlinx.coroutines.flow.MutableStateFlow<Any?>(null)
+
 object PlayerPlatform {
     @Volatile
     private var installed: PlayerHost? = null

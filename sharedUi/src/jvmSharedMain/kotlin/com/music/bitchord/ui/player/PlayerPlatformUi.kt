@@ -16,6 +16,13 @@ internal expect val supportsLyricStripMarquee: Boolean
 @Composable
 internal expect fun KeepScreenOn(enabled: Boolean)
 
+/** What a bedside clock says, already worded for the reader. [battery] is a percentage, or null where there is none to tell. */
+internal data class DeskClock(val time: String, val date: String, val battery: Int?)
+
+/** The time now, kept to the minute while it is on screen. */
+@Composable
+internal expect fun rememberDeskClock(): DeskClock
+
 /** The app's language, as a BCP 47 tag. */
 @Composable
 internal expect fun appLanguageTag(): String

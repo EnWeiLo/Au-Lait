@@ -88,7 +88,7 @@ import com.music.bitchord.data.lyrics.translationLanguageName
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -273,6 +273,9 @@ fun SettingsScreen(
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val disableBlendEffects by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
+    val oledMode by AppSettings.oledMode.collectAsStateWithLifecycle()
+    val coverLyrics by AppSettings.coverLyrics.collectAsStateWithLifecycle()
+    val lyricNotes by AppSettings.lyricNotes.collectAsStateWithLifecycle()
     val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
@@ -1330,6 +1333,36 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setReduceAnimation(!reduceAnimation) },
+                )
+            }
+            val oledTitle = stringResource(R.string.oled_mode)
+            row(oledTitle, "oled", "amoled", "black", "dark", "burn", "theme", "黑", "省電") {
+                SettingsRow(
+                    icon = SfIcons.Brightness,
+                    title = oledTitle,
+                    subtitle = stringResource(R.string.oled_mode_subtitle),
+                    trailing = { IosSwitch(checked = oledMode, onCheckedChange = AppSettings::setOledMode) },
+                    onClick = { AppSettings.setOledMode(!oledMode) },
+                )
+            }
+            val coverLyricsTitle = stringResource(R.string.cover_lyrics)
+            row(coverLyricsTitle, "lyrics", "cover", "magazine", "歌詞", "封面") {
+                SettingsRow(
+                    icon = SfIcons.Font,
+                    title = coverLyricsTitle,
+                    subtitle = stringResource(R.string.cover_lyrics_subtitle),
+                    trailing = { IosSwitch(checked = coverLyrics, onCheckedChange = AppSettings::setCoverLyrics) },
+                    onClick = { AppSettings.setCoverLyrics(!coverLyrics) },
+                )
+            }
+            val lyricNotesTitle = stringResource(R.string.lyric_notes)
+            row(lyricNotesTitle, "lyrics", "translate", "oled", "歌詞", "翻譯") {
+                SettingsRow(
+                    icon = SfIcons.Font,
+                    title = lyricNotesTitle,
+                    subtitle = stringResource(R.string.lyric_notes_subtitle),
+                    trailing = { IosSwitch(checked = lyricNotes, onCheckedChange = AppSettings::setLyricNotes) },
+                    onClick = { AppSettings.setLyricNotes(!lyricNotes) },
                 )
             }
             val reduceDynamicBlurTitle = stringResource(R.string.reduce_dynamic_blur)

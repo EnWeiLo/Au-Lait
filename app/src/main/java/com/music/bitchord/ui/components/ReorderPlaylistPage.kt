@@ -27,7 +27,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,6 +60,7 @@ import com.music.bitchord.data.model.UiState
 import com.music.bitchord.data.model.UserPlaylist
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.ui.theme.ArtworkPalette
+import com.music.bitchord.ui.theme.Ink
 
 /**
  * Rearranges one of the account's playlists: every entry with a handle to drag
@@ -127,9 +128,9 @@ fun ReorderPlaylistPage(
                 onClick = { onSave(order.toList()) },
                 enabled = changed && !saving,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.White,
+                    containerColor = Ink.White,
                     contentColor = Color.Black,
-                    disabledContainerColor = Color.White.copy(alpha = 0.16f),
+                    disabledContainerColor = Ink.White.copy(alpha = 0.16f),
                     disabledContentColor = palette.onBackgroundVariant,
                 ),
             ) {

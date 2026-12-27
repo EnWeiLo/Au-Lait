@@ -10,6 +10,8 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
+import com.music.bitchord.ui.theme.Ink
+import androidx.compose.foundation.background
 
 /**
  * Keeps Haze's visual style while allowing it to reduce its sampling resolution.
@@ -29,7 +31,7 @@ fun Modifier.optimizedHazeEffect(
     state: HazeState,
     style: HazeStyle = HazeStyle.Unspecified,
     block: (HazeEffectScope.() -> Unit)? = null,
-): Modifier = hazeEffect(state, style) {
+): Modifier = if (Ink.oled) background(Color.Black) else hazeEffect(state, style) {
     inputScale = HazeInputScale.Fixed(0.33f)
     block?.invoke(this)
 }
@@ -89,4 +91,4 @@ private const val LIVE_FROST_INPUT_SCALE = 0.10f
 const val MENU_FROST_ALPHA = 0.80f
 
 /** The menu panel's charcoal, and the player's — which is dark whatever the theme. */
-val MenuFrostDark = Color(0xFF1C1C1E)
+val MenuFrostDark: Color get() = Ink.fill(Color(0xFF1C1C1E))

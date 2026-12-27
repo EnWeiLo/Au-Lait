@@ -23,7 +23,7 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicExternalOn
 import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -76,6 +76,7 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
+import com.music.bitchord.ui.theme.Ink
 
 /**
  * The lyrics view's buttons, one side at a time. With Karaoke off in Settings it is the
@@ -148,7 +149,7 @@ internal fun KaraokeControl(enabled: Boolean = true, onTouch: () -> Unit = {}) {
     val tint = when {
         !enabled || unsupported -> chromeWhite(0.42f)
         on && status != KaraokeStatus.Singing && !preparing -> chromeWhite(0.42f)
-        on -> Color.White.copy(alpha = if (chrome) CHROME_FULL_ALPHA else 1f)
+        on -> Ink.White.copy(alpha = if (chrome) CHROME_FULL_ALPHA else 1f)
         else -> chromeWhite(0.78f)
     }
     val description = when {
@@ -169,7 +170,7 @@ internal fun KaraokeControl(enabled: Boolean = true, onTouch: () -> Unit = {}) {
             .size(DISC)
             .clip(CircleShape)
             .additiveChrome(chrome)
-            .background(Color.White.copy(alpha = discAlpha))
+            .background(Ink.White.copy(alpha = discAlpha))
             .clickable(
                 enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
@@ -217,7 +218,7 @@ private fun StemColumn(stems: Boolean, note: String?, onTouch: () -> Unit) {
         if (note != null) {
             Text(
                 note,
-                color = Color.White.copy(alpha = 0.78f),
+                color = Ink.White.copy(alpha = 0.78f),
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
                 textAlign = TextAlign.End,
@@ -267,7 +268,7 @@ private fun StemRow(stem: KaraokeStem, saved: Float, onChange: (Float) -> Unit) 
             modifier = Modifier
                 .size(DISC)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = if (muted) 0.12f else 0.26f))
+                .background(Ink.White.copy(alpha = if (muted) 0.12f else 0.26f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -286,7 +287,7 @@ private fun StemRow(stem: KaraokeStem, saved: Float, onChange: (Float) -> Unit) 
             Icon(
                 stem.icon,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = if (muted) 0.45f else 1f),
+                tint = Ink.White.copy(alpha = if (muted) 0.45f else 1f),
                 modifier = Modifier.size(19.dp),
             )
         }
@@ -332,7 +333,7 @@ private val DrumIcon: ImageVector by lazy {
  */
 private val BassIcon: ImageVector by lazy {
     ImageVector.Builder("KaraokeBass", 24.dp, 24.dp, 24f, 24f)
-        .path(fill = SolidColor(Color.White), pathFillType = PathFillType.EvenOdd) {
+        .path(fill = SolidColor(Ink.White), pathFillType = PathFillType.EvenOdd) {
             // The body: the outline of two overlapping bouts.
             moveTo(11.29f, 16.69f)
             arcTo(4.1f, 4.1f, 0f, isMoreThanHalf = true, isPositiveArc = true, 7.51f, 12.91f)
@@ -342,13 +343,13 @@ private val BassIcon: ImageVector by lazy {
             moveTo(6.48f, 14.89f); lineTo(9.31f, 17.72f); lineTo(9.90f, 17.13f); lineTo(7.07f, 14.30f); close()
             moveTo(4.85f, 16.24f); lineTo(7.96f, 19.35f); lineTo(8.56f, 18.75f); lineTo(5.45f, 15.64f); close()
         }
-        .path(stroke = SolidColor(Color.White), strokeLineWidth = 1.6f, strokeLineCap = StrokeCap.Round) {
+        .path(stroke = SolidColor(Ink.White), strokeLineWidth = 1.6f, strokeLineCap = StrokeCap.Round) {
             moveTo(10f, 14.2f); lineTo(19f, 5.2f)
         }
-        .path(stroke = SolidColor(Color.White), strokeLineWidth = 2.4f, strokeLineCap = StrokeCap.Round) {
+        .path(stroke = SolidColor(Ink.White), strokeLineWidth = 2.4f, strokeLineCap = StrokeCap.Round) {
             moveTo(18.9f, 5.3f); lineTo(21.3f, 2.9f)
         }
-        .path(fill = SolidColor(Color.White)) {
+        .path(fill = SolidColor(Ink.White)) {
             circle(20.24f, 6.44f, 0.5f)
             circle(20.86f, 5.82f, 0.5f)
             circle(21.48f, 5.2f, 0.5f)
@@ -366,7 +367,7 @@ private fun PathBuilder.circle(cx: Float, cy: Float, r: Float) {
 
 private fun lineIcon(name: String, draw: PathBuilder.() -> Unit): ImageVector =
     ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).path(
-        stroke = SolidColor(Color.White),
+        stroke = SolidColor(Ink.White),
         strokeLineWidth = 2f,
         strokeLineCap = StrokeCap.Round,
         strokeLineJoin = StrokeJoin.Round,

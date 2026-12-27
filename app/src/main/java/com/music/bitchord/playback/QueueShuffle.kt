@@ -206,7 +206,11 @@ object QueueShuffle {
                 withQueueMetadata(s.toMediaItem(), newEntryId = entryId, newCanonicalIndex = idx)
             })
         }
-        val rest = songs.filterIndexed { i, _ -> i != startIndex }
+        // A song and its music video are one song: shuffled, they could land side by side.
+        val repeats = SongRepeats.repeats(songs, anchor = startIndex)
+        val rest = songs.filterIndexed { i, song ->
+            i != startIndex && (i !in repeats || song.queueTier == QueueTier.USER_QUEUE)
+        }
         val userQueue = rest.filter { it.queueTier == QueueTier.USER_QUEUE }
         val context = rest.filter { it.queueTier == QueueTier.CONTEXT }
         val shuffledContext = if (context.size > 1) {

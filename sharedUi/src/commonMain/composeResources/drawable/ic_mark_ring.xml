@@ -1,0 +1,11 @@
+<!-- 歐蕾普雷爾: a play button poured full of au lait. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="23.9dp"
+    android:height="26dp"
+    android:viewportWidth="51"
+    android:viewportHeight="55.4">
+    <group android:translateX="-28.6" android:translateY="-26.3">
+        <path android:pathData="M73.20,44.99 A10.4,10.4 0 0 1 73.20,63.01 L45.45,79.03 A10.4,10.4 0 0 1 29.85,70.02 L29.85,37.98 A10.4,10.4 0 0 1 45.45,28.97 Z" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.9" android:strokeLineJoin="round" />
+    </group>
+</vector>

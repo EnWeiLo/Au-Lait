@@ -36,7 +36,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -81,6 +81,7 @@ import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
+import com.music.bitchord.ui.theme.Ink
 
 /**
  * The colours of an iOS-style menu panel: a charcoal or frost slab with its
@@ -103,19 +104,19 @@ data class IosMenuColors(
 private val DarkMenu = IosMenuColors(
     dark = true,
     fill = Color(0xFF1C1C1E),
-    rim = Color.White.copy(alpha = 0.10f),
+    rim = Ink.White.copy(alpha = 0.10f),
     // Below full strength for [additiveChrome], which both panels draw their
     // rows through here: solid white would stay solid white under it.
-    label = Color.White.copy(alpha = 0.75f),
-    secondaryLabel = Color.White.copy(alpha = 0.60f),
-    separator = Color.White.copy(alpha = 0.10f),
-    pressed = Color.White.copy(alpha = 0.10f),
+    label = Ink.White.copy(alpha = 0.75f),
+    secondaryLabel = Ink.White.copy(alpha = 0.60f),
+    separator = Ink.White.copy(alpha = 0.10f),
+    pressed = Ink.White.copy(alpha = 0.10f),
 )
 
 /** [DarkMenu] with "Disable blend effects" on: the rows laid over the frost at full strength again. */
 private val PlainDarkMenu = DarkMenu.copy(
-    label = Color.White,
-    secondaryLabel = Color.White.copy(alpha = 0.70f),
+    label = Ink.White,
+    secondaryLabel = Ink.White.copy(alpha = 0.70f),
 )
 
 private val LightMenu = IosMenuColors(

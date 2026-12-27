@@ -30,6 +30,7 @@ import com.music.bitchord.data.compactCount
 import com.music.bitchord.data.model.Song
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import com.music.bitchord.ui.icons.Icon
 
 // Body height adapts to the 5 standard rows (measured), so it fits any phone/font like before.
 

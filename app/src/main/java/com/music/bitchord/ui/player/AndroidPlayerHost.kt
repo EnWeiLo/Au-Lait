@@ -270,6 +270,59 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             LyricsTranslation.RomanizationResult.Unavailable -> LyricsRomanizationResult.Unavailable
         }
 
+    private fun flowQuery(song: Song, durationMs: Long) =
+        com.music.bitchord.flowrics.FlowLyrics.query(song.title, song.artist, durationMs, song.albumName)
+
+    override suspend fun writtenTranslation(song: Song, durationMs: Long, lines: List<LyricLine>): List<LyricLine>? =
+        com.music.bitchord.flowrics.FlowLyrics.notes(song.videoId, flowQuery(song, durationMs), lines)
+            ?.mapIndexed { i, text -> LyricLine(timeMs = lines[i].timeMs, text = text) }
+
+    override fun lyricPicks(song: Song, durationMs: Long) = kotlinx.coroutines.flow.channelFlow {
+        val flow = com.music.bitchord.flowrics.FlowLyrics
+        val query = flowQuery(song, durationMs)
+        val resting = if (flow.isSilenced(query)) LyricPick.Silent else LyricPick.Auto
+        send(LyricPicks(emptyList(), resting, looking = true))
+        var calls = 0
+        flow.candidates(query) { found ->
+            calls++
+            val versions = found.map { f ->
+                val c = f.candidate
+                LyricPick.Version(c, com.music.bitchord.flowrics.LyricRepository.sourceName(c.source), c.title, c.artist, c.durationMs, f.wordByWord, f.translated)
+            }
+            val at = found.indexOfFirst { it.chosen }
+            send(LyricPicks(versions, versions.getOrNull(at) ?: resting, looking = calls < 2))
+        }
+    }
+
+    override fun pickLyrics(song: Song, durationMs: Long, pick: LyricPick) {
+        val flow = com.music.bitchord.flowrics.FlowLyrics
+        val query = flowQuery(song, durationMs)
+        when (pick) {
+            LyricPick.Auto -> flow.chooseAuto(query)
+            LyricPick.Silent -> flow.chooseNone(query)
+            is LyricPick.Version -> flow.choose(query, pick.handle as com.music.bitchord.flowrics.LyricCandidate)
+        }
+    }
+
+    override fun sleepRemainingMs(): Long? = com.music.bitchord.playback.SleepTimer.remainingMs()
+
+    override val sleepTimer: StateFlow<Any?> by lazy {
+        combine(
+            com.music.bitchord.playback.SleepTimer.deadline,
+            com.music.bitchord.playback.SleepTimer.afterTrack,
+        ) { deadline, afterSong -> deadline ?: afterSong.takeIf { it } as Any? }
+            .stateIn(scope, SharingStarted.Eagerly, null)
+    }
+
+    override val sleepsAfterSong: Boolean get() = com.music.bitchord.playback.SleepTimer.afterTrack.value
+
+    override fun sleepIn(minutes: Int?) {
+        if (minutes == null) com.music.bitchord.playback.SleepTimer.startAfterTrack()
+        else com.music.bitchord.playback.SleepTimer.startSlowly(minutes)
+    }
+
+    override fun stayAwake() = com.music.bitchord.playback.SleepTimer.cancel()
+
     override fun showMessage(message: String) {
         main.post { Toast.makeText(app, message, Toast.LENGTH_SHORT).show() }
     }

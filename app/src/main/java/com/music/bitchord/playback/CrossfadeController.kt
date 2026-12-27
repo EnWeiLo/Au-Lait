@@ -1047,6 +1047,8 @@ class CrossfadeController(
 
         player.currentMediaItem?.mediaId?.let { plannedTransition = it to duration - fade }
         val remaining = duration - player.currentPosition
+        // Going quiet for the night: the songs follow one another plainly.
+        if (SleepTimer.fading) return
         if (SleepTimer.afterTrack.value) {
             // The sleep timer is due when this track ends. There is no next
             // track to arm a crossfade into, so run the same fade-out this
@@ -1218,6 +1220,8 @@ class CrossfadeController(
                 plan.incomingPlaybackRate / plan.outgoingPlaybackRate.coerceAtLeast(0.01),
             )
         }
+        // Going quiet for the night: the songs follow one another plainly.
+        if (SleepTimer.fading) return
         if (SleepTimer.afterTrack.value) {
             // Automix would start blending into the next track here; the sleep
             // timer means there is no next track, so run the same fade-out

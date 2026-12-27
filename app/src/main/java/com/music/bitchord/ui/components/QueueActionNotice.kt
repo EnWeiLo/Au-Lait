@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.player.playerBarSurface
 import dev.chrisbanes.haze.HazeState
+import com.music.bitchord.ui.theme.Ink
 
 /** A unique queue result, so repeating the same action restarts its lifetime. */
 data class QueueActionNotice(
@@ -64,7 +65,7 @@ fun QueueActionNoticeHost(
         if (current != null) {
             Surface(
                 color = if (hazeState != null) Color.Transparent else Color(0xFF282828),
-                contentColor = Color.White,
+                contentColor = Ink.White,
                 shape = RoundedCornerShape(if (hazeState != null) 16.dp else 5.dp),
                 shadowElevation = if (hazeState != null) 0.dp else 4.dp,
                 modifier = Modifier
@@ -84,12 +85,12 @@ fun QueueActionNoticeHost(
                     Text(
                         text = current.message,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = Color.White.copy(alpha = if (hazeState != null) 0.75f else 1f),
+                        color = Ink.White.copy(alpha = if (hazeState != null) 0.75f else 1f),
                         modifier = Modifier.weight(1f).padding(vertical = 16.dp),
                     )
                     if (actionLabel != null && onAction != null) {
                         TextButton(onClick = onAction) {
-                            Text(actionLabel, color = Color.White)
+                            Text(actionLabel, color = Ink.White)
                         }
                     }
                 }

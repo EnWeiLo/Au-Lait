@@ -66,6 +66,13 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object LyricsRepository {
 
+    /** 流詞's search, which the phone app brings with it; a platform without one simply never finds anything there. */
+    @Volatile
+    var flowrics: (suspend (title: String, artist: String, durationMs: Long, album: String?) -> List<LyricLine>?)? = null
+
+    /** Lines from outside this package, given their instrumental breaks. */
+    fun rested(lines: List<LyricLine>): List<LyricLine> = lines.withInstrumentalGaps().withoutDoubledGaps()
+
     /** Lyrics, and which source they turned out to come from. */
     data class Result(val source: LyricsSource, val lines: List<LyricLine>)
 
@@ -271,6 +278,7 @@ object LyricsRepository {
                     ?: BiniLyrics.lyrics(title, artist, durationMs, album, isrc, get))
                     ?.also { remember(videoId, it.isrc) }
                     ?.lines
+            LyricsSource.FLOWRICS -> flowrics?.invoke(title, artist, durationMs, album)?.let(::rested)
             LyricsSource.UNISON -> Unison.lyrics(title, artist, durationMs, album)
             LyricsSource.SIMP_MUSIC -> SimpMusicLyrics.lyrics(videoId, durationMs)
             LyricsSource.YOUTUBE_TRANSCRIPT -> YouTubeTranscriptLyrics.lyrics(videoId)

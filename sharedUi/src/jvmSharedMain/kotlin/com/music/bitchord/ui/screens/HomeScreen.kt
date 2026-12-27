@@ -42,7 +42,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
@@ -112,6 +112,7 @@ import com.music.bitchord.ui.components.CAP_BRIM_Y
 import com.music.bitchord.ui.components.CAP_BRIM_WIDTH
 import com.music.bitchord.ui.components.CAP_UNITS_H
 import com.music.bitchord.ui.components.CAP_UNITS_W
+import com.music.bitchord.ui.components.AuLaitMark
 import com.music.bitchord.ui.components.SantaCap
 import com.music.bitchord.ui.components.Snowfall
 import com.music.bitchord.ui.components.isHolidaySeason
@@ -122,6 +123,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
+import com.music.bitchord.ui.theme.Ink
 
 /** How far the Listen now heading and feed sit above the shared top inset. */
 private val HOME_TITLE_LIFT = 28.dp
@@ -287,7 +289,7 @@ fun HomeScreen(
             // Top Picks can paint before the feed lands. Once it has, every
             // row — Top Picks, moods and shelves alike — is drawn in the
             // listener's own order by [homeRows].
-            if (state !is UiState.Success && onTopPickClick != null && !chipFeed &&
+            if (!Ink.oled && state !is UiState.Success && onTopPickClick != null && !chipFeed &&
                 homeLayout.isVisible(HomeLayout.TOP_PICKS)
             ) {
                 when {
@@ -486,6 +488,24 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeRows(
     val shelfByKey = shelves.distinctBy { HomeLayout.keyForShelf(it.title, RECENTS_TITLE) }
         .associateBy { HomeLayout.keyForShelf(it.title, RECENTS_TITLE) }
     layout.arrange(natural).withSpeedDialLeading(speedDialKey, layout).forEach { section ->
+        if (Ink.oled) {
+            // No wall of pictures to light up: every row of the page is a short list.
+            if (section.key == HomeLayout.TOP_PICKS) {
+                val picks = topPicks.orEmpty().filter { it.title.isNotBlank() }
+                if (picks.isNotEmpty()) item(key = "top-picks") { InkPicks(picks, onTopPickClick!!, onTopPickLongPress) }
+            } else shelfByKey[section.key]?.let { shelf ->
+                item(key = section.key) {
+                    RecentShelf(
+                        shelf = shelf,
+                        onItemClick = { item -> onItemClick(item, shelf.title) },
+                        onItemLongPress = onItemLongPress,
+                        currentSong = currentSong,
+                        isPlaying = isPlaying,
+                    )
+                }
+            }
+            return@forEach
+        }
         when (section.key) {
             HomeLayout.TOP_PICKS -> when {
                 !topPicks.isNullOrEmpty() -> item(key = "top-picks") {
@@ -554,6 +574,34 @@ private fun List<HomeSectionPref>.withSpeedDialLeading(key: String?, layout: Hom
     val at = indexOfFirst { it.key == key }
     if (at <= 0) return this
     return toMutableList().also { it.add(0, it.removeAt(at)) }
+}
+
+@Composable
+private fun InkPicks(picks: List<TopPick>, onClick: (TopPick, String) -> Unit, onLongPress: ((TopPick) -> Unit)?) {
+    Column(Modifier.padding(bottom = 26.dp)) {
+        RecentSectionHeader(title = stringResource(Res.string.top_picks_for_you), subtitle = "")
+        BoxWithConstraints {
+            val columnWidth = trackColumnWidth(maxWidth)
+            ShelfRow(
+                contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(picks.chunked(RECENT_TRACKS_PER_COLUMN)) { column ->
+                    Column(Modifier.width(columnWidth)) {
+                        column.forEach { pick ->
+                            CompactTrackRow(
+                                title = pick.title,
+                                subtitle = pick.subtitle,
+                                thumbnailUrl = pick.images.firstOrNull(),
+                                onClick = { onClick(pick, pick.title) },
+                                onLongPress = onLongPress?.let { { it(pick) } },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** The same four-rows-per-page treatment used by an artist's Top songs. */
@@ -765,12 +813,7 @@ private fun HomeTitle(
                         },
                     ),
             ) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_logo),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                AuLaitMark(Modifier.fillMaxSize())
                 if (capTap != null) {
                     val label = stringResource(Res.string.santa_cap_play)
                     SantaCap(
@@ -806,10 +849,10 @@ private fun HomeTitle(
 }
 
 /** The wordmark's height against the heading's font size. */
-private const val LOGO_TO_FONT = 0.9f
+private const val LOGO_TO_FONT = 1.12f
 
-/** ic_logo's viewport, 730 x 484. */
-private const val LOGO_ASPECT = 730f / 484f
+/** The mark's viewport. */
+private const val LOGO_ASPECT = 51f / 55.4f
 
 /** The Santa cap's brim against the wordmark's width: about as long as its top stroke. */
 private const val CAP_BRIM_TO_LOGO = 0.66f
@@ -1287,7 +1330,7 @@ private fun ServiceCard(colors: List<Color>, trackKey: String, icon: ImageVector
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = Color.White,
+            tint = Ink.White,
             modifier = Modifier.size(40.dp),
         )
     }
@@ -1329,7 +1372,7 @@ internal fun ShelfCard(
                     Icon(
                         imageVector = BitChordIcons.Download,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = Ink.White,
                         modifier = Modifier.size(40.dp),
                     )
                 }

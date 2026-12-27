@@ -43,6 +43,9 @@ data class QueueWindowSnapshot(
     val lastCycleFinalCanonicalIndex: Int?,
     val plannedCycles: List<QueueWindowCycleSnapshot> = emptyList(),
     val excludedEntries: List<QueueWindowEntry> = emptyList(),
+    /** See [QueueWindow.settleRepeats]. */
+    val repeats: List<Int> = emptyList(),
+    val repeatsKnown: Int = 0,
 )
 
 /**
@@ -84,6 +87,20 @@ class QueueWindow(
     private var lastCycleFinal: Int? = null
     private val plannedCycles = LinkedHashMap<Long, IntArray>()
     private val excludedEntries = LinkedHashSet<QueueWindowEntry>()
+    private var repeats: Set<Int> = emptySet()
+    private var repeatsKnown = 0
+
+    /**
+     * Marks the rows that are another cut of a song already in the context, so
+     * they are passed over in every cycle. They stay in [order]: picking one by
+     * hand still plays it. [find] is asked only about rows it has not seen.
+     */
+    fun settleRepeats(find: (known: Int, settled: Set<Int>) -> Set<Int>): QueueWindow {
+        if (repeatsKnown >= canonicalCount) return this
+        repeats = find(repeatsKnown, repeats).filterTo(LinkedHashSet()) { it in 0 until canonicalCount }
+        repeatsKnown = canonicalCount
+        return this
+    }
 
     /** Number of canonical tracks currently registered. */
     val canonicalSize: Int
@@ -251,6 +268,8 @@ class QueueWindow(
                 it.canonicalIndex in 0 until snapshot.canonicalSize && it.cycleId >= snapshot.cycleId
             }) { "snapshot exclusions contain an invalid canonical index or past cycle" }
             restored.excludedEntries += snapshot.excludedEntries
+            restored.repeats = snapshot.repeats.filterTo(LinkedHashSet()) { it in 0 until snapshot.canonicalSize }
+            restored.repeatsKnown = snapshot.repeatsKnown.coerceIn(0, snapshot.canonicalSize)
             require(restored.excludedEntries.size == snapshot.excludedEntries.size) {
                 "snapshot exclusions contain duplicate occurrences"
             }
@@ -340,7 +359,7 @@ class QueueWindow(
             while (position < orderForCycle.size && result.size < boundedCount) {
                 val canonical = orderForCycle[position]
                 val entry = QueueWindowEntry(canonical, cycle)
-                if (entry !in excludedEntries &&
+                if (entry !in excludedEntries && canonical !in repeats &&
                     (cycle != activeCycleId || !shuffled || canonical !in consumed)
                 ) {
                     result += entry
@@ -401,7 +420,7 @@ class QueueWindow(
         if (shuffled) {
             for (position in (logicalCursor + 1) until logicalOrder.size) {
                 val candidate = logicalOrder[position]
-                if (candidate !in consumed) {
+                if (candidate !in consumed && candidate !in repeats) {
                     return moveWithinCycle(position)
                 }
             }
@@ -528,6 +547,8 @@ class QueueWindow(
             QueueWindowCycleSnapshot(cycle, permutation.toList())
         },
         excludedEntries = excludedEntries.toList(),
+        repeats = repeats.toList(),
+        repeatsKnown = repeatsKnown,
     )
 
     private fun moveWithinCycle(position: Int): QueueWindowEntry {

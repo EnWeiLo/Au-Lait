@@ -5,6 +5,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -19,7 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -50,6 +51,7 @@ import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import com.music.bitchord.ui.theme.Ink
 
 /**
  * What Home needs to offer the Replay year story: which year, the artwork its
@@ -117,7 +119,7 @@ fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Mo
     val press by animateFloatAsState(if (pressed) 0.96f else 1f, tween(120), label = "replay-year-press")
     val haptics = LocalHapticFeedback.current
     val fontSize = with(LocalDensity.current) { (height * 0.5f).toSp() }
-    val style = TextStyle(fontSize = fontSize, fontWeight = FontWeight.W900, color = Color.White, lineHeight = fontSize)
+    val style = TextStyle(fontSize = fontSize, fontWeight = FontWeight.W900, color = Ink.White, lineHeight = fontSize)
 
     Row(
         modifier = modifier
@@ -127,7 +129,9 @@ fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Mo
             }
             .height(height)
             .clip(RoundedCornerShape(height / 2))
-            .background(fill)
+            .then(
+                if (Ink.oled) Modifier.border(1.dp, Ink.Line, RoundedCornerShape(height / 2)) else Modifier.background(fill),
+            )
             .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
                 if (HapticsSettings.enabled) {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -169,7 +173,7 @@ fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Mo
             Icon(
                 imageVector = Icons.Rounded.PlayArrow,
                 contentDescription = null,
-                tint = Color.White,
+                tint = Ink.White,
                 modifier = Modifier.size(height * 0.62f),
             )
         }

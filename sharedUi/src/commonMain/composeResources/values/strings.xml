@@ -334,4 +334,21 @@
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
     </plurals>
+    <string name="ink_unlock">Hold to unlock</string>
+    <string name="ink_lock">Lock to lyrics</string>
+    <string name="ink_sleep">Bedtime</string>
+    <string name="ink_sleep_song">After this song</string>
+    <string name="ink_sleep_minutes">%1$d min</string>
+    <string name="ink_sleep_off">Turn off</string>
+    <string name="ink_sleep_left">Rests in %1$d min</string>
+    <string name="ink_sleep_after">Rests after this song</string>
+    <string name="ink_sleep_note">The music fades and the screen goes dark with it</string>
+    <string name="lyric_versions">Choose lyrics</string>
+    <string name="lyric_versions_auto">Choose for me</string>
+    <string name="lyric_versions_none">No lyrics for this song</string>
+    <string name="lyric_versions_word">word by word</string>
+    <string name="lyric_versions_translated">translated</string>
+    <string name="lyric_versions_empty">Nothing found</string>
+    <string name="lyric_versions_sources">Or by source</string>
+    <string name="lyric_versions_found">Versions found</string>
 </resources>
