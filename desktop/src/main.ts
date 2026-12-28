@@ -1,4 +1,7 @@
 // First: the `browser` global the extension's lib code expects.
+import './aulait/boot';
+import { serveFlow } from './aulait/flow';
+import { serveSystem } from './aulait/system';
 import { chromeUserAgent, EXTENSION_ORIGIN, extensionStorage, setTabsHost } from './browserShim';
 
 import { app, BrowserWindow, ipcMain, net, protocol, session } from 'electron';
@@ -260,7 +263,7 @@ function createMainWindow(): void {
     height: 820,
     minWidth: 760,
     minHeight: 560,
-    title: 'BitChord',
+    title: 'Au Lait',
     show: false,
     backgroundColor: '#000000',
     autoHideMenuBar: true,
@@ -395,6 +398,8 @@ app.whenReady().then(async () => {
   serveConnect(() => mainWindow, fromPage);
   // Software updates from TeamBitChord/BitChord-PC's releases (updates.ts).
   serveUpdates(() => mainWindow, fromPage);
+  serveFlow(fromPage);
+  serveSystem(fromPage);
 
   // The app's own folder in the user's Music directory, and its JSON config.
   ipcMain.handle('bitchord-app:get-root', (event) => (fromPage(event) ? ensureAppFolders() : null));

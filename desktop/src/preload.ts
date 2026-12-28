@@ -24,6 +24,18 @@ import {
  */
 contextBridge.exposeInMainWorld('bitchordDesktop', {
   platform: process.platform,
+  aulait: {
+    lyrics: {
+      find: (query: unknown) => ipcRenderer.invoke('aulait-lyrics:find', query),
+      search: (query: unknown) => ipcRenderer.invoke('aulait-lyrics:search', query),
+      fetch: (candidate: unknown) => ipcRenderer.invoke('aulait-lyrics:fetch', candidate),
+    },
+    savePicture: (name: string, png: Uint8Array) => ipcRenderer.invoke('aulait:save-picture', name, png),
+    copyPicture: (png: Uint8Array) => ipcRenderer.invoke('aulait:copy-picture', png),
+    setWallpaper: (png: Uint8Array) => ipcRenderer.invoke('aulait:set-wallpaper', png),
+    suspend: () => ipcRenderer.invoke('aulait:suspend'),
+    keepAwake: (on: boolean) => ipcRenderer.send('aulait:keep-awake', on),
+  },
   deviceHeading: () => ipcRenderer.invoke('bitchord-desktop:device-heading'),
   settings: {
     get: () => ipcRenderer.invoke('bitchord-desktop:settings'),

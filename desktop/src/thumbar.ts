@@ -293,7 +293,7 @@ export function setUpThumbar(getWindow: () => BrowserWindow | null): ThumbarCont
   };
 
   const repeatTooltip = (mode: ThumbarRepeatMode) =>
-    mode === 'one' ? 'Repeat: One' : mode === 'all' ? 'Repeat: All' : 'Repeat: Off';
+    mode === 'one' ? '單曲循環' : mode === 'all' ? '全部循環' : '循環：關';
 
   const repeatGlyph = (mode: ThumbarRepeatMode): ThumbarGlyph =>
     mode === 'one' ? 'repeatOne' : mode === 'all' ? 'repeatAll' : 'repeatOff';
@@ -307,24 +307,24 @@ export function setUpThumbar(getWindow: () => BrowserWindow | null): ThumbarCont
     const icons = iconsForTheme();
     const buttons: ThumbarButton[] = [
       {
-        tooltip: state.shuffle ? 'Shuffle: On' : 'Shuffle: Off',
+        tooltip: state.shuffle ? '隨機播放：開' : '隨機播放：關',
         icon: state.shuffle ? icons.shuffleOn : icons.shuffleOff,
         click: () => sendAction('toggleShuffle'),
       },
       {
-        tooltip: 'Previous',
+        tooltip: '上一首',
         icon: icons.previous,
         ...(state.hasTrack ? {} : { flags: ['disabled'] }),
         click: () => sendAction('previous'),
       },
       {
-        tooltip: state.playing ? 'Pause' : 'Play',
+        tooltip: state.playing ? '暫停' : '播放',
         icon: state.playing ? icons.pause : icons.play,
         ...(state.hasTrack ? {} : { flags: ['disabled'] }),
         click: () => sendAction('togglePlay'),
       },
       {
-        tooltip: 'Next',
+        tooltip: '下一首',
         icon: icons.next,
         ...(state.hasNext ? {} : { flags: ['disabled'] }),
         click: () => sendAction('next'),

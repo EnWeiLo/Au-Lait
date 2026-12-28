@@ -210,9 +210,9 @@ export function sameTrayState(a: TrayPlaybackState, b: TrayPlaybackState): boole
 }
 
 export function formatTrayTooltip(state: TrayPlaybackState): string {
-  if (!state.hasTrack || !state.title) return 'BitChord';
+  if (!state.hasTrack || !state.title) return 'Au Lait';
   const summary = state.artist ? `${state.title} — ${state.artist}` : state.title;
-  return `${truncateText(summary, 96)} • BitChord`;
+  return `${truncateText(summary, 96)} • Au Lait`;
 }
 
 export function computeTrayPopupBounds(
@@ -266,30 +266,30 @@ export function buildTrayMenuTemplate(
 
   items.push(
     { label: state.playing ? 'Pause' : 'Play', enabled: state.hasTrack, click: () => callbacks.onAction('togglePlay') },
-    { label: 'Previous', enabled: state.hasTrack, click: () => callbacks.onAction('previous') },
-    { label: 'Next', enabled: state.hasNext, click: () => callbacks.onAction('next') },
+    { label: '上一首', enabled: state.hasTrack, click: () => callbacks.onAction('previous') },
+    { label: '下一首', enabled: state.hasNext, click: () => callbacks.onAction('next') },
     { type: 'separator' },
-    { label: 'Shuffle', type: 'checkbox', checked: state.shuffle, click: () => callbacks.onAction('toggleShuffle') },
+    { label: '隨機播放', type: 'checkbox', checked: state.shuffle, click: () => callbacks.onAction('toggleShuffle') },
     {
-      label: 'Repeat',
+      label: '循環播放',
       submenu: [
-        { label: 'Off', type: 'radio', checked: state.repeat === 'off', click: () => callbacks.onAction('repeatOff') },
-        { label: 'Repeat All', type: 'radio', checked: state.repeat === 'all', click: () => callbacks.onAction('repeatAll') },
-        { label: 'Repeat One', type: 'radio', checked: state.repeat === 'one', click: () => callbacks.onAction('repeatOne') },
+        { label: '關', type: 'radio', checked: state.repeat === 'off', click: () => callbacks.onAction('repeatOff') },
+        { label: '全部循環', type: 'radio', checked: state.repeat === 'all', click: () => callbacks.onAction('repeatAll') },
+        { label: '單曲循環', type: 'radio', checked: state.repeat === 'one', click: () => callbacks.onAction('repeatOne') },
       ],
     },
     { label: state.muted ? 'Unmute' : 'Mute', type: 'checkbox', checked: state.muted, click: () => callbacks.onAction('toggleMute') },
     { type: 'separator' },
-    { label: 'Open BitChord', click: callbacks.onShow },
+    { label: '打開 Au Lait', click: callbacks.onShow },
   );
 
   if (callbacks.windowVisible) {
-    items.push({ label: 'Minimize to Tray', click: callbacks.onHide });
+    items.push({ label: '縮到系統匣', click: callbacks.onHide });
   }
 
   items.push(
     { type: 'separator' },
-    { label: 'Quit BitChord', click: callbacks.onQuit },
+    { label: '結束 Au Lait', click: callbacks.onQuit },
   );
 
   return items;
@@ -340,7 +340,7 @@ export function resolveTrayRpc(raw: unknown): void {
 function callMainTrayRpc(payload: { type: 'getPlaylists' } | { type: 'addToPlaylist'; playlistId: string }): Promise<unknown> {
   const win = trayWindowGetter?.();
   if (!win || win.isDestroyed()) {
-    return Promise.resolve({ ok: false, playlists: [], error: 'BitChord window is not ready' });
+    return Promise.resolve({ ok: false, playlists: [], error: '視窗還沒準備好' });
   }
   const id = nextRpcId++;
   return new Promise((resolve) => {
@@ -599,8 +599,8 @@ export function closeToTray(window: BrowserWindow, event: Electron.Event): void 
     if (seen || process.platform !== 'win32' || !tray) return;
     tray.displayBalloon({
       iconType: 'info',
-      title: 'BitChord is still running',
-      content: 'Music keeps playing. Click the tray icon to bring BitChord back, or right-click it to quit.',
+      title: 'Au Lait 還在執行',
+      content: '音樂會繼續播。點右下角的圖示可以打開，按右鍵可以結束。',
     });
     await settingsStore().set({ trayHintShown: true });
   })();

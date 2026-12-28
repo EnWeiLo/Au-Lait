@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { chinese } from './zh/plugin.mjs';
 import { fileURLToPath, URL } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -19,7 +20,8 @@ function devExtensionId(): string {
 // make a party, so a production build stops instead of shipping that.
 function requirePartyServer(mode: string): void {
   const env = loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), 'VITE_');
-  if (!env.VITE_PARTY_SERVER_URL?.trim()) {
+  // Au Lait has none of its own: a party then asks for a server's address.
+  if (env.VITE_PARTY_SERVER_URL === undefined) {
     throw new Error('VITE_PARTY_SERVER_URL is not set (app/.env.local, or the Cloudflare Pages environment).');
   }
 }
@@ -27,7 +29,7 @@ function requirePartyServer(mode: string): void {
 export default defineConfig(({ command, mode }) => {
   if (command === 'build') requirePartyServer(mode);
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [mode !== 'test' && chinese(), react(), tailwindcss()],
     define: {
       DEV_EXTENSION_ID: JSON.stringify(devExtensionId()),
     },

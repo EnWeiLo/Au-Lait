@@ -1,3 +1,5 @@
+import { useLook } from '@/aulait/look';
+import { repeats } from '@/aulait/repeats';
 import type { DetectedExtension } from '@bitchord/shared/bridge';
 import { create } from 'zustand';
 import type { Track } from '@/data/music/types';
@@ -913,6 +915,18 @@ let canonical: Map<string, number> | null = null;
 let radioRestore: { queue: QueueEntry[]; index: number; canonical: Map<string, number> | null } | null = null;
 let radioToken = 0;
 
+/** Au Lait: rows a shuffle leaves out because the same song is in it already, kept for when it is turned off. */
+let passedOver: QueueEntry[] = [];
+function passOver(entries: readonly QueueEntry[], anchor: number, before: QueueEntry[] = []): QueueEntry[] {
+  passedOver = before;
+  if (!useLook.getState().repeats) return [...entries];
+  const again = repeats(entries.map((e) => e.track), anchor);
+  // What has played stays where it is, and what was queued by hand was meant.
+  const out = (e: QueueEntry, i: number) => i > anchor && e.tier === 'context' && again.has(i);
+  passedOver = [...before, ...entries.filter(out)];
+  return entries.filter((e, i) => !out(e, i));
+}
+
 export const usePlayer = create<PlayerState>()((set, get) => ({
   ...loadSettings(),
   queue: [],
@@ -937,7 +951,9 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     const built = buildContextQueue(queue, index, tracks, startIndex, source);
     if (shuffle) {
       canonical = positions(built.timeline);
-      set({ queue: shuffledStartingOrder(built.timeline, built.startIndex), radioActive: false });
+      const chosen = built.timeline[built.startIndex]?.entryId;
+      const kept = passOver(built.timeline, built.startIndex);
+      set({ queue: shuffledStartingOrder(kept, Math.max(0, kept.findIndex((e) => e.entryId === chosen))), radioActive: false });
       void startAt(0);
     } else {
       canonical = null;
@@ -967,7 +983,8 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     const upcoming = queue.slice(index + 1);
     const upcomingUser = upcoming.filter((e) => e.tier === 'user');
     const upcomingContext = upcoming.filter((e) => e.tier === 'context');
-    const nextContext = shuffle ? shuffled([...upcomingContext, ...added]) : [...upcomingContext, ...added];
+    const known = shuffle ? passOver([...head, ...upcomingContext, ...added], index, passedOver).slice(head.length) : [];
+    const nextContext = shuffle ? shuffled(known) : [...upcomingContext, ...added];
     const nextQueue = [...head, ...upcomingUser, ...nextContext];
     const oldNextId = queue[index + 1]?.entryId ?? null;
     const newNextId = nextQueue[index + 1]?.entryId ?? null;
@@ -1249,11 +1266,14 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     }
     const { queue, index, shuffle } = get();
     const head = queue.slice(0, index + 1);
-    const upcoming = queue.slice(index + 1);
+    // The second cuts a shuffle passed over come back with the order.
+    const upcoming = shuffle ? [...queue.slice(index + 1), ...passedOver.filter((e) => canonical?.has(e.entryId))] : queue.slice(index + 1);
+    if (shuffle) passedOver = [];
     if (!shuffle) {
       canonical = positions(queue);
-      const order = shuffledUpcomingOrder(upcoming.map((e) => e.tier));
-      set({ shuffle: true, queue: [...head, ...order.map((i) => upcoming[i]!)] });
+      const kept = passOver(queue, index).slice(head.length);
+      const order = shuffledUpcomingOrder(kept.map((e) => e.tier));
+      set({ shuffle: true, queue: [...head, ...order.map((i) => kept[i]!)] });
     } else {
       // Back to the order the queue had, by section; tracks added since keep their place at the end.
       const known = canonical ?? new Map<string, number>();

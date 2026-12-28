@@ -135,7 +135,7 @@ describe('tray', () => {
         artist: null,
         artworkUrl: null,
       }),
-    ).toBe('BitChord');
+    ).toBe('Au Lait');
 
     expect(
       formatTrayTooltip({
@@ -153,7 +153,7 @@ describe('tray', () => {
         artist: 'Radiohead',
         artworkUrl: null,
       }),
-    ).toBe('Paranoid Android — Radiohead • BitChord');
+    ).toBe('Paranoid Android — Radiohead • Au Lait');
   });
 
   it('builds fallback menu template cleanly', () => {
@@ -181,7 +181,7 @@ describe('tray', () => {
       label: 'Simon && Garfunkel — Bridge Over Troubled Water',
       enabled: false,
     });
-    expect(template.find((item) => item.label === 'Minimize to Tray')).toBeDefined();
+    expect(template.find((item) => item.label === '縮到系統匣')).toBeDefined();
     expect(() => resolveTrayRpc({ id: 999, ok: true })).not.toThrow();
   });
 });

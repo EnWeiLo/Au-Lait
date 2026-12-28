@@ -6,11 +6,12 @@ import { chmod, copyFile, rename, rm } from 'node:fs/promises';
 import { once } from 'node:events';
 import { join } from 'node:path';
 import { openExternally } from './windows';
-import { LATEST_RELEASE_API, RELEASES_PAGE, readRelease, tagNamesVersion, UPDATE_REPO, type AvailableUpdate, type InstallKind } from './updateRelease';
+import { offered, PAGE, readOwn, UPDATE_BASE, type OwnRelease } from './aulait/release';
+import type { AvailableUpdate, InstallKind } from './updateRelease';
 
 /**
- * Software updates, as the Android app does them (AppUpdateChecker): the
- * latest release of TeamBitChord/BitChord-PC is checked shortly after launch
+ * Software updates, as the Android app does them (AppUpdateChecker): Au Lait's
+ * own release (aulait/release.ts) is checked shortly after launch
  * and every few hours while the app stays open, and the page asks the user
  * (app/src/shell/UpdateDialog.tsx). The installer for this machine is
  * downloaded into the app's own folder, checked against the size and SHA-256
@@ -70,34 +71,23 @@ export interface VersionNotes {
 let notesCache: { version: string; at: number; value: VersionNotes } | null = null;
 const NOTES_TTL_MS = 10 * 60 * 1000;
 
+async function ownRelease(): Promise<OwnRelease | null> {
+  // raw.githubusercontent.com keeps an answer for five minutes unless the address is new.
+  const response = await net.fetch(`${UPDATE_BASE}update.json?t=${Date.now()}`, { cache: 'no-store' });
+  return response.ok ? readOwn(await response.json()) : null;
+}
+
 async function versionNotes(): Promise<VersionNotes | null> {
   const version = app.getVersion();
   if (notesCache && notesCache.version === version && Date.now() - notesCache.at < NOTES_TTL_MS) return notesCache.value;
   try {
-    // The release tag is not the app version exactly (v1.11 for 1.11.0), so the
-    // releases are matched by their numbers.
-    const response = await net.fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases?per_page=30`, {
-      headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-      cache: 'no-store',
-    });
-    if (!response.ok) return null;
-    const releases = (await response.json()) as unknown;
-    if (!Array.isArray(releases)) return null;
-    const release = releases.find(
-      (raw): raw is Record<string, unknown> =>
-        !!raw && typeof raw === 'object' && typeof (raw as Record<string, unknown>).tag_name === 'string' &&
-        tagNamesVersion((raw as Record<string, unknown>).tag_name as string, version),
-    );
-    if (!release) return null;
-    const value: VersionNotes = {
-      version,
-      notes: typeof release.body === 'string' && release.body.trim() ? release.body : null,
-      releaseUrl: typeof release.html_url === 'string' ? release.html_url : null,
-    };
+    const release = await ownRelease();
+    if (!release || release.version !== version) return null;
+    const value: VersionNotes = { version, notes: release.notes, releaseUrl: PAGE };
     notesCache = { version, at: Date.now(), value };
     return value;
   } catch {
-    // Offline or rate-limited: the popup says there is nothing to show and offers the releases page.
+    // Offline: the popup says there is nothing to show.
     return null;
   }
 }
@@ -111,13 +101,7 @@ function setDownload(next: UpdateDownload): void {
 export function checkForUpdate(): Promise<void> {
   checking ??= (async () => {
     try {
-      const response = await net.fetch(LATEST_RELEASE_API, {
-        headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-        cache: 'no-store',
-      });
-      // 404: the repository has no release yet.
-      if (!response.ok) return;
-      const next = readRelease(await response.json(), app.getVersion(), installKind, process.arch);
+      const next = offered(await ownRelease(), app.getVersion(), installKind);
       if (next?.version === available?.version && next?.asset?.url === available?.asset?.url) return;
       // A newer release than the one being downloaded, or none at all any more.
       if (download.state !== 'idle') cancelDownload();
@@ -157,28 +141,30 @@ async function startDownload(): Promise<void> {
 
   const out = createWriteStream(partial);
   try {
-    const response = await net.fetch(asset.url, { signal: controller.signal, cache: 'no-store' });
-    if (!response.ok || !response.body) throw new Error(`Download failed: HTTP ${response.status}`);
-    const total = asset.size ?? (Number(response.headers.get('content-length')) || null);
+    const total = asset.size;
     const hash = createHash('sha256');
-    const reader = response.body.getReader();
     let written = 0;
     let lastReport = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      hash.update(value);
-      written += value.byteLength;
-      if (!out.write(value)) await once(out, 'drain');
-      const now = Date.now();
-      if (total && now - lastReport >= PROGRESS_INTERVAL_MS) {
-        lastReport = now;
-        setDownload({ state: 'downloading', fraction: Math.min(written / total, 1) });
+    for (const url of asset.parts ?? [asset.url]) {
+      const response = await net.fetch(url, { signal: controller.signal, cache: 'no-store' });
+      if (!response.ok || !response.body) throw new Error(`下載失敗（HTTP ${response.status}）`);
+      const reader = response.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        hash.update(value);
+        written += value.byteLength;
+        if (!out.write(value)) await once(out, 'drain');
+        const now = Date.now();
+        if (total && now - lastReport >= PROGRESS_INTERVAL_MS) {
+          lastReport = now;
+          setDownload({ state: 'downloading', fraction: Math.min(written / total, 1) });
+        }
       }
     }
     await new Promise<void>((resolve, reject) => out.end((error?: Error | null) => (error ? reject(error) : resolve())));
-    if (asset.size !== null && written !== asset.size) throw new Error('The download is incomplete. Try again.');
-    if (asset.sha256 && hash.digest('hex') !== asset.sha256) throw new Error('The download failed its SHA-256 check.');
+    if (asset.size !== null && written !== asset.size) throw new Error('下載不完整，請再試一次。');
+    if (asset.sha256 && hash.digest('hex') !== asset.sha256) throw new Error('檔案檢查沒有通過，請再試一次。');
     await rm(target, { force: true });
     await rename(partial, target);
     if (available !== update) return;
@@ -189,7 +175,7 @@ async function startDownload(): Promise<void> {
     await rm(partial, { force: true }).catch(() => {});
     if (available !== update) return;
     if (controller.signal.aborted) setDownload({ state: 'idle' });
-    else setDownload({ state: 'failed', message: error instanceof Error ? error.message : 'Download failed' });
+    else setDownload({ state: 'failed', message: error instanceof Error ? error.message : '下載失敗' });
   } finally {
     if (abort === controller) abort = null;
   }
@@ -265,12 +251,12 @@ export function serveUpdates(window: () => BrowserWindow | null, fromPage: FromP
     try {
       return await install();
     } catch (error) {
-      setDownload({ state: 'failed', message: error instanceof Error ? error.message : 'Couldn’t start the installer' });
+      setDownload({ state: 'failed', message: error instanceof Error ? error.message : '無法啟動安裝程式' });
       return false;
     }
   });
   ipcMain.handle('bitchord-update:open-release', (event) => {
-    if (fromPage(event)) openExternally(available?.releaseUrl ?? RELEASES_PAGE);
+    if (fromPage(event)) openExternally(available?.releaseUrl ?? PAGE);
   });
   ipcMain.handle('bitchord-update:notes', (event) => (fromPage(event) ? versionNotes() : null));
 

@@ -131,22 +131,22 @@ describe('thumbar', () => {
     vi.advanceTimersByTime(100);
     expect(mockWindow.setThumbarButtons).toHaveBeenCalledTimes(2);
     expect(lastButtons.map((b) => [b.tooltip, b.flags?.[0] ?? 'enabled'])).toEqual([
-      ['Shuffle: Off', 'enabled'],
-      ['Previous', 'enabled'],
-      ['Play', 'enabled'],
-      ['Next', 'enabled'],
-      ['Repeat: Off', 'enabled'],
+      ['隨機播放：關', 'enabled'],
+      ['上一首', 'enabled'],
+      ['播放', 'enabled'],
+      ['下一首', 'enabled'],
+      ['循環：關', 'enabled'],
     ]);
 
     // Update to playing, shuffle on, repeat one.
     controller.update({ hasTrack: true, playing: true, hasNext: true, shuffle: true, repeat: 'one' });
     expect(mockWindow.setThumbarButtons).toHaveBeenCalledTimes(3);
     expect(lastButtons.map((b) => [b.tooltip, b.flags?.[0] ?? 'enabled'])).toEqual([
-      ['Shuffle: On', 'enabled'],
-      ['Previous', 'enabled'],
-      ['Pause', 'enabled'],
-      ['Next', 'enabled'],
-      ['Repeat: One', 'enabled'],
+      ['隨機播放：開', 'enabled'],
+      ['上一首', 'enabled'],
+      ['暫停', 'enabled'],
+      ['下一首', 'enabled'],
+      ['單曲循環', 'enabled'],
     ]);
 
     // Duplicate update is skipped cleanly.

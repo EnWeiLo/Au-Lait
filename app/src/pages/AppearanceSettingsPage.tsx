@@ -1,4 +1,5 @@
-﻿import { lazy, Suspense, useEffect, useState } from 'react';
+import { AuLaitSettings } from '@/aulait/Section';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { AudioLines, ChevronRight, Gauge, Layers, Link2, Palette, PenTool, Quote, ShieldCheck } from 'lucide-react';
 import { config } from '@/config';
 import { PageHeader } from '@/components/PageHeader';
@@ -198,7 +199,8 @@ export default function AppearanceSettingsPage() {
     <div className={settingsUi.centered}>
       <PageHeader title="Appearance" back fallback="/settings" />
       <div className={settingsUi.body}>
-        <section className={settingsUi.group}>
+        <AuLaitSettings />
+        <section className={`${settingsUi.group} mt-3`}>
           <div className={`${settingsUi.row} gap-4`}>
             <span className={settingsUi.rowIcon} aria-hidden="true"><Palette size={18} /></span>
             <span className={settingsUi.rowLabel}>Theme</span>

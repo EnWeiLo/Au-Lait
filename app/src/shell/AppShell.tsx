@@ -1,4 +1,8 @@
-﻿import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useLook } from '@/aulait/look';
+import { Stage } from '@/aulait/Stage';
+import { usePlayer } from '@/state/player';
+import { useHasVideo } from '@/state/video';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { resumeSession } from '@/party/listenTogether';
 import { startPartySync } from '@/party/partySync';
 import { startConnect } from '@/connect/session';
@@ -37,10 +41,13 @@ const mobile = isMobileBrowser();
 /** Separate component so phase changes do not re-render the shell or active page. */
 function FullScreenHost() {
   const mounted = useUi((s) => s.fullScreenPhase !== 'closed');
+  // A music video keeps the page the app came with, which is made for pictures.
+  const magazine = useLook((s) => s.magazine);
+  const video = useHasVideo(usePlayer((s) => s.nowPlaying?.videoId));
   if (!mounted) return null;
   return (
     <Suspense fallback={null}>
-      <FullScreenPlayer />
+      {magazine && !video ? <Stage /> : <FullScreenPlayer />}
     </Suspense>
   );
 }

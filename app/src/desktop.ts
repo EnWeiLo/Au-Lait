@@ -1,3 +1,4 @@
+import type { FlowApi } from '@/aulait/flow';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { ConnectEvent, ConnectSnapshot, SessionMessage } from '@bitchord/shared/connect';
 import type { Track } from '@/data/music/types';
@@ -187,6 +188,18 @@ export interface ListedDownloadFile {
 
 interface DesktopApi {
   platform: string;
+  /** Au Lait's own (desktop/src/aulait). */
+  aulait?: {
+    lyrics: FlowApi;
+    /** Saves a picture into Pictures/Au Lait; its path. */
+    savePicture(name: string, png: Uint8Array): Promise<string | null>;
+    setWallpaper(png: Uint8Array): Promise<boolean>;
+    copyPicture(png: Uint8Array): Promise<boolean>;
+    /** Puts the computer to sleep. */
+    suspend(): Promise<void>;
+    /** Keeps the screen lit while [on]. */
+    keepAwake(on: boolean): void;
+  };
   deviceHeading?: () => Promise<string | null>;
   settings: {
     get(): Promise<DesktopSettings>;

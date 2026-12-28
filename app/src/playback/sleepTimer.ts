@@ -52,6 +52,13 @@ export const clampCustom = (minutes: number) =>
 
 export const useSleepTimer = create<SleepTimerState>()(() => ({ endsAt: null, afterTrack: false, ...loadPrefs() }));
 
+const slept = new Set<() => void>();
+/** Called once the timer has put the music out, and not when it is only cancelled. */
+export function onSlept(listener: () => void): () => void {
+  slept.add(listener);
+  return () => slept.delete(listener);
+}
+
 let ticker: ReturnType<typeof setInterval> | null = null;
 
 function run() {
@@ -72,6 +79,7 @@ function tick() {
       trackLog.i('sleep timer: pausing');
       pauseForSleep();
       finish();
+      slept.forEach((l) => l());
       return;
     }
     setSleepGain(fadeOut ? fadeGain(remaining) : 1);
@@ -113,6 +121,7 @@ export function sleepAfterThisSong(): void {
   setStopAfterTrack(() => {
     trackLog.i('sleep timer: stopped after the song');
     finish();
+    slept.forEach((l) => l());
   });
   trackLog.i('sleep timer: after this song');
   run();

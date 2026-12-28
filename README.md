@@ -1,3 +1,24 @@
+# Au Lait 電腦版
+
+（唸起來就是 OLED。）改自 [BitChord for PC](https://github.com/TeamBitChord/BitChord-PC)，GPL-3.0，個人使用。手機版在同一個專案的 [`olei`](https://github.com/EnWeiLo/BitChord/tree/olei) 分支。
+
+**多了什麼**
+
+- 雜誌排版歌詞、整頁歌詞；間奏時封面滿版（一般）或浮到中間（OLED）
+- 整個 App 的 OLED 模式：純黑底、暖白線條，固定的地方會變暗，畫面會慢慢移動
+- 「流詞」歌詞來源（網易雲、QQ、酷狗、LRCLIB、AMLL）、手動挑歌詞、簡體轉繁體、有人寫好的翻譯
+- 歌詞卡片：存圖、複製、設成桌布
+- 睡前模式、開啟動畫、隨機播放不重複同一首的 MV、繁體中文介面
+- 自己的自動更新（`olei-pc-update` 分支）
+
+自己加的程式在 `app/src/aulait`、`desktop/src/aulait`、`app/zh`、`desktop/installer`。
+
+**打包 Windows 版**：`pnpm install`，然後在 `desktop` 執行 `node installer/pack.mjs "更新內容"`（需要 `makensis`）。
+
+**授權**：BitChord 為 GPL-3.0；「流詞」的部分來自 [Flowrics](https://github.com/EnWeiLo/folia-controller)，AGPL-3.0；字型 Noto Serif TC 為 OFL；簡繁轉換表來自 OpenCC，Apache-2.0。全文在 `licenses/`。
+
+---
+
 <div align="center">
 
 <br/>

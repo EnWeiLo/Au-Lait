@@ -18,6 +18,8 @@ export interface UpdateAsset {
   name: string;
   url: string;
   size: number | null;
+  /** Au Lait: the pieces to fetch in order and join, instead of [url]. */
+  parts?: string[];
   /** SHA-256 GitHub published for the file, without the `sha256:` prefix. */
   sha256: string | null;
 }

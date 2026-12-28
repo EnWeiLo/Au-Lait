@@ -1,3 +1,4 @@
+import { useLook } from '@/aulait/look';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { artworkAtPixels } from '@/lib/artwork';
 import {
@@ -303,10 +304,11 @@ export function MeshBackdrop({
   /** 'simple' (default animated WebGL colour mesh) or 'glassy' (full-bleed blurred album cover + frosted scrim). */
   variant?: 'simple' | 'glassy';
 }) {
+  const oled = useLook((s) => s.oled);
   const glassy = variant === 'glassy';
   const shaderHostRef = useRef<HTMLDivElement>(null);
   const still = useReducedMotion();
-  const animate = !glassy && active && playing && !still && !paused;
+  const animate = !oled && !glassy && active && playing && !still && !paused;
   const animateRef = useRef(animate);
   animateRef.current = animate;
 
@@ -470,6 +472,7 @@ export function MeshBackdrop({
     };
   }, [active, generation]);
 
+  if (oled) return <div className="pointer-events-none absolute inset-0 bg-black" aria-hidden="true" />;
   if (glassy) {
     return (
       <div className="absolute inset-0 -z-1 overflow-hidden bg-[#121212]" aria-hidden="true">

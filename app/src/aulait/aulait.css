@@ -1,0 +1,126 @@
+/*
+ * Au Lait. The serif the lyrics are set in, the OLED look over the app's own
+ * tokens, and the playing page.
+ */
+@font-face { font-family: 'Au Lait Serif'; src: url('../assets/fonts/noto-serif-tc-light.woff2') format('woff2'); font-weight: 300; font-display: block; }
+@font-face { font-family: 'Au Lait Serif'; src: url('../assets/fonts/noto-serif-tc-semi.woff2') format('woff2'); font-weight: 600; font-display: block; }
+
+@property --au-base { syntax: '<color>'; inherits: true; initial-value: #1d1712; }
+@property --au-glow { syntax: '<color>'; inherits: true; initial-value: #32281f; }
+@property --au-deep { syntax: '<color>'; inherits: true; initial-value: #0d0a08; }
+
+:root {
+  --au-serif: 'Au Lait Serif', 'Noto Serif TC', PMingLiU, serif;
+  --au-paper: #f1e6d2;
+  --au-glide: cubic-bezier(0.6, 0, 0.16, 1);
+}
+
+/* ---- OLED: warm ink on unlit black, and nothing filled ---- */
+:root[data-oled] {
+  color-scheme: dark;
+  --pageBG: #000;
+  --pageBG-rgb: 0, 0, 0;
+  --systemPrimary: #f1e6d2eb;
+  --systemSecondary: #f1e6d29c;
+  --systemTertiary: #f1e6d266;
+  --systemQuaternary: #f1e6d22b;
+  --systemQuinary: #f1e6d214;
+  --systemPrimary-onDark: #f1e6d2eb;
+  --systemSecondary-onDark: #f1e6d29c;
+  --systemTertiary-onDark: #f1e6d266;
+  --keyColor: #f1e6d2;
+  --keyColor-rgb: 241, 230, 210;
+  --keyColor-rollover: #fff6e4;
+  --keyColor-pressed: #cdbfa6;
+  --keyColorBG: #5a4731;
+  --selectionColor: #5c4c38;
+  --systemGray5: #17140f;
+  --systemGray6: #0c0a08;
+  --labelDivider: #f1e6d221;
+  --vibrantDivider: #f1e6d22e;
+  --glassMaterialBackground: #000000;
+  --glassMaterialShadowColor: transparent;
+  --glassMaterialInnerStroke: #f1e6d2;
+  --glassMaterialInnerStrokeAlpha: 0.2;
+  --glassMaterialBackdropFilter: none;
+  --liquidGlassTint: #000;
+  --systemStandardThinMaterialSover: #000;
+  --systemStandardThickMaterialSover: #000;
+  --menuMaterialBackground: #050403;
+  --systemHeaderMaterialSover: #000;
+  --navSidebarSelectedState: #f1e6d217;
+  --tracklistHoverColor: #f1e6d212;
+  --shelfBG: #000;
+  --opaqueShelfBG: #000;
+  --footerBg: #000;
+  --genericJoeColor: #0c0a08;
+  --searchBarBorderColor: #f1e6d233;
+  --segmentedControlBG: #f1e6d214;
+  --segmentedControlSelectedBG: #f1e6d233;
+  --button-pill-color: #000;
+  --button-pill-background-color: #f1e6d2;
+  --containerInnerStroke: #f1e6d2;
+  --containerInnerStrokeAlpha: 0.12;
+  --radiosityShadowColor: transparent;
+  --dialogShadowColor: transparent;
+  --skeleton-fill: #f1e6d20d;
+  --skeleton-shimmer: #f1e6d210;
+}
+/* An album's colour never lights the whole page here. */
+:root[data-oled] [data-tint] {
+  --page-tint: #000 !important;
+  --systemPrimary: #f1e6d2eb;
+  --systemSecondary: #f1e6d29c;
+  --systemTertiary: #f1e6d266;
+  --systemQuaternary: #f1e6d22b;
+  --systemQuinary: #f1e6d214;
+  --labelDivider: #f1e6d221;
+  --button-pill-color: #000;
+  --button-pill-background-color: #f1e6d2;
+  --genericJoeColor: #0c0a08;
+}
+:root[data-oled] [data-full-screen] { --systemQuaternary: #f1e6d22e; --systemQuinary: #f1e6d21a; }
+:root[data-oled] .glass-pill, :root[data-oled] .glass-material, :root[data-oled] .liquid-glass { backdrop-filter: none; background-image: none; }
+:root[data-oled] .liquid-glass { box-shadow: inset 0 0 0 0.8px #f1e6d233; }
+:root[data-oled] .liquid-glass::before { display: none; }
+:root[data-oled] h1, :root[data-oled] h2 { font-family: var(--au-serif); font-weight: 600; letter-spacing: 0.02em; }
+/* What stands in one place all day is let down a little, and comes up when it is reached for. */
+:root[data-oled] [data-au-fixed] { opacity: 0.72; transition: opacity 0.9s ease; }
+:root[data-oled] [data-au-fixed]:hover, :root[data-oled] [data-au-fixed]:focus-within, :root[data-oled] [data-au-fixed][data-panel-open='true'] { opacity: 1; transition-duration: 0.2s; }
+
+/* ---- The playing page ---- */
+.au-stage { color: var(--au-paper); transition: --au-base 2s ease, --au-glow 2s ease, --au-deep 2s ease, opacity 0.42s ease; animation: au-in 0.42s ease both; }
+.au-stage[data-closing] { opacity: 0; }
+@keyframes au-in { from { opacity: 0; } }
+.au-serif { font-family: var(--au-serif); }
+.au-cover { position: absolute; overflow: hidden; }
+.au-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.au-cover img.au-new { animation: au-art 1.3s ease both; }
+@keyframes au-art { from { opacity: 0; } }
+.au-near { position: absolute; inset: 0; transition: transform 1.3s var(--au-glide); }
+.au-near[data-on] { transform: scale(1.07); transition: transform 40s linear; }
+.au-breath { animation: au-breath 8.4s ease-in-out 2.1s infinite; }
+@keyframes au-breath { 50% { transform: scale(1.014); } }
+.au-fade { transition: opacity var(--au-t, 0.5s) ease var(--au-d, 0s); }
+.au-btn { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: color-mix(in srgb, var(--au-paper) 62%, transparent); transition: color 0.2s, background-color 0.2s; position: relative; }
+.au-btn:hover { color: var(--au-paper); background: color-mix(in srgb, var(--au-paper) 8%, transparent); }
+.au-btn[aria-pressed='true'] { color: var(--au-paper); }
+.au-btn[aria-pressed='true']::after { content: ''; position: absolute; bottom: 3px; width: 3.6px; height: 3.6px; border-radius: 50%; background: currentColor; }
+.au-btn:disabled { opacity: 0.3; pointer-events: none; }
+.au-btn:focus-visible, .au-row:focus-visible, .au-choice:focus-visible { box-shadow: 0 0 0 1px color-mix(in srgb, var(--au-paper) 60%, transparent); }
+.au-tip::before { content: attr(aria-label); position: absolute; bottom: 100%; left: 50%; translate: -50% 0; white-space: nowrap; font: 400 12px/1.6 var(--font-family); padding: 0 6px; opacity: 0; pointer-events: none; transition: opacity 0.15s; color: var(--au-paper); }
+.au-tip:hover::before { opacity: 0.8; transition-delay: 0.35s; }
+.au-line { appearance: none; background: transparent; height: 18px; cursor: pointer; width: 100%; margin: 0; --v: 0; }
+.au-line::-webkit-slider-runnable-track { height: 1.4px; background: linear-gradient(90deg, var(--au-paper) calc(var(--v) * 100%), color-mix(in srgb, var(--au-paper) 26%, transparent) 0); }
+.au-line::-webkit-slider-thumb { appearance: none; width: 9px; height: 9px; margin-top: -3.8px; border-radius: 50%; background: var(--au-paper); scale: 0; transition: scale 0.15s; }
+.au-line:hover::-webkit-slider-thumb, .au-line:focus-visible::-webkit-slider-thumb { scale: 1; }
+.au-over { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgb(0 0 0 / 0.94); animation: au-in 0.3s ease both; }
+.au-row { display: flex; align-items: center; width: 100%; text-align: start; border-top: 0.8px solid color-mix(in srgb, var(--au-paper) 20%, transparent); font-family: var(--au-serif); font-weight: 300; transition: background-color 0.15s; }
+.au-row:hover { background: color-mix(in srgb, var(--au-paper) 6%, transparent); }
+.au-choice { padding: 10px 14px; opacity: 0.5; border-bottom: 1px solid transparent; font: 400 14px/20px var(--font-family); }
+.au-choice[aria-checked='true'] { opacity: 1; border-color: var(--au-paper); }
+.au-act { padding: 12px 18px; font: 600 17px/24px var(--au-serif); }
+.au-act:hover { background: color-mix(in srgb, var(--au-paper) 8%, transparent); }
+.au-act:disabled { opacity: 0.4; }
+.au-list { mask-image: linear-gradient(180deg, transparent, #000 14%, #000 80%, transparent); }
+@media (prefers-reduced-motion: reduce) { .au-near[data-on], .au-breath { transform: none; animation: none; } }

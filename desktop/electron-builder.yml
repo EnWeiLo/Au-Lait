@@ -1,9 +1,13 @@
+# Au Lait's Windows build is packed with installer/pack.mjs, which makes the
+# installer itself (installer/aulait.nsi) and the pieces the app updates from.
+#
 # BitChord desktop: Windows (NSIS installer), macOS (DMG, Apple silicon and
 # Intel) and Linux (AppImage and .deb). Built in CI by
 # .github/workflows/desktop.yml, one runner per OS.
-appId: in.bitchord.desktop
-productName: BitChord
-copyright: Copyright © Kushagra Singh
+appId: com.enweilo.aulait
+productName: Au Lait
+electronLanguages: [zh-TW, en-US]
+copyright: Copyright © Kushagra Singh, EnWeiLo (GPL-3.0)
 directories:
   output: release
   buildResources: build

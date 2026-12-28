@@ -1,3 +1,5 @@
+import { useLook } from '@/aulait/look';
+import { sameTrack } from '@/aulait/repeats';
 import type { Track } from '@/data/music/types';
 
 /**
@@ -90,7 +92,7 @@ export function extendStation(
 
   for (const candidate of ordered) {
     if (out.length >= limit) break;
-    if (taken.some((t) => isSameRecording(t, candidate))) continue;
+    if (taken.some((t) => (useLook.getState().repeats ? sameTrack(t, candidate) : isSameRecording(t, candidate)))) continue;
     const artists = [...artistSet(artistLine(candidate))];
     const key = artists.sort()[0];
     if (key !== undefined) {

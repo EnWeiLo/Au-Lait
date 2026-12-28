@@ -1,3 +1,6 @@
+import { chineseReady, traditionalLines } from '@/aulait/chinese';
+import { candidateLines, choiceOf, flowLines } from '@/aulait/flow';
+import { useLook } from '@/aulait/look';
 import { isInstrumentalNotice, withBackgroundVocals, type LyricLine } from './model';
 import { lyricsGet } from './http';
 import { parseSavedLyrics, type Parsed } from './parse';
@@ -78,7 +81,10 @@ export function forgetLyrics() {
 const INDIC = /[\u0900-\u0dff]/;
 
 function toResult(source: LyricsResultSource, parsed: Parsed): LyricsResult {
-  const lines = withBackgroundVocals(parsed.lines);
+  const read = withBackgroundVocals(parsed.lines);
+  const lines = traditionalLines(read);
+  // Converted lines are written out anew: the document they came in still has the short forms.
+  if (lines !== read) parsed = { ...parsed, ttml: null, lrc: undefined };
   const rawFormat: 'ttml' | 'lrc' = parsed.ttml !== null ? 'ttml' : 'lrc';
   return {
     source,
@@ -142,12 +148,19 @@ export async function lookupLyrics(
   track: LyricsTrack,
   { only, ignoreLocal, onSource }: LookupOptions = {},
 ): Promise<LyricsResult | null> {
+  await chineseReady();
+  if (!only && !ignoreLocal) {
+    const choice = choiceOf(track.videoId);
+    if (choice === 'none') return null;
+    const picked = choice && (await candidateLines(choice));
+    if (picked) return toResult('flow', { lines: picked.lines, ttml: null });
+  }
   const savedPath = !only && !ignoreLocal ? (useDownloads.getState().downloaded[track.videoId] ?? null) : null;
   const sequence = only ? [only] : enabledSources();
   if (!sequence.length && !savedPath) return null;
   const { preferSyllables } = useLyricsSettings.getState();
   // preferSyllables picks a different winner from the same answers, so it is part of the key.
-  const key = `${track.videoId}|${track.durationMs}|${track.title}|${track.artist}|${only ?? ''}|${savedPath ?? ''}|${sequence.join(',')}|${preferSyllables}`;
+  const key = `${track.videoId}|${track.durationMs}|${track.title}|${track.artist}|${only ?? ''}|${savedPath ?? ''}|${sequence.join(',')}|${preferSyllables}|${useLook.getState().traditional}`;
   const cached = cache.get(key);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.result;
 
@@ -210,6 +223,8 @@ export async function lookupLyrics(
         return providers.betterLyricsPortato(query);
       case 'lyrics-plus':
         return providers.lyricsPlus(query);
+      case 'flow':
+        return flowLines(track.title, track.artist, track.durationMs, track.album).then((lines) => (lines ? { lines, ttml: null } : null));
       case 'unison':
         return providers.unison(query);
       case 'youtube-captions':
