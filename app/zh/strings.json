@@ -734,6 +734,8 @@
  "Continue Listening": "繼續聆聽",
  "Couldn’t copy to the clipboard": "複製不了",
  "”": "」",
+ "SettingsPage.tsx|None": "尚未加入",
+ "SettingsPage.tsx|1 on": "已開啟 1 個",
  "SettingsPage.tsx|Desktop": "桌面",
  "DesktopSettingsPage.tsx|Desktop": "桌面",
  "Kids": "兒童"

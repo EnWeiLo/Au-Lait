@@ -359,9 +359,11 @@ export function Stage() {
   const middle = wide ? H * 0.6 : W * 0.76;
   const full = open && !oled && sharp;
   const centre: Rect = { x: (W - middle) / 2, y: (H - middle - 92) / 2, w: middle, h: middle };
-  const small = 36;
+  // Read from across a room: it grows with the screen.
+  const small = Math.round(Math.min(120, Math.max(48, Math.min(H * 0.078, W * 0.09))));
+  const caption = Math.min(34, Math.max(18, small * 0.32));
   // OLED, somebody there: cover, name and controls are one column in the middle of the left half.
-  const sleeve = Math.max(120, Math.min(H - UNDER_SLEEVE - 112, W * 0.33));
+  const sleeve = Math.max(120, Math.min(H - UNDER_SLEEVE - 112, W * 0.33, 620));
   const column = Math.max(sleeve, 340);
   const columnX = margin;
   const columnY = Math.max(52, (H - sleeve - UNDER_SLEEVE) / 2);
@@ -379,7 +381,7 @@ export function Stage() {
   // Where the words have room: beside the cover, or under it.
   const wordsAt: CSSProperties = oled
     ? bare
-      ? { left: 0, right: 0, top: 16, bottom: 76 }
+      ? { left: 0, right: 0, top: 16, bottom: small + 40 }
       : wide ? { left: columnX + column + W * 0.03, right: margin * 0.4, top: 52, bottom: 52 } : { left: 0, right: 0, top: 156, bottom: 236 }
     : wide
       ? { left: margin + side + W * 0.035, right: margin * 0.5, top: 48, bottom: bare ? 32 : 216 }
@@ -462,12 +464,12 @@ export function Stage() {
           style={{
             animation: oled ? 'au-in 0.5s ease 0.6s both' : undefined,
             ...(oled
-              ? alone ? { left: home.x + small + 14, top: home.y - 4, maxWidth: '46%' } : wide ? { left: columnX, top: columnY + sleeve + 16, width: column } : { left: home.x + home.w + 20, top: home.y, height: home.h, width: W - home.x - home.w - 44 }
+              ? alone ? { left: home.x + small + small * 0.24, top: home.y, height: small, maxWidth: '50%' } : wide ? { left: columnX, top: columnY + sleeve + 16, width: column } : { left: home.x + home.w + 20, top: home.y, height: home.h, width: W - home.x - home.w - 44 }
               : tucked ? { left: 126, top: 62, right: 24 } : { left: home.x, top: home.y + home.h + 16, width: home.w }),
             opacity: open ? 0 : oled && alone ? 0.55 : 1, '--au-t': open ? '0.3s' : '1s', '--au-d': open ? '0s' : '0.5s',
           } as Style}
         >
-          {oled && alone ? <div className="flex items-baseline gap-3 leading-[44px]"><span className="au-serif truncate text-[17px] font-semibold">{title}</span><span className="truncate text-[13px] opacity-70">{artist}</span></div> : (
+          {oled && alone ? <div className="min-w-0"><div className="au-serif truncate font-semibold" style={{ fontSize: caption, lineHeight: 1.36 }}>{title}</div><div className="truncate opacity-70" style={{ fontSize: caption * 0.68, lineHeight: 1.5 }}>{artist}</div></div> : (
             <div className="min-w-0 flex-1">
               <PageLink className="au-serif block truncate text-[23px] leading-[1.4] font-semibold hover:underline" href={albumHref(album?.id ?? null)} resolve={() => albumPageFor(videoId, album, [title, artist].filter(Boolean).join(' '))}>{title}</PageLink>
               <div className="truncate type-[400_15px/22px] opacity-66"><Credits videoId={videoId} line={artist} artists={track?.artists ?? []} className="hover:underline" /></div>
@@ -490,7 +492,7 @@ export function Stage() {
         </div>
 
         {/* ---- What is left on when all else is out ---- */}
-        <div className="au-fade au-serif pointer-events-none absolute flex gap-5 font-light" style={{ right: margin, ...(oled ? { bottom: 30 } : { top: 22 }), fontSize: 16, opacity: alone ? (full ? 0.9 : 0.55) : 0, textShadow: full ? '0 1px 10px rgb(0 0 0 / 0.8)' : undefined, '--au-t': alone ? '1.2s' : '0.2s' } as Style}>
+        <div className="au-fade au-serif pointer-events-none absolute flex gap-5 font-light" style={{ right: margin, ...(oled ? { bottom: 24, height: small, alignItems: 'center' } : { top: 22 }), fontSize: oled ? caption * 0.86 : 16, opacity: alone ? (full ? 0.9 : 0.55) : 0, textShadow: full ? '0 1px 10px rgb(0 0 0 / 0.8)' : undefined, '--au-t': alone ? '1.2s' : '0.2s' } as Style}>
           {rest && <span>{rest}</span>}<span>{date}</span><span>{time}</span>
         </div>
 

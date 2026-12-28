@@ -66,6 +66,8 @@
   --skeleton-fill: #f1e6d20d;
   --skeleton-shimmer: #f1e6d210;
 }
+/* The key colour is paper here, so what is written on it is ink. */
+:root[data-oled] .bg-key.text-white { color: #000; }
 /* An album's colour never lights the whole page here. */
 :root[data-oled] [data-tint] {
   --page-tint: #000 !important;
