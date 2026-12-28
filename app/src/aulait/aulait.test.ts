@@ -4,6 +4,7 @@ import type { Track } from '@/data/music/types';
 import { line } from '@/lyrics/model';
 import { readTables, texts, toTraditional, traditionalLines } from './chinese';
 import { flowQuery, foreign, pair } from './flow';
+import { keyWord } from './setter';
 import { repeats, sameTrack } from './repeats';
 
 beforeAll(() => readTables(readFileSync('public/aulait/st.txt', 'utf8')));
@@ -40,6 +41,11 @@ describe('songs and their videos', () => {
 });
 
 describe('lyrics', () => {
+  it('sets a word with some weight to it large', () => {
+    const key = (t: string) => t.slice(...keyWord(t));
+    for (const t of ['フェンス越しに重なっていた', '夜に駆ける', '沈むように溶けてゆくように']) expect(key(t)).toMatch(/[\u3400-\u9fff\u30a0-\u30ff]/);
+    expect(key('ありがとう')).toBe('ありがとう');
+  });
   it('writes Simplified lines in Traditional, words and all', () => {
     expect(toTraditional('头发剪了，后来的皇后')).toBe('頭髮剪了，後來的皇后');
     const words = ['头', '发'].map((text, i) => ({ text, startMs: i * 100, endMs: i * 100 + 90, syllables: [] }));

@@ -57,6 +57,8 @@ export function keyWord(text: string): [number, number] {
     const n = b - a;
     let s = (a / text.length) * 1.4;
     s += isCjk(word[0]!) ? ({ 1: 0.4, 2: 2.6, 3: 2.8, 4: 2.5, 5: 0.6 }[n] ?? -3) : Math.min(n, 9) * 0.32;
+    // って and いた hold a Japanese line together; the weight is in its kanji and katakana.
+    if (/^[\u3040-\u309f]+$/.test(word)) s -= 2.6;
     if (WEAK.has(word.toLowerCase())) s -= 4;
     if (!best || s > best.score) best = { from: a, to: b, score: s };
   };
