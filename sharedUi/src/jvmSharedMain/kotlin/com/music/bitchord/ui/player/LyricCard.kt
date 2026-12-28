@@ -76,8 +76,8 @@ import org.jetbrains.compose.resources.stringResource
 /** One line of a song, to be kept as a picture. [index] is its place, which its setting depends on. */
 internal class LyricCardOf(val song: Song, val line: LyricLine, val index: Int)
 
-private enum class CardShape { WALL, STORY, SQUARE }
-private enum class CardPaper { SLEEVE, BLACK, COVER }
+internal enum class CardShape { WALL, STORY, SQUARE }
+internal enum class CardPaper { SLEEVE, BLACK, COVER }
 
 private const val CARD_W = 1_440
 
@@ -185,7 +185,7 @@ private fun <T> Choices(of: List<Pair<T, String>>, picked: T, onPick: (T) -> Uni
 
 /** The card itself, 400 dp across however it is cut. */
 @Composable
-private fun Card(card: LyricCardOf, art: String?, tone: SleeveTone, paper: CardPaper, shape: CardShape) {
+internal fun Card(card: LyricCardOf, art: String?, tone: SleeveTone, paper: CardPaper, shape: CardShape) {
     val context = LocalPlatformContext.current
     // Readable memory: a picture that lives only on the GPU can't be printed.
     val request = remember(art) { ImageRequest.Builder(context).data(art.artworkAt(1_600)).size(1_600).forPixelAccess().build() }

@@ -276,6 +276,7 @@ fun SettingsScreen(
     val oledMode by AppSettings.oledMode.collectAsStateWithLifecycle()
     val coverLyrics by AppSettings.coverLyrics.collectAsStateWithLifecycle()
     val sleevePage by AppSettings.sleevePage.collectAsStateWithLifecycle()
+    val openingShown by AppSettings.openingShown.collectAsStateWithLifecycle()
     val lyricNotes by AppSettings.lyricNotes.collectAsStateWithLifecycle()
     val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
@@ -1354,6 +1355,16 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.sleeve_page_subtitle),
                     trailing = { IosSwitch(checked = sleevePage, onCheckedChange = AppSettings::setSleevePage) },
                     onClick = { AppSettings.setSleevePage(!sleevePage) },
+                )
+            }
+            val openingTitle = stringResource(R.string.opening_shown)
+            row(openingTitle, "opening", "splash", "launch", "animation", "開啟", "動畫") {
+                SettingsRow(
+                    icon = SfIcons.Upgrade,
+                    title = openingTitle,
+                    subtitle = stringResource(R.string.opening_shown_subtitle),
+                    trailing = { IosSwitch(checked = openingShown, onCheckedChange = AppSettings::setOpeningShown) },
+                    onClick = { AppSettings.setOpeningShown(!openingShown) },
                 )
             }
             val coverLyricsTitle = stringResource(R.string.cover_lyrics)

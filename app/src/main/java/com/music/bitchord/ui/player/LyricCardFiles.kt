@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 
 /** Where a lyric card goes once it is made. */
 internal object LyricCardFiles {
-    private const val ALBUM = "歐蕾普雷爾"
+    private const val ALBUM = "Au Lait"
     private const val MIME = "image/png"
 
     private fun ImageBitmap.write(to: OutputStream) {

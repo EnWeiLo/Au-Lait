@@ -1,4 +1,6 @@
-# 歐蕾普雷爾
+# Au Lait
+
+（原名歐蕾普雷爾；唸起來就是 OLED。）
 
 個人自用的 [BitChord](https://github.com/TeamBitChord/BitChord) 修改版，以 BitChord 1.12 為基礎，跟原作者沒有關係，使用上的問題請不要回報給他們。
 

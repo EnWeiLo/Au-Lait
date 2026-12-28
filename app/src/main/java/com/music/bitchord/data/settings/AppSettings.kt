@@ -672,6 +672,9 @@ object AppSettings {
     /** The playing page on paper of the cover's colour. On by itself on a tablet, whose black is seldom black. */
     val sleevePage = MutableStateFlow(false)
 
+    /** Whether a cold start is opened by the mark being drawn and poured. */
+    val openingShown = MutableStateFlow(true)
+
     /** Sets the line being sung over the cover, in place of the strip above the scrubber. */
     val coverLyrics = MutableStateFlow(true)
 
@@ -1379,6 +1382,7 @@ object AppSettings {
         Ink.oled = oledMode.value
         sleevePage.value = prefs.getBoolean(KEY_SLEEVE_PAGE, android.content.res.Resources.getSystem().configuration.smallestScreenWidthDp >= TABLET_DP)
         Ink.sleeve = sleevePage.value
+        openingShown.value = prefs.getBoolean(KEY_OPENING, true)
         // Holding the cover goes round: BitChord's own page, the black one, the sleeve.
         Ink.toggle = {
             when {
@@ -2047,6 +2051,11 @@ object AppSettings {
         reduceDynamicBlur.value = value || prefs.getBoolean(KEY_REDUCE_BLUR, false)
         liquidGlass.value = !value && prefs.getBoolean(KEY_LIQUID_GLASS, false)
         Ink.oled = value
+    }
+
+    fun setOpeningShown(value: Boolean) {
+        openingShown.value = value
+        prefs.edit().putBoolean(KEY_OPENING, value).apply()
     }
 
     fun setSleevePage(value: Boolean) {
@@ -2987,6 +2996,7 @@ object AppSettings {
     private const val KEY_LIQUID_GLASS = "liquid_glass"
     private const val KEY_OLED_MODE = "oled_mode"
     private const val KEY_SLEEVE_PAGE = "sleeve_page"
+    private const val KEY_OPENING = "opening_shown"
 
     /** The least a tablet is across, with room for one set to large type. */
     private const val TABLET_DP = 540

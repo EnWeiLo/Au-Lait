@@ -9,6 +9,8 @@ import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.foundation.Image
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -813,7 +815,12 @@ private fun HomeTitle(
                         },
                     ),
             ) {
-                AuLaitMark(Modifier.fillMaxSize())
+                AuLaitMark(
+                    Modifier.fillMaxSize()
+                        .onGloballyPositioned { com.music.bitchord.ui.components.OpeningStage.home = it.boundsInRoot() }
+                        // The one being drawn lands exactly here; until then there is only that one.
+                        .graphicsLayer { alpha = if (com.music.bitchord.ui.components.OpeningStage.running) 0f else 1f },
+                )
                 if (capTap != null) {
                     val label = stringResource(Res.string.santa_cap_play)
                     SantaCap(
