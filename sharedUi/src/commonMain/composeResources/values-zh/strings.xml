@@ -238,6 +238,8 @@
     </plurals>
     <string name="ink_unlock">长按解锁</string>
     <string name="ink_lock">全屏锁定歌词</string>
+    <string name="ink_song">换成歌曲版</string>
+    <string name="ink_video">看 MV</string>
     <string name="ink_sleep">睡前模式</string>
     <string name="ink_sleep_song">这首歌播完</string>
     <string name="ink_sleep_minutes">%1$d 分钟</string>

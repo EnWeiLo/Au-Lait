@@ -1302,16 +1302,6 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
-            val themeTitle = stringResource(R.string.theme)
-            row(themeTitle, "dark mode", "light mode") {
-                SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
-                SegmentedControl(
-                    options = ThemeMode.entries.map { it.localizedLabel() },
-                    selectedIndex = ThemeMode.entries.indexOf(theme),
-                    onSelect = { AppSettings.setThemeMode(ThemeMode.entries[it]) },
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                )
-            }
             val fontTitle = stringResource(R.string.font)
             row(fontTitle, "typeface", "sf pro", "legacy") {
                 SettingsRow(
@@ -1337,25 +1327,18 @@ fun SettingsScreen(
                     onClick = { AppSettings.setReduceAnimation(!reduceAnimation) },
                 )
             }
-            val oledTitle = stringResource(R.string.oled_mode)
-            row(oledTitle, "oled", "amoled", "black", "dark", "burn", "theme", "黑", "省電") {
-                SettingsRow(
-                    icon = SfIcons.Brightness,
-                    title = oledTitle,
-                    subtitle = stringResource(R.string.oled_mode_subtitle),
-                    trailing = { IosSwitch(checked = oledMode, onCheckedChange = AppSettings::setOledMode) },
-                    onClick = { AppSettings.setOledMode(!oledMode) },
-                )
-            }
-            val sleeveTitle = stringResource(R.string.sleeve_page)
-            row(sleeveTitle, "sleeve", "tablet", "player", "cover", "color", "平板", "封面", "播放") {
-                SettingsRow(
-                    icon = SfIcons.Album,
-                    title = sleeveTitle,
-                    subtitle = stringResource(R.string.sleeve_page_subtitle),
-                    trailing = { IosSwitch(checked = sleevePage, onCheckedChange = AppSettings::setSleevePage) },
-                    onClick = { AppSettings.setSleevePage(!sleevePage) },
-                )
+            // A phone's black needs no paper laid over it.
+            if (AppSettings.isTablet) {
+                val sleeveTitle = stringResource(R.string.sleeve_page)
+                row(sleeveTitle, "sleeve", "tablet", "player", "cover", "color", "平板", "封面", "播放") {
+                    SettingsRow(
+                        icon = SfIcons.Album,
+                        title = sleeveTitle,
+                        subtitle = stringResource(R.string.sleeve_page_subtitle),
+                        trailing = { IosSwitch(checked = sleevePage, onCheckedChange = AppSettings::setSleevePage) },
+                        onClick = { AppSettings.setSleevePage(!sleevePage) },
+                    )
+                }
             }
             val openingTitle = stringResource(R.string.opening_shown)
             row(openingTitle, "opening", "splash", "launch", "animation", "開啟", "動畫") {
@@ -1367,16 +1350,6 @@ fun SettingsScreen(
                     onClick = { AppSettings.setOpeningShown(!openingShown) },
                 )
             }
-            val coverLyricsTitle = stringResource(R.string.cover_lyrics)
-            row(coverLyricsTitle, "lyrics", "cover", "magazine", "歌詞", "封面") {
-                SettingsRow(
-                    icon = SfIcons.Font,
-                    title = coverLyricsTitle,
-                    subtitle = stringResource(R.string.cover_lyrics_subtitle),
-                    trailing = { IosSwitch(checked = coverLyrics, onCheckedChange = AppSettings::setCoverLyrics) },
-                    onClick = { AppSettings.setCoverLyrics(!coverLyrics) },
-                )
-            }
             val lyricNotesTitle = stringResource(R.string.lyric_notes)
             row(lyricNotesTitle, "lyrics", "translate", "oled", "歌詞", "翻譯") {
                 SettingsRow(
@@ -1386,115 +1359,6 @@ fun SettingsScreen(
                     trailing = { IosSwitch(checked = lyricNotes, onCheckedChange = AppSettings::setLyricNotes) },
                     onClick = { AppSettings.setLyricNotes(!lyricNotes) },
                 )
-            }
-            val reduceDynamicBlurTitle = stringResource(R.string.reduce_dynamic_blur)
-            row(reduceDynamicBlurTitle, "blur", "performance") {
-                SettingsRow(
-                    icon = SfIcons.BlurOff,
-                    title = reduceDynamicBlurTitle,
-                    subtitle = stringResource(R.string.reduce_dynamic_blur_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = reduceDynamicBlur,
-                            onCheckedChange = AppSettings::setReduceDynamicBlur,
-                        )
-                    },
-                    onClick = { AppSettings.setReduceDynamicBlur(!reduceDynamicBlur) },
-                )
-            }
-            val disableBlendEffectsTitle = stringResource(R.string.disable_blend_effects)
-            row(disableBlendEffectsTitle, "blend", "blending", "colour", "color", "tint", "player", "menu") {
-                SettingsRow(
-                    icon = SfIcons.Gradient,
-                    title = disableBlendEffectsTitle,
-                    subtitle = stringResource(R.string.disable_blend_effects_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = disableBlendEffects,
-                            onCheckedChange = AppSettings::setDisableBlendEffects,
-                        )
-                    },
-                    onClick = { AppSettings.setDisableBlendEffects(!disableBlendEffects) },
-                )
-            }
-            val liquidGlassTitle = stringResource(R.string.liquid_glass)
-            row(liquidGlassTitle, "glass", "blur") {
-                SettingsRow(
-                    icon = SfIcons.AutoAwesome,
-                    title = liquidGlassTitle,
-                    subtitle = stringResource(
-                        if (liquidGlassSupported) {
-                            R.string.liquid_glass_subtitle
-                        } else {
-                            R.string.liquid_glass_unavailable
-                        },
-                    ),
-                    enabled = liquidGlassSupported,
-                    trailing = {
-                        IosSwitch(
-                            checked = liquidGlass,
-                            onCheckedChange = AppSettings::setLiquidGlass,
-                            enabled = liquidGlassSupported,
-                        )
-                    },
-                    onClick = { AppSettings.setLiquidGlass(!liquidGlass) },
-                )
-            }
-            // One line each, like Direct Source Stream under Sources, and only
-            // while Liquid Glass is on: they qualify the glass rather than standing
-            // on their own. Progressive Blur has its own switch because it costs
-            // frames of its own. Reduce dynamic blur turns it off.
-            if (liquidGlass && liquidGlassSupported) {
-                val glassPerformanceTitle = stringResource(R.string.glass_performance)
-                row(glassPerformanceTitle, "glass", "performance", "refraction", "frosted", "lag", divided = false) {
-                    SettingsSubRow(
-                        title = glassPerformanceTitle,
-                        checked = glassPerformance,
-                        onCheckedChange = AppSettings::setGlassPerformance,
-                    )
-                }
-                val progressiveBlurTitle = stringResource(R.string.progressive_blur)
-                row(progressiveBlurTitle, "blur", "status bar", "top", divided = false) {
-                    SettingsSubRow(
-                        title = progressiveBlurTitle,
-                        checked = progressiveBlur,
-                        onCheckedChange = AppSettings::setProgressiveBlur,
-                    )
-                }
-            }
-            // Left out where the player won't honour it: a window too wide for
-            // the player to fill and too narrow to stand a page beside it keeps
-            // the sleeve either way. A docked pane is a phone's width, so it does
-            // honour it — see [fullBleedArtworkAvailable].
-            if (fullBleedArtworkAvailable(windowWidth)) {
-                val fullScreenCoverArtTitle = stringResource(R.string.full_screen_cover_art)
-                row(fullScreenCoverArtTitle, "artwork", "player") {
-                    SettingsRow(
-                        icon = SfIcons.Fullscreen,
-                        title = fullScreenCoverArtTitle,
-                        subtitle = stringResource(R.string.full_screen_cover_art_subtitle),
-                        trailing = {
-                            IosSwitch(
-                                checked = fullBleedArtwork,
-                                onCheckedChange = AppSettings::setFullBleedArtwork,
-                            )
-                        },
-                        onClick = { AppSettings.setFullBleedArtwork(!fullBleedArtwork) },
-                    )
-                }
-                // Qualifies the full-screen cover rather than standing on its
-                // own, so one line under it and only while it is on: a card
-                // sleeve has no banner to reshape.
-                if (fullBleedArtwork) {
-                    val portraitCoverArtTitle = stringResource(R.string.portrait_cover_art)
-                    row(portraitCoverArtTitle, "4:3", "3:4", "portrait", "artwork", "cover", divided = false) {
-                        SettingsSubRow(
-                            title = portraitCoverArtTitle,
-                            checked = portraitCoverArt,
-                            onCheckedChange = AppSettings::setPortraitCoverArt,
-                        )
-                    }
-                }
             }
             // Listed at every width: the page itself keeps the framed sleeve
             // wherever a square the window's width wouldn't fit — see
@@ -1527,20 +1391,6 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setShowTotalDuration(!showTotalDuration) },
-                )
-            }
-            val playerThemeTitle = stringResource(R.string.player_theme)
-            row(playerThemeTitle, "background", "player", "mesh", "gradient", "legacy", "simple", "blur") {
-                SettingsRow(
-                    icon = SfIcons.Gradient,
-                    title = playerThemeTitle,
-                    subtitle = playerTheme.description(),
-                )
-                SegmentedControl(
-                    options = PlayerTheme.entries.map { it.localizedLabel() },
-                    selectedIndex = PlayerTheme.entries.indexOf(playerTheme),
-                    onSelect = { AppSettings.setPlayerTheme(PlayerTheme.entries[it]) },
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
             val animatedCoverArtTitle = stringResource(R.string.animated_cover_art)

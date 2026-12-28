@@ -513,6 +513,13 @@ object YtMusicRepository {
         return song
     }
 
+    /** The video YouTube itself pairs [song] with, and only that: nothing is searched for. */
+    suspend fun pairedVideo(song: Song): Song? {
+        if (song.isVideo) return null
+        videoVersionCache[song.videoId]?.let { return it }
+        return officialVersion(song, wantAudio = false)?.also { videoVersionCache[song.videoId] = it }
+    }
+
     /**
      * The inverse of [resolveAudio]: finds the video/music-video version of an
      * audio-only track, used when switching back from audio to video.

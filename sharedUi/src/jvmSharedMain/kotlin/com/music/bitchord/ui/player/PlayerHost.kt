@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.player
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -90,6 +93,9 @@ interface PlayerHost {
 
     /** The playing music video's width over its height. */
     val musicVideoAspect: StateFlow<Float> get() = DefaultVideoAspect
+
+    /** The playing music video's picture as it is now, [width] by [height], ARGB; false while there is none. Main thread. */
+    fun glanceAtMusicVideo(into: IntArray, width: Int, height: Int): Boolean = false
 
     /** The heights the playing music video offers, and which one is held. */
     val musicVideoQuality: StateFlow<MusicVideoQualityUi> get() = NoVideoQuality
@@ -255,6 +261,17 @@ internal fun videoQualityLabel(height: Int): String = when {
     height >= 1080 -> "FullHD"
     height >= 720 -> "HD"
     else -> "${height}p"
+}
+
+/**
+ * The way from a song to its video and back, for the playing page. Written by
+ * the app, which knows how; null and idle where nobody does.
+ */
+object OtherCut {
+    var toggle: () -> Unit = {}
+    /** The song YouTube is known to have a video of. */
+    var known by mutableStateOf<String?>(null)
+    var busy by mutableStateOf(false)
 }
 
 /** Whether [song]'s picture can be shown here — a music video, on a platform that plays one. */

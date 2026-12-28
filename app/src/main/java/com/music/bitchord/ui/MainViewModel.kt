@@ -1,5 +1,6 @@
 package com.music.bitchord.ui
 
+import com.music.bitchord.data.model.durationMillis
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -433,6 +434,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         durationMs: Long,
         album: String? = null,
         localUri: String? = null,
+        /** The track itself where it is a music video, whose words are its song's. */
+        video: com.music.bitchord.data.model.Song? = null,
     ) {
         val sources = if (AppSettings.syncedLyrics.value) {
             AppSettings.lyricsSources.value
@@ -452,7 +455,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // pausing is when the duration is most likely to arrive a frame late.
         if (localUri == null && durationMs <= 0L) return
         lyricsFor = key
-        reloadLyrics = { loadLyrics(videoId, title, artist, durationMs, album, localUri) }
+        reloadLyrics = { loadLyrics(videoId, title, artist, durationMs, album, localUri, video) }
         lyricsGeneration += 1
         val generation = lyricsGeneration
         currentLyricsRequest = LyricsRequest(videoId, title, artist, durationMs, album)
@@ -488,6 +491,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     return@launch
                 }
                 null -> Unit
+            }
+            if (video != null && localUri == null) {
+                val song = runCatching { YtMusicRepository.resolveAudio(video) }.getOrNull()?.takeIf { it.videoId != videoId }
+                if (song != null) {
+                    val map = YtMusicRepository.versionTimeMap(song.videoId, videoId)
+                    val length = song.durationMillis()
+                    // Too far apart to go by, and nothing to say how: better none than words that wander.
+                    val near = length > 0L && kotlin.math.abs(length - durationMs) <= com.music.bitchord.ui.player.LOOSE_MS
+                    val hit = if (map == null && !near) null else LyricsRepository.lyrics(
+                        song.videoId, song.title, song.artist, length.takeIf { it > 0L } ?: durationMs, song.albumName, sources,
+                        AppSettings.lyricsSourceOrder.value, AppSettings.prioritizeSyllableSync.value,
+                    )
+                    val lines = hit?.lines?.let { if (map == null) it else with(com.music.bitchord.ui.player.MvLyrics) { it.inVideo(map) } }
+                    if (hit != null && !lines.isNullOrEmpty()) showLyricsResult(hit.copy(lines = lines)) else _lyricsChecked.value = true
+                    return@launch
+                }
             }
             // The file first, and without the duration gate below: a length is
             // only needed to *match* a track against a stranger's database, and

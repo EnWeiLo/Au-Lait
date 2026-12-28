@@ -336,6 +336,8 @@
     </plurals>
     <string name="ink_unlock">Hold to unlock</string>
     <string name="ink_lock">Lock to lyrics</string>
+    <string name="ink_song">Play the song</string>
+    <string name="ink_video">Watch the video</string>
     <string name="ink_sleep">Bedtime</string>
     <string name="ink_sleep_song">After this song</string>
     <string name="ink_sleep_minutes">%1$d min</string>

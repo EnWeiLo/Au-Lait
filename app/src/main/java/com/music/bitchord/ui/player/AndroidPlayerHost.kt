@@ -165,6 +165,8 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
     override val musicVideoAspect: StateFlow<Float> get() = MusicVideoEngine.aspect
 
+    override fun glanceAtMusicVideo(into: IntArray, width: Int, height: Int): Boolean = MusicVideoEngine.glance(into, width, height)
+
     override val musicVideoQuality: StateFlow<MusicVideoQualityUi> get() = MusicVideoEngine.quality
 
     override fun setMusicVideoQuality(height: Int?) = MusicVideoEngine.setQuality(height)

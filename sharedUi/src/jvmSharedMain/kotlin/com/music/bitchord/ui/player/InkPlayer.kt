@@ -195,6 +195,13 @@ internal fun InkPlayer(
     KeepScreenOn(sealed && isPlaying)
     val haptics = rememberHaptics()
     val haze = remember { HazeState() }
+    // A music video is a cover that moves; twice on it and it has the whole screen.
+    val film = showsMusicVideo(song)
+    var filled by remember { mutableStateOf(false) }
+    val tapped = remember { longArrayOf(0L) }
+    var showQuality by remember { mutableStateOf(false) }
+    LaunchedEffect(film) { if (!film) filled = false }
+    PlayerBackHandler(enabled = filled) { filled = false }
     val locked = rememberControlsLocked()
     val offsetMs by PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
     val playhead = rememberLyricPlayhead(position)
@@ -249,7 +256,7 @@ internal fun InkPlayer(
     val showSleepPanel = remember { mutableStateOf(false) }
     var showMembers by remember { mutableStateOf(false) }
     val openOutput = rememberOutputPicker { showOutput = true }
-    val overlay = showOutput || showPipeline || showCast || showProviders || showMembers || lyricsOffsetOpen || showSleepPanel.value || card != null
+    val overlay = showOutput || showPipeline || showCast || showProviders || showMembers || lyricsOffsetOpen || showSleepPanel.value || showQuality || card != null
     PlayerBackHandler(enabled = page != InkPage.WORDS) { page = InkPage.WORDS }
 
     // ---- Locked to the words ----
@@ -449,6 +456,10 @@ internal fun InkPlayer(
                     sealed = true
                     nudges++
                 }
+                if (song.isVideo || OtherCut.known == song.videoId) InkSwitch(
+                    Modifier.weight(1f).graphicsLayer { alpha = if (OtherCut.busy) 0.4f else 1f },
+                    if (song.isVideo) "MusicNote" else "ink_video", stringResource(if (song.isVideo) Res.string.ink_song else Res.string.ink_video), false,
+                ) { if (locked) onBlockedControl() else if (!OtherCut.busy) { haptics.play(Haptic.Select); OtherCut.toggle() } }
                 InkSwitch(Modifier.weight(1f), "ink_moon", stringResource(Res.string.ink_sleep), timer != null) { haptics.play(Haptic.Tap); showSleep = true }
                 InkSwitch(Modifier.weight(1f), "bc_shuffle", stringResource(Res.string.queue_shuffle), shuffleEnabled) { haptics.play(Haptic.Select); if (locked) onBlockedControl() else onToggleShuffle() }
                 InkSwitch(Modifier.weight(1f), "output", stringResource(Res.string.audio_output), false) { haptics.play(Haptic.Tap); openOutput() }
@@ -491,6 +502,7 @@ internal fun InkPlayer(
                             val asleep = !awake
                             touches++
                             if (asleep) {
+                                tapped[0] = System.currentTimeMillis()
                                 event.changes.forEach { it.consume() }
                                 do {
                                     val rest = awaitPointerEvent(PointerEventPass.Initial)
@@ -502,11 +514,11 @@ internal fun InkPlayer(
                 }
             },
     ) {
-        val lone: @Composable () -> Unit = {
-            if (page == InkPage.LYRICS && timed != null) InkLyrics(
+        val lone: @Composable (Boolean) -> Unit = { strip ->
+            if (page == InkPage.LYRICS && timed != null && !strip) InkLyrics(
                 lines = lyrics.orEmpty(), trackKey = song.videoId, playhead = playhead, moving = moving,
                 unavailable = lyricsUnavailable, onProviders = {}, onSeek = {}, grand = true, notes = notes,
-            ) else if (staged != null) InkWords(song = song, lines = staged, playhead = playhead, moving = moving, onNext = {}, onPrevious = {}, grand = true, notes = notes)
+            ) else if (staged != null || film) InkWords(song = song, lines = staged, playhead = playhead, moving = moving, onNext = {}, onPrevious = {}, grand = !strip, notes = notes, strip = strip)
         }
         val restText = when {
             restsIn == null -> null
@@ -521,17 +533,27 @@ internal fun InkPlayer(
         }
         // A phone on its side has no room for a sleeve: there it is the page it always was.
         BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (Ink.sleeve && !(maxWidth > maxHeight && maxHeight < 480.dp)) {
+        val strip = film && maxWidth > maxHeight * 1.05f
+        if (film || (Ink.sleeve && !(maxWidth > maxHeight && maxHeight < 480.dp))) {
             val desk = rememberDeskClock()
             SleevePage(
                 song = song, url = rememberRemoteArtworkUrl(song), bare = alone,
-                open = alone && (lull || (arriving && clear)),
+                open = !film && alone && (lull || (arriving && clear)),
+                film = if (!film) null else { m ->
+                    MusicVideoSurface(song.videoId, fit = filled, onRenderedChanged = {}, modifier = m)
+                },
+                filled = filled,
+                onFilm = {
+                    val now = System.currentTimeMillis()
+                    if (now - tapped[0] < 420L) { filled = !filled; tapped[0] = 0L; haptics.play(Haptic.Select) } else tapped[0] = now
+                },
                 small = !alone && page != InkPage.WORDS, moving = moving,
                 clock = desk.time + "　" + desk.date, rest = restText, dusk = if (alone) dusk else 1f,
                 bolted = sealed, nudges = nudges, undo = { undo.value },
                 onCover = { song.albumId?.let(onOpenAlbum) },
                 onHoldCover = { haptics.play(Haptic.Select); Ink.toggle() },
                 buttons = {
+                    if (film) VideoQualityBox { haptics.play(Haptic.Tap); showQuality = true }
                     if (signedIn || song.usesDeviceLikes(signedIn)) {
                         val liked = likeStatus == LikeStatus.LIKE
                         InkButton(
@@ -544,7 +566,7 @@ internal fun InkPlayer(
                     }
                 },
                 controls = controls,
-                words = { bare -> if (bare) lone() else stage(Modifier.fillMaxSize()) },
+                words = { bare -> if (bare) lone(strip) else stage(Modifier.fillMaxSize()) },
             )
         } else AnimatedContent(
             targetState = alone,
@@ -566,7 +588,7 @@ internal fun InkPlayer(
                 cover = { m -> AsyncImage(art.request, null, m, contentScale = ContentScale.Crop, onState = art::onState) },
                 modifier = Modifier.graphicsLayer { translationX = driftX.dp.toPx(); translationY = driftY.dp.toPx() },
             ) {
-                lone()
+                lone(false)
             } else BoxWithConstraints(
                 Modifier
                     .fillMaxSize()
@@ -615,6 +637,7 @@ internal fun InkPlayer(
                 onDismiss = { showSleep = false },
             )
         }
+        if (showQuality) VideoQualitySheet(haze) { showQuality = false }
         if (showOutput) AudioOutputSheet(haze, accountName, { showOutput = false }, { showPipeline = true }, { showCast = true })
         if (showProviders) LyricsProviderSheet(
             hazeState = haze, currentSource = lyricsSource, states = lyricsProviderStates,
@@ -958,6 +981,7 @@ internal fun InkWords(
     grand: Boolean = false,
     notes: List<LyricLine>? = null,
     onHold: (() -> Unit)? = null,
+    strip: Boolean = false,
 ) {
     val hold by rememberUpdatedState(onHold)
     val next by rememberUpdatedState(onNext)
@@ -975,7 +999,7 @@ internal fun InkWords(
             },
     ) {
         if (lines != null) {
-            MagazineLyrics(lines, song.videoId, playhead, moving, Modifier.fillMaxSize(), grand = grand, notes = notes)
+            MagazineLyrics(lines, song.videoId, playhead, moving, Modifier.fillMaxSize(), grand = grand, notes = notes, strip = strip)
         } else {
             val name = remember(song.title) { listOf(LyricLine(timeMs = 1L, text = song.title, sungUntilMs = Long.MAX_VALUE / 4)) }
             val time = remember(name) { mutableLongStateOf(1L) }
@@ -983,7 +1007,7 @@ internal fun InkWords(
                 val from = withFrameNanos { it }
                 while (time.longValue < 5_000L) withFrameNanos { time.longValue = 1L + (it - from) / 1_000_000L }
             }
-            MagazineLyrics(name, "title:" + song.videoId, playhead, false, Modifier.fillMaxSize(), time = time, grand = grand)
+            MagazineLyrics(name, "title:" + song.videoId, playhead, false, Modifier.fillMaxSize(), time = time, grand = grand, strip = strip)
         }
     }
 }

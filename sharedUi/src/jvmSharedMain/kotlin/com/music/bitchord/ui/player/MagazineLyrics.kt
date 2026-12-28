@@ -79,6 +79,8 @@ internal fun MagazineLyrics(
     grand: Boolean = false,
     /** The same lines in the reader's language, set small at the foot of each. */
     notes: List<LyricLine>? = null,
+    /** A low, wide space under a picture: a row or two, in the middle. */
+    strip: Boolean = false,
 ) {
     if (lines.none { it.timeMs > 0L }) return
     val clock: LongState = time ?: rememberLyricClock(trackKey, playhead, isPlaying, active)
@@ -96,29 +98,29 @@ internal fun MagazineLyrics(
         if (size.width < 40f || size.height < 40f) return@BoxWithConstraints
         val line = lines.getOrNull(index)?.takeUnless { it.isGap } ?: return@BoxWithConstraints
         // Kept clear for as long as the song has notes, so its lines don't shift about.
-        val notePx = with(density) { (if (grand) 19.sp else 16.sp).toPx() }
-        val foot = if (notes == null) 0f else notePx * 3.6f
-        val page = remember(line, index, size, serif, density, map, grand, foot) {
-            MagazineSetter(measurer, serif, density, Size(size.width, size.height - foot), trackKey.hashCode(), firm = coverUrl != null, grand = grand)
+        val notePx = with(density) { (if (grand) 19.sp else 16.sp).toPx() }.let { if (strip) it.coerceAtMost(size.height * 0.13f) else it }
+        val foot = if (notes == null) 0f else notePx * (if (strip) 1.7f else 3.6f)
+        val page = remember(line, index, size, serif, density, map, grand, foot, strip) {
+            MagazineSetter(measurer, serif, density, Size(size.width, size.height - foot), trackKey.hashCode(), firm = coverUrl != null, grand = grand, strip = strip)
                 .set(line, index, index in chorus, map)
         }
         val note = remember(page, notes) {
             val text = notes?.noteFor(index, line) ?: return@remember null
             val gutter = size.width * 0.065f
-            val right = page.bounds.center.x > size.width * 0.58f
+            val right = !strip && page.bounds.center.x > size.width * 0.58f
             val laid = measurer.measure(
                 text,
                 TextStyle(
                     fontFamily = serif, fontWeight = FontWeight.Light, fontSize = with(density) { notePx.toSp() }, lineHeight = with(density) { (notePx * 1.45f).toSp() },
-                    textAlign = if (right) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start,
+                    textAlign = if (strip) androidx.compose.ui.text.style.TextAlign.Center else if (right) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start,
                 ),
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, maxLines = if (strip) 1 else 2,
                 constraints = Constraints(maxWidth = (size.width - gutter * 2).toInt()),
             )
-            val x = if (right) minOf(page.bounds.right, size.width - gutter) - laid.size.width else page.bounds.left
+            val x = if (strip) (size.width - laid.size.width) / 2f else if (right) minOf(page.bounds.right, size.width - gutter) - laid.size.width else page.bounds.left
             laid to Offset(
                 x.coerceIn(gutter, maxOf(gutter, size.width - gutter - laid.size.width)),
-                (page.bounds.bottom + notePx * 0.35f).coerceAtMost(size.height - laid.size.height),
+                (page.bounds.bottom + if (strip) 0f else notePx * 0.35f).coerceAtMost(size.height - laid.size.height),
             )
         }
         val until = lines.getOrNull(index + 1)?.timeMs ?: line.sungUntilMs?.plus(1_500L) ?: (line.timeMs + 6_000L)
@@ -218,6 +220,7 @@ internal class MagazineSetter(
     /** Over a picture the small type is set heavier: hairlines get lost in it. */
     private val firm: Boolean = false,
     private val grand: Boolean = false,
+    private val strip: Boolean = false,
 ) {
     private enum class Manner { FOOT, COLUMN, STEP, CORNER }
 
@@ -242,6 +245,7 @@ internal class MagazineSetter(
         val upright = hero.all { isCjk(it.text[0]) } && hero.size <= 5
         val all = before + hero + after
         val sung = times(line)
+        if (strip) return strip(before, hero, after, sung)
         if (chorus && all.size <= 18) return full(all, hero, sung, index)
         // Two manners to a song, taken in turn; the cover may overrule which.
         val pool = when (Math.floorMod(song, 3)) {
@@ -316,6 +320,52 @@ internal class MagazineSetter(
             }
         }
         return LyricPage(out, rule)
+    }
+
+    /** One line across, the word that counts standing up out of it; two where one would have to be small. */
+    private fun strip(before: List<Slug>, hero: List<Slug>, after: List<Slug>, sung: (Int) -> Long?): LyricPage {
+        val room = w - gutter * 2
+        val head = if (before.isEmpty()) 0f else widthOf(before, 1f) + 0.5f
+        val tail = if (after.isEmpty()) 0f else widthOf(after, 1f) + 0.5f
+        val least = with(density) { 14.sp.toPx() }
+        val most = with(density) { 27.sp.toPx() }
+        fun size(rows: Int): Pair<Float, Float> {
+            val small = (h * if (rows == 1) 0.17f else 0.15f).coerceIn(least, most)
+            val left = room - (tail + if (rows == 1) head else 0f) * small
+            return small to min(h * if (rows == 1) 0.5f else 0.42f, left / widthOf(hero, 1f))
+        }
+        val rows = if (size(1).second >= h * 0.3f || before.isEmpty()) 1 else 2
+        val (small, wanted) = size(rows)
+        val big = max(wanted, small * 1.25f)
+        // Too long even so: everything comes down together until it goes in.
+        val line = widthOf(hero, big) + (tail + if (rows == 1) head else 0f) * small
+        val k = min(1f, min(room / line, if (rows == 2) room / widthOf(before, small) else 1f))
+        val s = small * k
+        val b = big * k
+        val out = ArrayList<PageGlyph>()
+        // Songs differ in which way their lines lean, as pages do.
+        val lean = floatArrayOf(0.5f, 0.42f, 0.58f)[Math.floorMod(song, 3)]
+        fun lay(parts: List<Triple<List<Slug>, Float, Int>>, foot: Float) {
+            val total = parts.fold(0f) { t, (u, px, _) -> t + widthOf(u, px) } + (parts.size - 1) * s * 0.5f
+            var x = gutter + (room - total) * lean
+            for ((units, px, order) in parts) {
+                units.forEachIndexed { i, u ->
+                    val layout = measure(u.text, px, false)
+                    out += glyph(u, layout, x, foot - layout.firstBaseline, order + i, px == b, sung)
+                    x += advance(u, px)
+                }
+                x += s * 0.5f
+            }
+        }
+        val height = b * 1.1f + if (rows == 2) s * LEAD else 0f
+        val foot = (h - height) / 2f + height - b * 0.18f
+        val first = Triple(before, s, 0)
+        val main = listOfNotNull(Triple(hero, b, before.size), Triple(after, s, before.size + hero.size).takeIf { after.isNotEmpty() })
+        if (rows == 2) {
+            lay(listOf(first), foot - b * 0.98f)
+            lay(main, foot)
+        } else lay(listOfNotNull(first.takeIf { before.isNotEmpty() }) + main, foot)
+        return LyricPage(out, null)
     }
 
     /** The whole line large, in two to four rows that lean on alternate margins. */

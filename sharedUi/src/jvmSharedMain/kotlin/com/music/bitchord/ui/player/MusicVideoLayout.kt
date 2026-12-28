@@ -253,7 +253,7 @@ private fun MusicVideoQualityUi.selected(): Int? =
  * 1080p). Nothing until the renditions are known and there is a choice to make.
  */
 @Composable
-private fun VideoQualityBox(onClick: () -> Unit) {
+internal fun VideoQualityBox(onClick: () -> Unit) {
     val quality by PlayerPlatform.host.musicVideoQuality.collectAsStateWithLifecycle()
     if (quality.heights.size < 2) return
     val label = quality.selected()?.let(::videoQualityLabel) ?: "Auto"

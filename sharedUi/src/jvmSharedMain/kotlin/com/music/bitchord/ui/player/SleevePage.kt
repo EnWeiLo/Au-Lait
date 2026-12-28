@@ -2,9 +2,7 @@ package com.music.bitchord.ui.player
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -54,6 +52,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -65,6 +64,7 @@ import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
@@ -176,6 +176,10 @@ internal const val SHARP_PX = 1_000
  * until it is the whole screen, and folds back in time for the next word; one too
  * small for that comes to the middle instead. The cover is one thing all the way
  * through: every page here is that same picture in another place.
+ *
+ * Opened out it is all there, edge to edge one way; the other way goes on in
+ * its own colours. A [film] is a cover that moves: always on black, whatever
+ * the page is otherwise, with the room lit by what is on it.
  */
 @Composable
 internal fun SleevePage(
@@ -185,6 +189,11 @@ internal fun SleevePage(
     bare: Boolean,
     /** The middle of the page is the cover's. */
     open: Boolean,
+    /** The music video, where that is what is playing. */
+    film: (@Composable (Modifier) -> Unit)? = null,
+    /** It has the whole screen to itself. */
+    filled: Boolean = false,
+    onFilm: () -> Unit = {},
     /** An upright screen is showing a list: the cover makes room. */
     small: Boolean,
     moving: Boolean,
@@ -220,6 +229,7 @@ internal fun SleevePage(
         val top = stableStatusBarInsets().asPaddingValues().calculateTopPadding()
         val foot = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val wide = w > h * 1.05f
+        val short = wide && h < 480.dp
         val captionHeight = 58.dp
 
         // ---- Where the cover lives ----
@@ -227,31 +237,44 @@ internal fun SleevePage(
         val side = if (wide) min(h * 0.66f, w * 0.40f) else min(w * 0.74f, h * 0.43f)
         val homeX = if (wide) margin else (w - side) / 2f
         val homeY = if (wide) ((h - side - captionHeight) / 2f).coerceAtLeast(top + 8.dp) else top + 40.dp
-        val tucked = small && !wide && !open
+        val tucked = film == null && small && !wide && !open
         val full = open && sharp
         val middle = if (wide) h * 0.62f else w * 0.78f
+        val aspect by PlayerPlatform.host.musicVideoAspect.collectAsStateWithLifecycle()
+        val shape = aspect.coerceIn(0.5f, 2.6f)
+        // Where a film stands, with somebody there and without.
+        fun screen(alone: Boolean): Spot = when {
+            wide && alone && short -> min(w, h * shape).let { Spot((w - it) / 2f, (h - it / shape) / 2f, it, it / shape) }
+            wide && alone -> min(w * 0.66f, h * 0.66f * shape).let { Spot((w - it) / 2f, (h * 0.062f).coerceAtLeast(top + 34.dp), it, it / shape) }
+            wide -> min(w * 0.47f, (h - top - captionHeight - 24.dp) * shape).let { Spot(margin, ((h - it / shape - captionHeight) / 2f).coerceAtLeast(top + 8.dp), it, it / shape) }
+            else -> min(w, h * 0.46f * shape).let { Spot((w - it) / 2f, if (alone) (h * 0.13f).coerceAtLeast(top + 44.dp) else top + 30.dp, it, it / shape) }
+        }
+        val whole = if (wide) Spot(0.dp, 0.dp, h, h) else Spot(0.dp, ((h - w) * 0.34f).coerceAtLeast(0.dp), w, w)
+        val goal = when {
+            film != null -> if (filled) Spot(0.dp, 0.dp, w, h) else screen(bare)
+            full -> whole
+            open -> Spot((w - middle) / 2f, (h - middle - 76.dp) / 2f, middle, middle)
+            tucked -> Spot(24.dp, top + 22.dp, 84.dp, 84.dp)
+            else -> Spot(homeX, homeY, side, side)
+        }
         val move = when {
             open -> tween<Dp>(1_900, delayMillis = 350, easing = GLIDE)
+            film != null && !bare -> tween(760, easing = GLIDE)
             tucked -> tween(520, easing = FastOutSlowInEasing)
             else -> tween(1_300, easing = GLIDE)
         }
-        val coverW = animateDpAsState(if (full) w else if (open) middle else if (tucked) 84.dp else side, move, label = "sleeveW")
-        val coverH = animateDpAsState(if (full) h else if (open) middle else if (tucked) 84.dp else side, move, label = "sleeveH")
-        val coverX = animateDpAsState(if (full) 0.dp else if (open) (w - middle) / 2f else if (tucked) 24.dp else homeX, move, label = "sleeveX")
-        val coverY = animateDpAsState(if (full) 0.dp else if (open) (h - middle - 76.dp) / 2f else if (tucked) top + 22.dp else homeY, move, label = "sleeveY")
+        val coverW = animateDpAsState(goal.w, move, label = "sleeveW")
+        val coverH = animateDpAsState(goal.h, move, label = "sleeveH")
+        val coverX = animateDpAsState(goal.x, move, label = "sleeveX")
+        val coverY = animateDpAsState(goal.y, move, label = "sleeveY")
         val lift = animateFloatAsState(
             if (open) 1f else 0f,
             if (open) TweenSpec(1_900, 350, GLIDE) else TweenSpec(1_300, 0, GLIDE),
             label = "sleeveLift",
         )
-        // Opened out it keeps drawing nearer, too slowly to catch at it.
-        val near = remember { Animatable(0f) }
-        LaunchedEffect(full && moving) {
-            if (full && moving) near.animateTo(1f, tween(40_000, easing = LinearEasing)) else near.animateTo(0f, tween(1_300, easing = GLIDE))
-        }
-
         Box(
             Modifier.fillMaxSize().drawBehind {
+                if (film != null) return@drawBehind
                 val c = Offset((coverX.value + coverW.value / 2f).toPx(), (coverY.value + coverH.value / 2f).toPx())
                 drawRect(deep)
                 drawRect(
@@ -263,28 +286,57 @@ internal fun SleevePage(
             },
         )
 
+        // ---- Colour, let out of whichever picture has the page ----
+        val context = LocalPlatformContext.current
+        val density = LocalDensity.current
+        val here = { with(density) { Rect(Offset(coverX.value.toPx(), coverY.value.toPx()), Size(coverW.value.toPx(), coverH.value.toPx())) } }
+        if (film != null) AuraLight(
+            here, { PlayerPlatform.host.glanceAtMusicVideo(it, Aura.EYE_W, Aura.EYE_H) },
+            live = true, still = !moving, manner = AuraManner.Light, mark = song.videoId, shown = !filled,
+        ) else AuraLight(
+            here, { glanceAtCover(context, url, it) },
+            live = false, still = false, manner = remember(tone) { AuraManner.paperOn(tone.deep) }, mark = url, shown = full,
+        )
+
         // ---- The words ----
-        val under = if (wide) 0.dp else if (small && !bare) top + 22.dp + 84.dp + 16.dp else homeY + side + captionHeight + 6.dp
-        val left = if (wide) margin + side + w * 0.04f else 0.dp
-        AnimatedContent(
-            targetState = bare,
-            transitionSpec = {
-                if (targetState) fadeIn(tween(1_000, delayMillis = 420)) togetherWith fadeOut(tween(520))
-                else fadeIn(tween(520, delayMillis = 140)) togetherWith fadeOut(tween(220))
-            },
-            label = "sleeveWords",
-            modifier = Modifier.fillMaxSize(),
-        ) { alone ->
-            Column(
-                Modifier.fillMaxSize()
-                    .padding(start = left, top = if (wide) top + (if (alone) 34.dp else 18.dp) else under, end = if (wide) margin * 0.6f else 0.dp, bottom = foot + if (alone) 22.dp else 18.dp)
-                    .graphicsLayer { alpha = (1f - lift.value / 0.3f).coerceIn(0f, 1f) },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = if (wide) 0.dp else 14.dp)) { words(alone) }
-                if (!alone) controls(Modifier.widthIn(max = 620.dp).padding(horizontal = if (wide) 20.dp else 30.dp))
+        val hushed by animateFloatAsState(if (filled) 1f else 0f, tween(300), label = "sleeveHush")
+        val shade by animateFloatAsState(if (filled && !bare) 1f else 0f, tween(300), label = "sleeveShade")
+        val type: @Composable () -> Unit = {
+            AnimatedContent(
+                targetState = bare,
+                transitionSpec = {
+                    if (targetState) fadeIn(tween(1_000, delayMillis = 420)) togetherWith fadeOut(tween(520))
+                    else fadeIn(tween(520, delayMillis = 140)) togetherWith fadeOut(tween(220))
+                },
+                label = "sleeveWords",
+                modifier = Modifier.fillMaxSize(),
+            ) { alone ->
+                val at = if (film == null) Spot(homeX, homeY, side, side) else screen(alone)
+                // A film left alone has its words under it, whichever way the screen is.
+                val beneath = film != null && alone
+                val left = if (wide && !beneath) margin + at.w + w * 0.04f else 0.dp
+                val head = when {
+                    beneath && short -> h * 0.70f
+                    film != null && (beneath || !wide) -> at.y + at.h + if (alone) h * 0.012f else captionHeight + 6.dp
+                    wide -> top + if (alone) 34.dp else 18.dp
+                    small && !alone -> top + 22.dp + 84.dp + 16.dp
+                    else -> homeY + side + captionHeight + 6.dp
+                }
+                if (beneath && short && !filled) Box(
+                    Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 0.82f to Color.Black.copy(alpha = 0.66f), 1f to Color.Black.copy(alpha = 0.82f))),
+                )
+                Column(
+                    Modifier.fillMaxSize()
+                        .padding(start = left, top = head, end = if (wide && !beneath) margin * 0.6f else 0.dp, bottom = foot + if (alone) 22.dp else 18.dp)
+                        .graphicsLayer { alpha = (1f - lift.value / 0.3f).coerceIn(0f, 1f) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = if (wide) 0.dp else 14.dp).graphicsLayer { alpha = 1f - hushed }) { words(alone) }
+                    if (!alone) controls(Modifier.widthIn(max = 620.dp).padding(horizontal = if (wide) 20.dp else 30.dp))
+                }
             }
         }
+        if (film == null) type()
 
         // ---- The cover itself ----
         Box(
@@ -295,12 +347,12 @@ internal fun SleevePage(
                     val placeable = measurable.measure(Constraints.fixed(cw, ch))
                     layout(w.roundToPx(), h.roundToPx()) { placeable.place(coverX.value.roundToPx(), coverY.value.roundToPx()) }
                 }
-                .shadow(26.dp, RectangleShape, clip = false)
+                .then(if (film != null || full) Modifier else Modifier.shadow(26.dp, RectangleShape, clip = false))
                 .clipToBounds()
-                .background(base)
+                .background(if (film != null) Color.Black else base)
                 .combinedClickable(
                     remember { MutableInteractionSource() }, null, enabled = !bare,
-                    onLongClick = onHoldCover, onClick = onCover,
+                    onLongClick = if (film == null) onHoldCover else null, onClick = if (film == null) onCover else onFilm,
                 ),
         ) {
             AnimatedContent(
@@ -309,7 +361,6 @@ internal fun SleevePage(
                 label = "sleeveCover",
                 modifier = Modifier.fillMaxSize(),
             ) { shown ->
-                val context = LocalPlatformContext.current
                 val request = remember(shown) { ImageRequest.Builder(context).data(shown.artworkAt(SLEEVE_ART_PX)).size(SLEEVE_ART_PX).build() }
                 AsyncImage(
                     model = request, contentDescription = song.albumName ?: song.title, contentScale = ContentScale.Crop,
@@ -318,32 +369,25 @@ internal fun SleevePage(
                             sharp = min(state.painter.intrinsicSize.width, state.painter.intrinsicSize.height) >= SHARP_PX
                         } else if (shown == url && state is AsyncImagePainter.State.Error) sharp = false
                     },
-                    modifier = Modifier.fillMaxSize().graphicsLayer {
-                        val k = 1f + 0.07f * near.value
-                        scaleX = k
-                        scaleY = k
-                    },
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
-            // Dark at the foot and a little at the head, for what is written there.
-            Box(
-                Modifier.fillMaxSize().drawBehind {
-                    val a = if (sharp) lift.value else 0f
-                    if (a <= 0f) return@drawBehind
-                    val d = tone.deep
-                    drawRect(Brush.verticalGradient(0.52f to d.copy(alpha = 0f), 0.80f to d.copy(alpha = 0.62f * a), 1f to d.copy(alpha = 0.94f * a)))
-                    drawRect(Brush.verticalGradient(0f to d.copy(alpha = 0.55f * a), 0.14f to d.copy(alpha = 0f)))
-                },
-            )
+            film?.invoke(Modifier.fillMaxSize())
+        }
+
+        if (film != null) {
+            if (shade > 0f) Box(Modifier.fillMaxSize().graphicsLayer { alpha = shade }.background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.88f))))
+            type()
         }
 
         // ---- Its name ----
+        val named by animateFloatAsState(if (bare) 0f else 1f, tween(if (bare) 240 else 520, delayMillis = if (bare) 0 else 420), label = "sleeveNamed")
         Row(
             Modifier
-                .offset(if (tucked) 124.dp else homeX, if (tucked) top + 34.dp else homeY + side + 12.dp)
-                .width(if (tucked) w - 136.dp else side + if (wide) 0.dp else 8.dp)
+                .offset(if (tucked) 124.dp else if (film != null) screen(false).x.coerceAtLeast(20.dp) else homeX, if (tucked) top + 34.dp else if (film != null) screen(false).let { it.y + it.h + 10.dp } else homeY + side + 12.dp)
+                .width(if (tucked) w - 136.dp else if (film != null) screen(false).w.coerceAtMost(w - 36.dp) else side + if (wide) 0.dp else 8.dp)
                 .height(captionHeight)
-                .graphicsLayer { alpha = (1f - lift.value * 5f).coerceIn(0f, 1f) },
+                .graphicsLayer { alpha = (1f - lift.value * 5f).coerceIn(0f, 1f) * (1f - hushed) * if (film != null) named else 1f },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -354,23 +398,31 @@ internal fun SleevePage(
         }
         val written = Modifier.graphicsLayer { alpha = ((lift.value - 0.90f) / 0.10f).coerceIn(0f, 1f) }
         if (sharp) {
-            // Written in whichever lower corner of the picture has less going on.
-            val right = remember(tone, wide) { quieterRight(tone.map, w / h) }
             Column(
-                written.align(if (right) Alignment.BottomEnd else Alignment.BottomStart).padding(horizontal = margin, vertical = 34.dp).padding(bottom = foot).widthIn(max = w * 0.6f),
-                horizontalAlignment = if (right) Alignment.End else Alignment.Start,
-            ) { SleeveName(song, if (wide) 38 else 32, 2, if (right) TextAlign.End else TextAlign.Start) }
+                if (wide) written.align(Alignment.BottomStart).padding(start = whole.w + w * 0.045f, end = margin, bottom = h * 0.13f)
+                else written.offset(y = whole.y + whole.h + 26.dp).padding(horizontal = 28.dp),
+            ) { SleeveName(song, if (!wide) 32 else if (w - whole.w > 300.dp) 34 else 24, 3, TextAlign.Start) }
         } else Column(
             written.offset(y = (h - middle - 76.dp) / 2f + middle + 20.dp).fillMaxWidth().padding(horizontal = 40.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) { SleeveName(song, 25, 2, TextAlign.Center) }
+
+        // A film's name goes to the head of the page, small, when its controls go out.
+        if (film != null && !short) Row(
+            Modifier.padding(start = margin * 0.7f, top = top + 12.dp).widthIn(max = w * 0.56f).graphicsLayer { alpha = (1f - named) * (1f - hushed) * 0.6f },
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Text(song.title, color = Ink.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = serif, fontWeight = FontWeight.SemiBold, fontSize = 15.sp), modifier = Modifier.weight(1f, fill = false))
+            Spacer(Modifier.width(10.dp))
+            Text(song.artist, color = Ink.Paper.copy(alpha = 0.7f), maxLines = 1, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp))
+        }
 
         // ---- What is left on when all else is out ----
         val told by animateFloatAsState(if (bare) 0.6f else 0f, tween(if (bare) 1_200 else 200), label = "sleeveClock")
         Text(
             if (rest == null) clock else "$rest　$clock", color = Ink.Paper, maxLines = 1,
             style = TextStyle(fontFamily = serif, fontWeight = FontWeight.Light, fontSize = 14.sp),
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = top + 14.dp, end = margin * 0.7f).graphicsLayer { alpha = told },
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = top + 14.dp, end = margin * 0.7f).graphicsLayer { alpha = if (film != null && short) 0f else told * (1f - hushed) },
         )
         val asked = max(hinted, min(undo() * 5f, 1f))
         if (asked > 0f) Row(
@@ -397,18 +449,36 @@ private fun SleeveName(song: Song, size: Int, lines: Int, align: TextAlign) {
     )
 }
 
-/** Whether the lower right of a square cover, cut to a screen of [ratio], is clearly quieter than its lower left. */
-private fun quieterRight(map: CoverMap?, ratio: Float): Boolean {
-    if (map == null) return false
-    val seenW = min(1f, ratio)
-    val seenH = min(1f, 1f / ratio)
-    val x0 = (1f - seenW) / 2f
-    val y1 = (1f + seenH) / 2f
-    val one = Size(1f, 1f)
-    val band = y1 - seenH * 0.24f
-    val l = map.busy(Rect(x0, band, x0 + seenW * 0.42f, y1), one)
-    val r = map.busy(Rect(x0 + seenW * 0.58f, band, x0 + seenW, y1), one)
-    return r < l * 0.85f
+/** A place on the page. */
+private class Spot(val x: Dp, val y: Dp, val w: Dp, val h: Dp)
+
+/** The cover at [url], as small as the light round it needs. */
+private suspend fun glanceAtCover(context: coil3.PlatformContext, url: String?, into: IntArray): Boolean {
+    val request = ImageRequest.Builder(context).data(url?.artworkAt(226)).size(CoverMap.PX).forPixelAccess().build()
+    val image = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toImageBitmap()
+    if (image == null) { delay(4_000); return false }
+    return withContext(Dispatchers.Default) {
+        val px = IntArray(image.width * image.height)
+        image.readPixels(px)
+        for (y in 0 until Aura.EYE_H) for (x in 0 until Aura.EYE_W) {
+            val x0 = x * image.width / Aura.EYE_W
+            val x1 = max(x0 + 1, (x + 1) * image.width / Aura.EYE_W)
+            val y0 = y * image.height / Aura.EYE_H
+            val y1 = max(y0 + 1, (y + 1) * image.height / Aura.EYE_H)
+            var r = 0
+            var g = 0
+            var b = 0
+            for (v in y0 until y1) for (u in x0 until x1) {
+                val c = px[v * image.width + u]
+                r += c shr 16 and 255
+                g += c shr 8 and 255
+                b += c and 255
+            }
+            val n = (x1 - x0) * (y1 - y0)
+            into[y * Aura.EYE_W + x] = (0xFF shl 24) or (r / n shl 16) or (g / n shl 8) or (b / n)
+        }
+        true
+    }
 }
 
 private const val SLEEVE_ART_PX = 1_600

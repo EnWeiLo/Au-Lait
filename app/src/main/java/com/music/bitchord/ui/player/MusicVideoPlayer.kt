@@ -312,6 +312,18 @@ object MusicVideoEngine {
         }
     }
 
+    private var glanced: android.graphics.Bitmap? = null
+
+    /** The frame on screen, small: what the page round it takes its colour from. */
+    fun glance(into: IntArray, width: Int, height: Int): Boolean {
+        val view = _frameOn.value?.takeIf { it.isAvailable } ?: return false
+        val bitmap = glanced?.takeIf { it.width == width && it.height == height }
+            ?: android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888).also { glanced = it }
+        view.getBitmap(bitmap)
+        bitmap.getPixels(into, 0, width, 0, 0, width, height)
+        return true
+    }
+
     private fun ensurePlayer(context: Context): ExoPlayer = player ?: ExoPlayer.Builder(context)
         .build()
         .apply {

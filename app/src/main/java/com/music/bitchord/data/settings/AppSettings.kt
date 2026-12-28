@@ -672,6 +672,9 @@ object AppSettings {
     /** The playing page on paper of the cover's colour. On by itself on a tablet, whose black is seldom black. */
     val sleevePage = MutableStateFlow(false)
 
+    /** Whether this is a screen the sleeve is laid out for; a phone's playing page is always black. */
+    val isTablet: Boolean get() = android.content.res.Resources.getSystem().configuration.smallestScreenWidthDp >= TABLET_DP
+
     /** Whether a cold start is opened by the mark being drawn and poured. */
     val openingShown = MutableStateFlow(true)
 
@@ -1375,26 +1378,21 @@ object AppSettings {
         squareVideoThumbnails.value = prefs.getBoolean(KEY_SQUARE_VIDEO_THUMBNAILS, false)
         VideoThumbnails.square = squareVideoThumbnails.value
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
-        reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false) || prefs.getBoolean(KEY_OLED_MODE, false)
+        // Au Lait has the one look, warm ink on black, whatever was picked before it did.
+        reduceDynamicBlur.value = true
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
         coverLyrics.value = prefs.getBoolean(KEY_COVER_LYRICS, true)
-        oledMode.value = prefs.getBoolean(KEY_OLED_MODE, false)
+        oledMode.value = true
         Ink.oled = oledMode.value
-        sleevePage.value = prefs.getBoolean(KEY_SLEEVE_PAGE, android.content.res.Resources.getSystem().configuration.smallestScreenWidthDp >= TABLET_DP)
+        sleevePage.value = isTablet && prefs.getBoolean(KEY_SLEEVE_PAGE, true)
         Ink.sleeve = sleevePage.value
         openingShown.value = prefs.getBoolean(KEY_OPENING, true)
-        // Holding the cover goes round: BitChord's own page, the black one, the sleeve.
-        Ink.toggle = {
-            when {
-                sleevePage.value -> { setSleevePage(false); setOledMode(false) }
-                oledMode.value -> setSleevePage(true)
-                else -> setOledMode(true)
-            }
-        }
+        // Holding the cover: black, or the inside of the sleeve.
+        Ink.toggle = { if (isTablet) setSleevePage(!sleevePage.value) }
         MagazineOnCover.enabled = coverLyrics.value
         lyricNotes.value = prefs.getBoolean(KEY_LYRIC_NOTES, true)
         com.music.bitchord.ui.player.InkNotes.enabled = lyricNotes.value
-        liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, false) && !oledMode.value
+        liquidGlass.value = false
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
