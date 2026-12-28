@@ -37,13 +37,16 @@ internal object OwnUpdates {
     /** Only the modified app takes these; an APK signed otherwise couldn't be replaced by them. */
     val active: Boolean get() = BuildConfig.APPLICATION_ID.endsWith(".ink")
 
-    fun latest(): AppUpdateChecker.UpdateInfo? = runCatching {
+    fun latest(): AppUpdateChecker.UpdateInfo? = look().second
+
+    /** Whether there was an answer at all, and what it offers. */
+    fun look(): Pair<Boolean, AppUpdateChecker.UpdateInfo?> = runCatching {
         val request = Request.Builder().url("$RAW/$MANIFEST").header("Cache-Control", "no-cache").build()
         val body = Http.client.newCall(request).execute().use { response ->
             if (response.isSuccessful) response.body?.string() else null
-        } ?: return@runCatching null
-        read(body, Build.SUPPORTED_ABIS.toList(), BuildConfig.VERSION_NAME)
-    }.getOrNull()
+        } ?: return@runCatching false to null
+        true to read(body, Build.SUPPORTED_ABIS.toList(), BuildConfig.VERSION_NAME)
+    }.getOrDefault(false to null)
 
     /**
      * What [manifest] offers a phone running [current], or null when that is

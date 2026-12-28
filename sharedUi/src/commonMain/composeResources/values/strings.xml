@@ -351,4 +351,15 @@
     <string name="lyric_versions_empty">Nothing found</string>
     <string name="lyric_versions_sources">Or by source</string>
     <string name="lyric_versions_found">Versions found</string>
+    <string name="ink_card_wall">Wallpaper</string>
+    <string name="ink_card_story">Story</string>
+    <string name="ink_card_square">Square</string>
+    <string name="ink_card_sleeve">Cover colour</string>
+    <string name="ink_card_black">Black</string>
+    <string name="ink_card_cover">On the cover</string>
+    <string name="ink_card_save">Save</string>
+    <string name="ink_card_share">Share</string>
+    <string name="ink_card_set">Set as</string>
+    <string name="ink_card_saved">Saved to your pictures</string>
+    <string name="ink_card_failed">That didn’t work</string>
 </resources>

@@ -1044,7 +1044,7 @@ fun NowPlayingScreen(
     onLiveCanvasChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    if (Ink.oled) {
+    if (Ink.oled || Ink.sleeve) {
         InkPlayer(
             song = song,
             playedBy = playedBy,

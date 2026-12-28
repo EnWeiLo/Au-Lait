@@ -217,7 +217,29 @@ internal fun InkPlayer(
         }
     }
 
+    // Nobody singing, and time enough to get out of the way of whoever is next.
+    val clear by remember(staged) {
+        derivedStateOf {
+            val at = playhead.positionMs
+            val now = staged?.indexOfLast { it.timeMs <= at } ?: return@derivedStateOf true
+            if (staged.getOrNull(now)?.isGap == false) return@derivedStateOf false
+            at < (staged.drop(now + 1).firstOrNull { !it.isGap }?.timeMs ?: Long.MAX_VALUE) - 1_350L
+        }
+    }
+    // A record just put on is shown before it is listened to.
+    var arriving by remember { mutableStateOf(false) }
+    val opened = remember { arrayOf(song.videoId) }
+    LaunchedEffect(song.videoId) {
+        if (opened[0] == song.videoId) return@LaunchedEffect
+        opened[0] = song.videoId
+        arriving = true
+        delay(4_200)
+        arriving = false
+    }
+
     val notes = rememberInkNotes(song, durationMs, timed)
+    var card by remember { mutableStateOf<LyricCardOf?>(null) }
+    val keep: (LyricLine) -> Unit = { line -> if (!line.isGap) card = LyricCardOf(song, line, timed?.indexOf(line)?.coerceAtLeast(0) ?: 0) }
 
     var page by rememberSaveable { mutableStateOf(InkPage.WORDS) }
     var showOutput by remember { mutableStateOf(false) }
@@ -227,7 +249,7 @@ internal fun InkPlayer(
     val showSleepPanel = remember { mutableStateOf(false) }
     var showMembers by remember { mutableStateOf(false) }
     val openOutput = rememberOutputPicker { showOutput = true }
-    val overlay = showOutput || showPipeline || showCast || showProviders || showMembers || lyricsOffsetOpen || showSleepPanel.value
+    val overlay = showOutput || showPipeline || showCast || showProviders || showMembers || lyricsOffsetOpen || showSleepPanel.value || card != null
     PlayerBackHandler(enabled = page != InkPage.WORDS) { page = InkPage.WORDS }
 
     // ---- Locked to the words ----
@@ -350,6 +372,7 @@ internal fun InkPlayer(
         ) { shown ->
             when (shown) {
                 InkPage.WORDS -> InkWords(
+                    onHold = { timed?.lastOrNull { it.timeMs <= playhead.positionMs }?.let { haptics.play(Haptic.ToggleOn); keep(it) } },
                     song = song, lines = timed, playhead = playhead, moving = moving,
                     onNext = { if (locked) onBlockedControl() else if (hasNext) { haptics.play(Haptic.SkipNext); onNext() } },
                     onPrevious = { if (locked) onBlockedControl() else { haptics.play(Haptic.SkipPrevious); onPrevious() } },
@@ -360,7 +383,7 @@ internal fun InkPlayer(
                     lines = lyrics.orEmpty(), trackKey = song.videoId, playhead = playhead, moving = moving,
                     unavailable = lyricsUnavailable, onProviders = { showProviders = true },
                     onSeek = { onSeek(adjustedLyricsSeekTarget(it, offsetMs)) },
-                    notes = notes,
+                    notes = notes, onHold = { haptics.play(Haptic.ToggleOn); keep(it) },
                     )
                     InkButton("ink_swap", stringResource(Res.string.lyric_versions), size = 22.dp, modifier = Modifier.align(Alignment.TopEnd)) {
                         haptics.play(Haptic.Tap)
@@ -479,7 +502,51 @@ internal fun InkPlayer(
                 }
             },
     ) {
-        AnimatedContent(
+        val lone: @Composable () -> Unit = {
+            if (page == InkPage.LYRICS && timed != null) InkLyrics(
+                lines = lyrics.orEmpty(), trackKey = song.videoId, playhead = playhead, moving = moving,
+                unavailable = lyricsUnavailable, onProviders = {}, onSeek = {}, grand = true, notes = notes,
+            ) else if (staged != null) InkWords(song = song, lines = staged, playhead = playhead, moving = moving, onNext = {}, onPrevious = {}, grand = true, notes = notes)
+        }
+        val restText = when {
+            restsIn == null -> null
+            PlayerPlatform.host.sleepsAfterSong -> stringResource(Res.string.ink_sleep_after)
+            else -> stringResource(Res.string.ink_sleep_left, ((restsIn!! + 59_999L) / 60_000L).toInt())
+        }
+        val dusk = when {
+            resting -> 0f
+            restsIn == null -> 1f
+            // The song's own end comes at once; a set time is walked down to.
+            else -> 0.12f + 0.88f * (restsIn!! / (if (PlayerPlatform.host.sleepsAfterSong) 30_000f else 120_000f)).coerceIn(0f, 1f)
+        }
+        // A phone on its side has no room for a sleeve: there it is the page it always was.
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (Ink.sleeve && !(maxWidth > maxHeight && maxHeight < 480.dp)) {
+            val desk = rememberDeskClock()
+            SleevePage(
+                song = song, url = rememberRemoteArtworkUrl(song), bare = alone,
+                open = alone && (lull || (arriving && clear)),
+                small = !alone && page != InkPage.WORDS, moving = moving,
+                clock = desk.time + "　" + desk.date, rest = restText, dusk = if (alone) dusk else 1f,
+                bolted = sealed, nudges = nudges, undo = { undo.value },
+                onCover = { song.albumId?.let(onOpenAlbum) },
+                onHoldCover = { haptics.play(Haptic.Select); Ink.toggle() },
+                buttons = {
+                    if (signedIn || song.usesDeviceLikes(signedIn)) {
+                        val liked = likeStatus == LikeStatus.LIKE
+                        InkButton(
+                            name = "StarBorder", filled = liked,
+                            description = stringResource(if (liked) Res.string.remove_from_liked else Res.string.like),
+                        ) { haptics.play(if (liked) Haptic.ToggleOff else Haptic.ToggleOn); onToggleLike() }
+                    }
+                    Box(Modifier.menuAnchor()) {
+                        InkButton("MoreHoriz", stringResource(Res.string.more)) { haptics.play(Haptic.Tap); onOpenMenu() }
+                    }
+                },
+                controls = controls,
+                words = { bare -> if (bare) lone() else stage(Modifier.fillMaxSize()) },
+            )
+        } else AnimatedContent(
             targetState = alone,
             transitionSpec = {
                 // Asked for, it comes at once; by itself, it takes its time.
@@ -492,26 +559,14 @@ internal fun InkPlayer(
                 song, nudges, { undo.value },
                 bolted = sealed,
                 resting = !moving || silent,
-                lull = lull,
+                lull = lull || (arriving && clear),
                 moving = moving,
-                rest = when {
-                    restsIn == null -> null
-                    PlayerPlatform.host.sleepsAfterSong -> stringResource(Res.string.ink_sleep_after)
-                    else -> stringResource(Res.string.ink_sleep_left, ((restsIn!! + 59_999L) / 60_000L).toInt())
-                },
-                dusk = when {
-                    resting -> 0f
-                    restsIn == null -> 1f
-                    // The song's own end comes at once; a set time is walked down to.
-                    else -> 0.12f + 0.88f * (restsIn!! / (if (PlayerPlatform.host.sleepsAfterSong) 30_000f else 120_000f)).coerceIn(0f, 1f)
-                },
+                rest = restText,
+                dusk = dusk,
                 cover = { m -> AsyncImage(art.request, null, m, contentScale = ContentScale.Crop, onState = art::onState) },
                 modifier = Modifier.graphicsLayer { translationX = driftX.dp.toPx(); translationY = driftY.dp.toPx() },
             ) {
-                if (page == InkPage.LYRICS && timed != null) InkLyrics(
-                    lines = lyrics.orEmpty(), trackKey = song.videoId, playhead = playhead, moving = moving,
-                    unavailable = lyricsUnavailable, onProviders = {}, onSeek = {}, grand = true, notes = notes,
-                ) else if (staged != null) InkWords(song = song, lines = staged, playhead = playhead, moving = moving, onNext = {}, onPrevious = {}, grand = true, notes = notes)
+                lone()
             } else BoxWithConstraints(
                 Modifier
                     .fillMaxSize()
@@ -543,6 +598,7 @@ internal fun InkPlayer(
             }
         }
 
+        }
         androidx.compose.animation.AnimatedVisibility(showSleep, enter = fadeIn(tween(320)), exit = fadeOut(tween(260))) {
             InkSleep(
                 running = timer != null,
@@ -568,6 +624,7 @@ internal fun InkPlayer(
         if (showCast) PlayerPlatform.host.CastDialog(hazeState = haze, onDismiss = { showCast = false })
         if (showMembers) ListenTogetherMembersSheet(haze, { showMembers = false }, { showMembers = false; onListenTogether() })
         if (lyricsOffsetOpen) LyricsOffsetSheet(haze, onDismissLyricsOffset)
+        card?.let { LyricCardSheet(it, rememberRemoteArtworkUrl(song)) { card = null } }
     }
 }
 
@@ -615,11 +672,22 @@ internal fun InkAlone(
     val evening by animateFloatAsState(if (deep || dusk == 0f) dusk else maxOf(dusk, 0.6f), tween(if (dusk == 0f) 5_000 else 900), label = "inkDusk")
     val clock = rememberDeskClock()
     // Up slowly once the last line has gone, down in time for the next.
-    val lift = animateFloatAsState(
-        if (lull) 1f else 0f,
-        if (lull) tween(1_700, delayMillis = 350, easing = GLIDE) else tween(1_200, easing = GLIDE),
-        label = "inkLift",
-    )
+    val lift = remember { Animatable(if (lull) 1f else 0f) }
+    // Where the last song's note was when it went: it fades there, and doesn't fly off with the new one.
+    val left = remember { floatArrayOf(0f) }
+    val playing = remember { arrayOf(song.videoId) }
+    val landed = remember { booleanArrayOf(true) }
+    if (playing[0] != song.videoId) {
+        left[0] = androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { lift.value }
+        playing[0] = song.videoId
+        landed[0] = false
+    }
+    LaunchedEffect(song.videoId) { delay(700); landed[0] = true }
+    LaunchedEffect(lull, song.videoId) {
+        // A new record is in the middle already when it comes to light.
+        if (lull && !landed[0]) { landed[0] = true; lift.snapTo(1f) }
+        if (lull) lift.animateTo(1f, tween(1_700, delayMillis = 350, easing = GLIDE)) else lift.animateTo(0f, tween(1_200, easing = GLIDE))
+    }
     // So slight that it is felt more than seen.
     val breath = remember { Animatable(0f) }
     LaunchedEffect(lull && moving) {
@@ -670,7 +738,7 @@ internal fun InkAlone(
         AnimatedContent(
             targetState = song,
             contentKey = { it.videoId },
-            transitionSpec = { fadeIn(tween(900, delayMillis = 300)) togetherWith fadeOut(tween(400)) },
+            transitionSpec = { (fadeIn(tween(1_100, delayMillis = 420)) + androidx.compose.animation.scaleIn(tween(1_500, delayMillis = 420, easing = GLIDE), initialScale = 0.955f)) togetherWith fadeOut(tween(400)) },
             label = "inkNoted",
             modifier = Modifier.graphicsLayer {
                 // Gone before the way out comes: crossed, they read as a smudge. Up in the middle it is in nobody's way.
@@ -679,7 +747,7 @@ internal fun InkAlone(
             },
         ) { shown ->
             // An outgoing song's cover is gone from the player already; its place is held.
-            InkNoted(shown, flat, room, { lift.value }, { near }, { light }, { breath.value }) { m ->
+            InkNoted(shown, flat, room, { if (shown.videoId == song.videoId) lift.value else left[0] }, { near }, { light }, { breath.value }) { m ->
                 if (shown.videoId == song.videoId) cover(m) else Spacer(m)
             }
         }
@@ -702,7 +770,7 @@ internal fun withOutro(lines: List<LyricLine>, durationMs: Long): List<LyricLine
 }
 
 /** Sets off and lands without a jolt either way. */
-private val GLIDE = androidx.compose.animation.core.CubicBezierEasing(0.6f, 0f, 0.16f, 1f)
+internal val GLIDE = androidx.compose.animation.core.CubicBezierEasing(0.6f, 0f, 0.16f, 1f)
 
 /**
  * The record a song is from: a note at the foot of the page at [lift] 0, the
@@ -854,7 +922,7 @@ private fun InkClockText(text: String, size: Int, modifier: Modifier = Modifier)
 
 /** A lock in a ring that fills while it is held; the shackle comes away at the end of it. */
 @Composable
-private fun InkLockRing(undo: () -> Float) {
+internal fun InkLockRing(undo: () -> Float) {
     Canvas(Modifier.size(44.dp)) {
         val u = undo()
         val r = 20.dp.toPx()
@@ -889,12 +957,15 @@ internal fun InkWords(
     onPrevious: () -> Unit,
     grand: Boolean = false,
     notes: List<LyricLine>? = null,
+    onHold: (() -> Unit)? = null,
 ) {
+    val hold by rememberUpdatedState(onHold)
     val next by rememberUpdatedState(onNext)
     val previous by rememberUpdatedState(onPrevious)
     Box(
         Modifier
             .fillMaxSize()
+            .holdForInk { hold?.invoke() }
             .pointerInput(Unit) {
                 var run = 0f
                 detectHorizontalDragGestures(
@@ -917,6 +988,7 @@ internal fun InkWords(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun InkLyrics(
     lines: List<LyricLine>,
@@ -928,6 +1000,7 @@ private fun InkLyrics(
     onSeek: (Long) -> Unit,
     grand: Boolean = false,
     notes: List<LyricLine>? = null,
+    onHold: (LyricLine) -> Unit = {},
 ) {
     val serif = inkSerif()
     if (lines.isEmpty()) {
@@ -963,7 +1036,7 @@ private fun InkLyrics(
                     Modifier
                         .fillMaxWidth()
                         .graphicsLayer { alpha = on }
-                        .clickable(remember { MutableInteractionSource() }, null, enabled = timed && !line.isGap) { onSeek(line.timeMs) }
+                        .combinedClickable(remember { MutableInteractionSource() }, null, enabled = !line.isGap, onLongClick = { onHold(line) }) { if (timed) onSeek(line.timeMs) }
                         .padding(vertical = 9.dp),
                 ) {
                     Text(
@@ -986,7 +1059,7 @@ private fun InkLyrics(
 // ---- Controls, all of them a line ----
 
 @Composable
-private fun InkButton(
+internal fun InkButton(
     name: String,
     description: String,
     size: Dp = 24.dp,

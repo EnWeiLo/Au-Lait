@@ -15,7 +15,10 @@ import androidx.compose.ui.graphics.Color
 object Ink {
     var oled by mutableStateOf(false)
 
-    /** Set by the app: turns the mode on or off and remembers it. */
+    /** The playing page as the inside of its record's sleeve, whatever the rest of the app wears. */
+    var sleeve by mutableStateOf(false)
+
+    /** Set by the app: goes on to the next look of the playing page and remembers it. */
     var toggle: () -> Unit = {}
 
     /** Paper by lamplight. Softer than white on black, and less of it smears. */

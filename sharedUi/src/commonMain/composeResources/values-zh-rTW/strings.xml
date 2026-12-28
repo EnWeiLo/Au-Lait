@@ -253,4 +253,15 @@
     <string name="lyric_versions_empty">沒有找到其他版本</string>
     <string name="lyric_versions_sources">或是換一個來源</string>
     <string name="lyric_versions_found">流詞找到的版本</string>
+    <string name="ink_card_wall">桌布</string>
+    <string name="ink_card_story">限時動態</string>
+    <string name="ink_card_square">方形</string>
+    <string name="ink_card_sleeve">封面顏色</string>
+    <string name="ink_card_black">純黑</string>
+    <string name="ink_card_cover">封面滿版</string>
+    <string name="ink_card_save">存圖</string>
+    <string name="ink_card_share">分享</string>
+    <string name="ink_card_set">設成桌布</string>
+    <string name="ink_card_saved">已存到相簿</string>
+    <string name="ink_card_failed">沒有成功，請再試一次</string>
 </resources>

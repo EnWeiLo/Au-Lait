@@ -669,6 +669,9 @@ object AppSettings {
     /** The whole app in warm line-work on pure black. See [com.music.bitchord.ui.theme.Ink]. */
     val oledMode = MutableStateFlow(false)
 
+    /** The playing page on paper of the cover's colour. On by itself on a tablet, whose black is seldom black. */
+    val sleevePage = MutableStateFlow(false)
+
     /** Sets the line being sung over the cover, in place of the strip above the scrubber. */
     val coverLyrics = MutableStateFlow(true)
 
@@ -1374,7 +1377,16 @@ object AppSettings {
         coverLyrics.value = prefs.getBoolean(KEY_COVER_LYRICS, true)
         oledMode.value = prefs.getBoolean(KEY_OLED_MODE, false)
         Ink.oled = oledMode.value
-        Ink.toggle = { setOledMode(!oledMode.value) }
+        sleevePage.value = prefs.getBoolean(KEY_SLEEVE_PAGE, android.content.res.Resources.getSystem().configuration.smallestScreenWidthDp >= TABLET_DP)
+        Ink.sleeve = sleevePage.value
+        // Holding the cover goes round: BitChord's own page, the black one, the sleeve.
+        Ink.toggle = {
+            when {
+                sleevePage.value -> { setSleevePage(false); setOledMode(false) }
+                oledMode.value -> setSleevePage(true)
+                else -> setOledMode(true)
+            }
+        }
         MagazineOnCover.enabled = coverLyrics.value
         lyricNotes.value = prefs.getBoolean(KEY_LYRIC_NOTES, true)
         com.music.bitchord.ui.player.InkNotes.enabled = lyricNotes.value
@@ -2035,6 +2047,12 @@ object AppSettings {
         reduceDynamicBlur.value = value || prefs.getBoolean(KEY_REDUCE_BLUR, false)
         liquidGlass.value = !value && prefs.getBoolean(KEY_LIQUID_GLASS, false)
         Ink.oled = value
+    }
+
+    fun setSleevePage(value: Boolean) {
+        sleevePage.value = value
+        prefs.edit().putBoolean(KEY_SLEEVE_PAGE, value).apply()
+        Ink.sleeve = value
     }
 
     fun setCoverLyrics(value: Boolean) {
@@ -2968,6 +2986,10 @@ object AppSettings {
     private const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
     private const val KEY_LIQUID_GLASS = "liquid_glass"
     private const val KEY_OLED_MODE = "oled_mode"
+    private const val KEY_SLEEVE_PAGE = "sleeve_page"
+
+    /** The least a tablet is across, with room for one set to large type. */
+    private const val TABLET_DP = 540
     private const val KEY_COVER_LYRICS = "cover_lyrics"
     private const val KEY_LYRIC_NOTES = "lyric_notes"
     private const val KEY_GLASS_PERFORMANCE = "glass_performance"

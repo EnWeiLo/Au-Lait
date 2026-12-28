@@ -323,6 +323,12 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
     override fun stayAwake() = com.music.bitchord.playback.SleepTimer.cancel()
 
+    override suspend fun saveCard(card: androidx.compose.ui.graphics.ImageBitmap, title: String) = LyricCardFiles.save(app, card, title)
+
+    override suspend fun shareCard(card: androidx.compose.ui.graphics.ImageBitmap) = LyricCardFiles.send(app, card, wallpaper = false)
+
+    override suspend fun wallpaperCard(card: androidx.compose.ui.graphics.ImageBitmap) = LyricCardFiles.send(app, card, wallpaper = true)
+
     override fun showMessage(message: String) {
         main.post { Toast.makeText(app, message, Toast.LENGTH_SHORT).show() }
     }

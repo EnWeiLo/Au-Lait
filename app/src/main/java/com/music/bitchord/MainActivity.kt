@@ -968,8 +968,9 @@ private fun BitChordApp(
      */
     val updateNotice = updateAvailable
 
-    LaunchedEffect(updateNotice) {
-        if (updateNotice != null && !updateDialogShown) {
+    val updateAsked by AppUpdateChecker.asked.collectAsStateWithLifecycle()
+    LaunchedEffect(updateNotice, updateAsked) {
+        if (updateNotice != null && (!updateDialogShown || updateAsked > 0)) {
             updateDialogShown = true
             showUpdateDialog = true
         }
@@ -5178,8 +5179,10 @@ private fun BitChordApp(
                 properties = ModalBottomSheetProperties(shouldDismissOnBackPress = reducePlayerMotion),
             ) {
                 val playerView = LocalView.current
-                DisposableEffect(playerView, keepScreenOn) {
-                    playerView.keepScreenOn = keepScreenOn
+                // Only while it plays: left paused overnight, the screen goes out like any other.
+                val lit = keepScreenOn && player.isPlaying
+                DisposableEffect(playerView, lit) {
+                    playerView.keepScreenOn = lit
                     onDispose { playerView.keepScreenOn = false }
                 }
                 // With M3's own back off, the dialog's dispatcher ends here.

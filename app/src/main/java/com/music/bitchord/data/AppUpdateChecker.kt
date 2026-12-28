@@ -118,6 +118,24 @@ object AppUpdateChecker {
         val asset: UpdateAsset?,
     )
 
+    /** Counts the times a waiting update was asked for by hand: each brings its window up again. */
+    val asked = MutableStateFlow(0)
+
+    /** Looks for an update because somebody wants to know: true for one, false for none, null for no answer. */
+    suspend fun checkNow(): Boolean? = withContext(Dispatchers.IO) {
+        if (!OwnUpdates.active) {
+            check()
+        } else {
+            val (reached, update) = OwnUpdates.look()
+            if (!reached) return@withContext null
+            // One being downloaded stays the one it was.
+            if (update != null && downloadJob?.isActive != true) _available.value = update
+        }
+        if (_available.value == null) return@withContext false
+        asked.value++
+        true
+    }
+
     suspend fun check() = withContext(Dispatchers.IO) {
         // BitChord's own releases can't install over this modified build, so it
         // asks its own branch instead. See [OwnUpdates].

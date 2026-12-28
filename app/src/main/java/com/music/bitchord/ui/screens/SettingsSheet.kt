@@ -275,6 +275,7 @@ fun SettingsScreen(
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val oledMode by AppSettings.oledMode.collectAsStateWithLifecycle()
     val coverLyrics by AppSettings.coverLyrics.collectAsStateWithLifecycle()
+    val sleevePage by AppSettings.sleevePage.collectAsStateWithLifecycle()
     val lyricNotes by AppSettings.lyricNotes.collectAsStateWithLifecycle()
     val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
@@ -1345,6 +1346,16 @@ fun SettingsScreen(
                     onClick = { AppSettings.setOledMode(!oledMode) },
                 )
             }
+            val sleeveTitle = stringResource(R.string.sleeve_page)
+            row(sleeveTitle, "sleeve", "tablet", "player", "cover", "color", "平板", "封面", "播放") {
+                SettingsRow(
+                    icon = SfIcons.Album,
+                    title = sleeveTitle,
+                    subtitle = stringResource(R.string.sleeve_page_subtitle),
+                    trailing = { IosSwitch(checked = sleevePage, onCheckedChange = AppSettings::setSleevePage) },
+                    onClick = { AppSettings.setSleevePage(!sleevePage) },
+                )
+            }
             val coverLyricsTitle = stringResource(R.string.cover_lyrics)
             row(coverLyricsTitle, "lyrics", "cover", "magazine", "歌詞", "封面") {
                 SettingsRow(
@@ -2413,6 +2424,7 @@ fun SettingsScreen(
         // The version line is the page's colophon, not a setting: it belongs to
         // the whole list, so it goes when the list is narrowed to a few rows.
         if (section == null && searchQuery.isBlank()) {
+        UpdateRow(version)
         Text(
             text = buildAnnotatedString {
                 append("bitchord $version  ")
@@ -3709,4 +3721,33 @@ private fun karaokeShortfallText(shortfall: com.music.bitchord.playback.karaoke.
             stringResource(R.string.karaoke_reason_too_slow, "%.2f".format(it), shortfall.threads, "%.1f".format(device.REQUIRED_SPEED))
         } ?: stringResource(R.string.karaoke_reason_too_slow_untimed)
     }
+}
+
+/** Which version this is, and a way to ask for the next one without starting the app again. */
+@Composable
+private fun UpdateRow(version: String) {
+    val scope = rememberCoroutineScope()
+    val update by com.music.bitchord.data.AppUpdateChecker.available.collectAsStateWithLifecycle()
+    var asking by remember { mutableStateOf(false) }
+    var answer by remember { mutableStateOf<Int?>(null) }
+    SettingsRow(
+        icon = SfIcons.Upgrade,
+        title = stringResource(R.string.check_for_update),
+        subtitle = when {
+            asking -> stringResource(R.string.update_asking)
+            update != null -> stringResource(R.string.update_waiting, update!!.version)
+            answer != null -> stringResource(answer!!)
+            else -> stringResource(R.string.update_this_version, version)
+        },
+        onClick = {
+            if (!asking) {
+                asking = true
+                scope.launch {
+                    val found = com.music.bitchord.data.AppUpdateChecker.checkNow()
+                    asking = false
+                    answer = if (found == null) R.string.update_unreachable else R.string.update_latest
+                }
+            }
+        },
+    )
 }

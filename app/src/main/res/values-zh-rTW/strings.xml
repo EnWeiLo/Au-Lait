@@ -1751,4 +1751,12 @@
     <string name="cover_lyrics_subtitle">把正在唱的歌詞以雜誌排版放在封面上</string>
     <string name="lyric_notes">外文歌詞翻譯</string>
     <string name="lyric_notes_subtitle">OLED 模式下，外文歌詞下方顯示小字翻譯。來自 QQ 音樂、酷狗和 AMLL，沒有人翻過就不顯示</string>
+    <string name="sleeve_page">唱片內頁</string>
+    <string name="sleeve_page_subtitle">播放頁用封面的顏色做底，適合平板和一般螢幕。在播放頁長按封面可以輪流切換外觀</string>
+    <string name="check_for_update">檢查更新</string>
+    <string name="update_asking">正在檢查…</string>
+    <string name="update_waiting">有新版 %1$s，點一下看看</string>
+    <string name="update_latest">已經是最新版</string>
+    <string name="update_unreachable">連不上，請確認網路後再試</string>
+    <string name="update_this_version">目前版本 %1$s</string>
 </resources>

@@ -167,6 +167,15 @@ interface PlayerHost {
     /** A short, non-blocking notice — a Toast on the phone. */
     fun showMessage(message: String)
 
+    /** Puts a lyric card among the pictures; false if it couldn't. */
+    suspend fun saveCard(card: androidx.compose.ui.graphics.ImageBitmap, title: String): Boolean = false
+
+    /** Offers a lyric card to other apps. */
+    suspend fun shareCard(card: androidx.compose.ui.graphics.ImageBitmap): Boolean = false
+
+    /** Hands a lyric card to whatever sets wallpapers here. */
+    suspend fun wallpaperCard(card: androidx.compose.ui.graphics.ImageBitmap): Boolean = false
+
     /** The full signal-chain readout, opened from the output drawer. */
     @Composable
     fun AudioPipelineDialog(hazeState: HazeState, isPlaying: Boolean, onDismiss: () -> Unit)
