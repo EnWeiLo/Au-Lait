@@ -124,7 +124,7 @@ export function useSize<T extends HTMLElement>(): [React.RefObject<T | null>, nu
 }
 
 /** The line being sung, set as a page rather than printed as a caption. */
-export function Magazine({ lines, notes, track, grand, still }: {
+export function Magazine({ lines, notes, track, grand, still, centred }: {
   lines: LyricLine[];
   notes: string[] | null;
   track: string;
@@ -132,6 +132,8 @@ export function Magazine({ lines, notes, track, grand, still }: {
   grand: boolean;
   /** For words that belong to no moment of the song: they arrive when shown, and stay. */
   still?: boolean;
+  /** Pages keep to the middle of the height, a little above it or below. */
+  centred?: boolean;
 }) {
   const [box, w, h] = useSize<HTMLDivElement>();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -152,6 +154,12 @@ export function Magazine({ lines, notes, track, grand, still }: {
     const text = page && notes?.[index]?.trim();
     return text && text.toLowerCase() !== line!.text.trim().toLowerCase() ? setNote(text, page, notePx, w, h) : null;
   }, [page, notes, index, line, notePx, w, h]);
+
+  const shift = useMemo(() => {
+    if (!centred || !page) return 0;
+    const foot = note ? note.y + note.rows.length * note.px * 1.45 : page.box.bottom;
+    return ((h - page.box.top - foot) / 2) * 0.72;
+  }, [centred, page, note, h]);
 
   useEffect(() => {
     const el = canvas.current;
@@ -174,11 +182,12 @@ export function Magazine({ lines, notes, track, grand, still }: {
       last = now;
       c.setTransform(k, 0, 0, k, 0, 0);
       c.clearRect(0, 0, w, h);
+      c.translate(0, shift);
       done = drawPage(c, page, note, at, now, length);
     };
     draw(songClock.ms);
     return songClock.watch(draw);
-  }, [page, note, line, lines, index, w, h, still]);
+  }, [page, note, shift, line, lines, index, w, h, still]);
 
   return (
     <div ref={box} className="relative size-full" aria-live="off">

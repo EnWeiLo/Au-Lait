@@ -32,6 +32,8 @@ type View = 'words' | 'lines' | 'queue';
 const AWAKE_MS = 5000;
 /** Whether a cover this size can fill a screen without going soft. */
 const SHARP_PX = 1000;
+/** The name and the controls under the cover, in the OLED look's column. */
+const UNDER_SLEEVE = 262;
 const DRIFT = [[0, 0], [5, 4], [-4, 6], [-6, -3], [3, -6], [6, 1]] as const;
 
 /** A rest after the last line, where the song plays on long enough without words (InkPlayer.kt's withOutro). */
@@ -294,6 +296,9 @@ export function Stage() {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [card, sheet]);
   const alone = !awake;
+  // The words leave the page before it is laid out anew, and come back once it is.
+  const [bare, setBare] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setBare(alone), 280); return () => clearTimeout(t); }, [alone]);
   useEffect(() => {
     desktop?.aulait?.keepAwake(alone && playing);
     return () => desktop?.aulait?.keepAwake(false);
@@ -355,35 +360,43 @@ export function Stage() {
   const full = open && !oled && sharp;
   const centre: Rect = { x: (W - middle) / 2, y: (H - middle - 92) / 2, w: middle, h: middle };
   const small = 36;
+  // OLED, somebody there: cover, name and controls are one column in the middle of the left half.
+  const sleeve = Math.max(120, Math.min(H - UNDER_SLEEVE - 112, W * 0.33));
+  const column = Math.max(sleeve, 340);
+  const columnX = margin;
+  const columnY = Math.max(52, (H - sleeve - UNDER_SLEEVE) / 2);
   let home: Rect;
   if (!oled) home = wide ? { x: margin, y: Math.max(48, (H - side - 76) / 2), w: side, h: side } : tucked ? { x: 24, y: 56, w: 84, h: 84 } : { x: (W - side) / 2, y: 64, w: side, h: side };
   else if (alone) home = { x: margin, y: H - 24 - small, w: small, h: small };
-  else home = { x: margin, y: 64, w: wide ? 108 : 72, h: wide ? 108 : 72 };
+  else if (wide) home = { x: columnX, y: columnY, w: sleeve, h: sleeve };
+  else home = { x: margin, y: 64, w: 72, h: 72 };
   const cover = full ? { x: 0, y: 0, w: W, h: H } : open ? centre : home;
-  const move = open ? '1.9s var(--au-glide) 0.35s' : '1.2s var(--au-glide)';
+  // Coming up from the foot of the page it passes where the controls go, so they wait for it.
+  const rising = oled && wide && !alone;
+  const move = open ? '1.9s var(--au-glide) 0.35s' : rising ? '0.8s var(--au-glide)' : '1.2s var(--au-glide)';
   const right = quieterRight(tone, W / Math.max(1, H));
 
   // Where the words have room: beside the cover, or under it.
   const wordsAt: CSSProperties = oled
-    ? alone
+    ? bare
       ? { left: 0, right: 0, top: 16, bottom: 76 }
-      : wide ? { left: '40%', right: margin * 0.5, top: 48, bottom: 32 } : { left: 0, right: 0, top: 156, bottom: 236 }
+      : wide ? { left: columnX + column + W * 0.03, right: margin * 0.4, top: 52, bottom: 52 } : { left: 0, right: 0, top: 156, bottom: 236 }
     : wide
-      ? { left: margin + side + W * 0.035, right: margin * 0.5, top: 48, bottom: alone ? 32 : 216 }
-      : { left: 0, right: 0, top: home.y + home.h + (tucked ? 16 : 84), bottom: alone ? 24 : 226 };
+      ? { left: margin + side + W * 0.035, right: margin * 0.5, top: 48, bottom: bare ? 32 : 216 }
+      : { left: 0, right: 0, top: home.y + home.h + (tucked ? 16 : 84), bottom: bare ? 24 : 226 };
   const controlsAt: CSSProperties = oled && wide
-    ? { left: margin, width: `calc(40% - ${margin * 1.6}px)`, bottom: 40 }
+    ? { left: columnX, width: column, top: columnY + sleeve + 92 }
     : wide ? { left: margin + side + W * 0.035, right: margin, bottom: 32 } : { left: 28, right: 28, bottom: 24 };
 
   const words = (grand: boolean): ReactNode =>
     view === 'lines' && lines ? (
       <Lines lines={lines} notes={notes} timed={timed} grand={grand} onHold={keep} />
     ) : staged ? (
-      <Magazine lines={staged} notes={notes} track={videoId} grand={grand} />
+      <Magazine lines={staged} notes={notes} track={videoId} grand={grand} centred={oled} />
     ) : lines && !timed ? (
       <Lines lines={lines} notes={null} timed={false} grand={grand} onHold={keep} />
     ) : isLoading ? null : (
-      <Magazine key={videoId} lines={nameOnly} notes={null} track={`title:${videoId}`} grand={grand} still />
+      <Magazine key={videoId} lines={nameOnly} notes={null} track={`title:${videoId}`} grand={grand} centred={oled} still />
     );
   const name = (size: number, align: 'start' | 'center' | 'end' = 'start', rows = 1) => (
     <div className="min-w-0" style={{ textAlign: align }}>
@@ -419,11 +432,11 @@ export function Stage() {
         )}
 
         {W > 0 && (
-          <div className="au-fade absolute" style={{ ...wordsAt, opacity: open ? 0 : 1, pointerEvents: open ? 'none' : undefined, '--au-t': open ? '0.6s' : '0.8s', '--au-d': open ? '0s' : '0.35s' } as Style}
+          <div className="au-fade absolute" style={{ ...wordsAt, opacity: open || bare !== alone ? 0 : 1, pointerEvents: open ? 'none' : undefined, '--au-t': open ? '0.6s' : bare !== alone ? '0.26s' : '0.8s', '--au-d': open || bare !== alone ? '0s' : '0.2s' } as Style}
             onContextMenu={(e) => { if (view === 'words' && staged && lines) { e.preventDefault(); keep(lines.findLastIndex((l) => l.timeMs <= songClock.ms)); } }}>
             {view === 'queue' && !alone
               ? <div className="mx-auto h-full max-w-[620px] overflow-y-auto pr-2 [mask-image:linear-gradient(180deg,#000_calc(100%-60px),transparent)]"><UpNext /></div>
-              : <div key={`${alone}${view}${oled}`} className="size-full animate-fade-in">{words(alone)}</div>}
+              : <div key={`${bare}${view}${oled}`} className="size-full animate-fade-in">{words(bare)}</div>}
           </div>
         )}
 
@@ -444,10 +457,12 @@ export function Stage() {
 
         {/* ---- Its name, at home ---- */}
         <div
+          key={oled ? `name${alone}` : 'name'}
           className="au-fade absolute flex items-center gap-2"
           style={{
+            animation: oled ? 'au-in 0.5s ease 0.6s both' : undefined,
             ...(oled
-              ? alone ? { left: home.x + small + 14, top: home.y - 4, maxWidth: '46%' } : { left: home.x + home.w + 20, top: home.y, height: home.h, width: wide ? `calc(40% - ${margin * 1.4 + home.w + 20}px)` : W - home.x - home.w - 44 }
+              ? alone ? { left: home.x + small + 14, top: home.y - 4, maxWidth: '46%' } : wide ? { left: columnX, top: columnY + sleeve + 16, width: column } : { left: home.x + home.w + 20, top: home.y, height: home.h, width: W - home.x - home.w - 44 }
               : tucked ? { left: 126, top: 62, right: 24 } : { left: home.x, top: home.y + home.h + 16, width: home.w }),
             opacity: open ? 0 : oled && alone ? 0.55 : 1, '--au-t': open ? '0.3s' : '1s', '--au-d': open ? '0s' : '0.5s',
           } as Style}
@@ -480,7 +495,7 @@ export function Stage() {
         </div>
 
         {/* ---- Things to press ---- */}
-        <div className="au-fade absolute" style={{ ...controlsAt, opacity: alone ? 0 : 1, pointerEvents: alone ? 'none' : undefined, '--au-t': alone ? '1.2s' : '0.26s' } as Style} inert={alone}>
+        <div className="au-fade absolute" style={{ ...controlsAt, opacity: alone ? 0 : 1, pointerEvents: alone ? 'none' : undefined, '--au-t': alone ? (oled && wide ? '0.3s' : '1.2s') : '0.3s', '--au-d': rising ? '0.5s' : '0s' } as Style} inert={alone}>
           <div className="mx-auto max-w-[620px]">
             <Seek />
             <div className="mx-auto mt-3 max-w-[380px]"><Transport /></div>
@@ -498,7 +513,6 @@ export function Stage() {
           <button type="button" className="au-btn" aria-label="收起" onClick={() => setFullScreen(false)}><Glyph name="down" /></button>
           <div className="flex pr-1" style={{ WebkitAppRegion: 'no-drag' } as Style}>
             <button type="button" className="au-btn" title={oled ? '換成一般' : '換成 OLED'} aria-label={oled ? '換成一般' : '換成 OLED'} onClick={() => setLook({ oled: !oled })}><Glyph name="sleeve" /></button>
-            <button type="button" className="au-btn" title="原版播放頁" aria-label="原版播放頁" onClick={() => setLook({ magazine: false })}><Glyph name="grid" /></button>
             <button type="button" className="au-btn" title={windowFull ? '離開全螢幕' : '全螢幕'} aria-label={windowFull ? '離開全螢幕' : '全螢幕'} onClick={() => fillScreen(!windowFull)}><Glyph name={windowFull ? 'shrink' : 'expand'} /></button>
           </div>
         </div>

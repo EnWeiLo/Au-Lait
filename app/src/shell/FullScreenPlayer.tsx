@@ -17,6 +17,8 @@ import { PillLoader } from '@/components/PillLoader';
 import { FavoriteButton } from '@/components/music/FavoriteButton';
 import { TrackMenu } from '@/components/music/TrackMenu';
 import { albumHref } from '@/components/music/links';
+import { Glyph } from '@/aulait/Glyph';
+import { useLook } from '@/aulait/look';
 import { MotionArtwork } from '@/components/music/MotionArtwork';
 import { VideoSurface } from '@/components/music/VideoSurface';
 import { useTrackMotion } from '@/data/apple/motionArt';
@@ -365,6 +367,7 @@ export function FullScreenPlayer() {
   const setFullScreenPhase = useUi((s) => s.setFullScreenPhase);
   const finishCloseFullScreen = useUi((s) => s.finishCloseFullScreen);
   const video = useHasVideo(nowPlaying?.videoId);
+  const magazine = useLook((s) => s.magazine);
   const [idle, setIdle] = useState(false);
   const [volumeOpen, setVolumeOpen] = useState(false);
   const [settled, setSettled] = useState(false);
@@ -840,6 +843,17 @@ export function FullScreenPlayer() {
       <button ref={close} data-fs-corner className={`${corner} top-4 left-5`} aria-label="Close" onClick={() => setFullScreen(false)}>
         <ChevronDown size={22} />
       </button>
+      {/* The way back to Au Lait's own page, for as long as this one stands in for it. */}
+      {!magazine && !video && (
+        <button
+          data-fs-corner
+          className={`absolute top-4 z-3 flex h-8 items-center gap-1.5 rounded-pill bg-white/10 px-3 type-[500_13px/18px] text-white/85 transition-[background-color,color,opacity] duration-300 ease-panel hover:bg-white/20 hover:text-white${hidden} ${showWindowFullScreen ? 'right-15' : 'right-5'}`}
+          onClick={() => useLook.getState().set({ magazine: true })}
+        >
+          <Glyph name="type" size={17} />
+          回到雜誌歌詞
+        </button>
+      )}
       {/* The music video's quality, just inside the full-screen button. */}
       {video && (
         <div
