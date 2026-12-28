@@ -507,6 +507,8 @@ internal class MagazineSetter(
                 val cjk = isCjk(word[0])
                 var s = a.toFloat() / text.length * 1.4f
                 s += if (cjk) when (len) { 2 -> 2.6f; 3 -> 2.8f; 4 -> 2.5f; 1 -> 0.4f; 5 -> 0.6f; else -> -3f } else min(len, 9) * 0.32f
+                // って and いた hold a Japanese line together; the weight is in its kanji and katakana.
+                if (word.all { it in '\u3040'..'\u309f' }) s -= 2.6f
                 if (word.lowercase() in WEAK) s -= 4f
                 picks += Pick(a, b, s)
             }
