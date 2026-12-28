@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { artworkAtPixels } from '@/lib/artwork';
 import type { Box } from './setter';
 
 /** Three depths of one colour taken from a cover, and where on the cover it is quiet (the phone's SleevePage.kt). */
-export interface Tone { base: string; glow: string; deep: string; map: CoverMap | null }
+export interface Tone { base: string; glow: string; deep: string; /** [deep], for mixing. */ ink: [number, number, number]; map: CoverMap | null }
 
 const N = 16;
 const PX = 64;
@@ -65,7 +65,12 @@ export function toneOf(px: Uint8ClampedArray, w: number, h: number): Tone {
   const hue = told >= 30 && told <= 72 ? 22 + (told - 30) * 0.25 : told;
   const s = plain ? 0.1 : Math.min(0.55, Math.max(0.22, (sat[best]! / Math.max(weight[best]!, 1e-4)) * 0.7));
   const hsl = (l: number, k = 1) => `hsl(${hue.toFixed(1)} ${(s * k * 100).toFixed(1)}% ${(l * 100).toFixed(1)}%)`;
-  return { base: hsl(0.125), glow: hsl(0.215), deep: hsl(0.055, 0.9), map: n ? CoverMap.of(px, w, h) : null };
+  const at = (l: number, k: number): [number, number, number] => {
+    const sk = s * k;
+    const f = (i: number) => { const x = (i + hue / 30) % 12; return 255 * (l - sk * Math.min(l, 1 - l) * Math.max(-1, Math.min(x - 3, 9 - x, 1))); };
+    return [f(0), f(8), f(4)];
+  };
+  return { base: hsl(0.125), glow: hsl(0.215), deep: hsl(0.055, 0.9), ink: at(0.055, 0.9), map: n ? CoverMap.of(px, w, h) : null };
 }
 
 export const PLAIN = toneOf(new Uint8ClampedArray(0), 0, 0);
@@ -103,4 +108,21 @@ export function useTone(url: string | null): Tone {
     return () => { live = false; };
   }, [url]);
   return tone;
+}
+
+/** The cover small, in a form that may be read back: its edges are what the page goes on from. */
+export function useSmallCover(url: string | null): RefObject<HTMLImageElement | null> {
+  const held = useRef<HTMLImageElement | null>(null);
+  useEffect(() => {
+    held.current = null;
+    if (!url) return;
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    image.referrerPolicy = 'no-referrer';
+    image.src = artworkAtPixels(url, 226);
+    let live = true;
+    image.decode().then(() => { if (live) held.current = image; }, () => undefined);
+    return () => { live = false; };
+  }, [url]);
+  return held;
 }

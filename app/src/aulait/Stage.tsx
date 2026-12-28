@@ -2,21 +2,26 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { useLocation } from 'react-router';
 import { FavoriteButton } from '@/components/music/FavoriteButton';
 import { TrackMenu } from '@/components/music/TrackMenu';
+import { VideoSurface } from '@/components/music/VideoSurface';
 import { albumHref } from '@/components/music/links';
 import { desktop } from '@/desktop';
 import { sizedArtwork, highestArtwork } from '@/lib/artwork';
 import { endMs, hasKnownEnd, isGap, line as lyricLine, withInstrumentalGaps, type LyricLine } from '@/lyrics/model';
 import { adjustedLyricsSeekTargetSec, useLyricsSettings } from '@/lyrics/settings';
-import { useLyrics } from '@/lyrics/useLyrics';
 import { useSleepTimer } from '@/playback/sleepTimer';
+import { useVersionSwitch } from '@/playback/versionSwitch';
 import { Credits, PageLink } from '@/shell/Lcd';
 import { albumPageFor } from '@/shell/nowPlayingLinks';
 import { MixingLabel } from '@/shell/MixingLabel';
 import { QualityBadge } from '@/shell/QualityBadge';
 import { UpNext } from '@/shell/UpNext';
 import { useScrubber } from '@/shell/useScrubber';
-import { getPlayhead, usePlayer } from '@/state/player';
+import { VideoQuality } from '@/shell/VideoQuality';
+import { convertVersion, getPlayhead, usePlayer } from '@/state/player';
 import { useUi } from '@/state/ui';
+import { getVideoElement, useHasVideo, useVideo } from '@/state/video';
+import { LIGHT, PAPER_ON } from './aura';
+import { AuraView } from './AuraView';
 import { LyricCard, type CardOf } from './Card';
 import { songClock, useMoment } from './clock';
 import { flowQuery, writtenNotes } from './flow';
@@ -24,7 +29,8 @@ import { Glyph, type GlyphName } from './Glyph';
 import { useLook } from './look';
 import { Magazine, useSize } from './Magazine';
 import { LyricChooser, SleepSheet } from './Sheets';
-import { useTone, type Tone } from './tone';
+import { useStageLyrics, useVersions } from './mv';
+import { useSmallCover, useTone } from './tone';
 
 type View = 'words' | 'lines' | 'queue';
 
@@ -136,6 +142,14 @@ function Transport() {
   );
 }
 
+/** From the song to its video and back, at the same moment; only where there is one to go to. */
+function OtherCut({ video, known, videoId }: { video: boolean; known: boolean; videoId: string }) {
+  const busy = useVersionSwitch((s) => s.switching !== null);
+  const missing = useVersionSwitch((s) => s.missing.includes(videoId));
+  if (!known || missing) return null;
+  return <span className={busy ? 'animate-pulse' : undefined}><Btn glyph={video ? 'note' : 'video'} label={busy ? '切換中' : video ? '換成歌曲版' : '看 MV'} disabled={busy} onClick={() => void convertVersion()} /></span>;
+}
+
 function Volume() {
   const volume = usePlayer((s) => s.volume);
   const muted = usePlayer((s) => s.muted);
@@ -205,23 +219,14 @@ interface Rect { x: number; y: number; w: number; h: number }
 type Style = CSSProperties & Record<`--${string}`, string | number>;
 const rectStyle = (r: Rect): CSSProperties => ({ left: r.x, top: r.y, width: r.w, height: r.h });
 
-/** Whether the lower right of a square cover, cut to this screen, is clearly quieter than its lower left. */
-function quieterRight(tone: Tone, ratio: number): boolean {
-  if (!tone.map) return false;
-  const seenW = Math.min(1, ratio);
-  const seenH = Math.min(1, 1 / ratio);
-  const x0 = (1 - seenW) / 2;
-  const y1 = (1 + seenH) / 2;
-  const band = { top: y1 - seenH * 0.24, bottom: y1 };
-  return tone.map.busy({ left: x0 + seenW * 0.58, right: x0 + seenW, ...band }, 1, 1) < tone.map.busy({ left: x0, right: x0 + seenW * 0.42, ...band }, 1, 1) * 0.85;
-}
-
 /**
- * The playing page. In the plain look it is the inside of a record sleeve: the
- * cover large on paper of its own colour, the words beside it. In the OLED look
- * it is a lyric on black with the cover small in a corner. Left alone, either
- * puts everything away but the words; where nobody sings for a while the cover
- * has the page, and is home again before the next word.
+ * The playing page: ink on black, or the inside of a record sleeve, on paper of
+ * the cover's own colour. Left alone, either puts everything away but the words;
+ * where nobody sings for a while the cover has the page, whole, and is home
+ * again before the next word.
+ *
+ * A music video is a cover that moves. It stands where the cover stood, always
+ * on black, for it is the light in the room: the page takes its colour from it.
  */
 export function Stage() {
   const nowPlaying = usePlayer((s) => s.nowPlaying);
@@ -231,10 +236,17 @@ export function Stage() {
   const modal = useUi((s) => s.modalDepth > 0);
   const volumeToken = useUi((s) => s.volumeRevealToken);
   const { setFullScreen, setFullScreenPhase, finishCloseFullScreen } = useUi.getState();
-  const oled = useLook((s) => s.oled);
+  const sleeve = useLook((s) => s.sleeve);
   const wantNotes = useLook((s) => s.notes);
   const setLook = useLook((s) => s.set);
   const [root, W, H] = useSize<HTMLDivElement>();
+  const film = useHasVideo(nowPlaying?.videoId);
+  const shape = useVideo((s) => Math.min(2.6, Math.max(0.5, s.aspect || 16 / 9)));
+  const oled = !sleeve || film;
+  const plate = useRef<HTMLDivElement>(null);
+  // Twice on a film and it has the whole screen to itself.
+  const [filled, setFilled] = useState(false);
+  useEffect(() => { if (!film) setFilled(false); }, [film]);
   const { pathname } = useLocation();
   const openedAt = useRef(pathname);
 
@@ -290,11 +302,12 @@ export function Stage() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && (card || sheet)) { e.stopPropagation(); setCard(null); setSheet(null); return; }
+      if (e.key === 'Escape' && filled && !modal) { e.stopPropagation(); setFilled(false); return; }
       wake();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [card, sheet]);
+  }, [card, sheet, filled, modal]);
   const alone = !awake;
   // The words leave the page before it is laid out anew, and come back once it is.
   const [bare, setBare] = useState(false);
@@ -314,7 +327,8 @@ export function Stage() {
   useEffect(() => { const t = setInterval(() => setStep((n) => n + 1), 55_000); return () => clearInterval(t); }, []);
 
   // ---- The words ----
-  const { data: lyrics, isLoading } = useLyrics();
+  const versions = useVersions(track);
+  const { lyrics, isLoading } = useStageLyrics(track, versions, nowPlaying?.durationSec ?? 0);
   const durationMs = (nowPlaying?.durationSec ?? 0) * 1000;
   const lines = useMemo(() => (lyrics?.lines.length ? (lyrics.synced && !lyrics.lines.some(isGap) ? withInstrumentalGaps(lyrics.lines) : lyrics.lines) : null), [lyrics]);
   const timed = !!lyrics?.synced;
@@ -342,6 +356,8 @@ export function Stage() {
   const nameOnly = useMemo(() => [lyricLine(0, nowPlaying?.title ?? '')], [nowPlaying?.title]);
 
   const tone = useTone(nowPlaying?.artworkUrl ?? null);
+  const paper = useSmallCover(nowPlaying?.artworkUrl ?? null);
+  const ground = useMemo(() => PAPER_ON(tone.ink), [tone]);
   const [sharp, setSharp] = useState(false);
   const [time, date] = useDeskClock();
   const { rest, dusk } = useDusk();
@@ -352,53 +368,63 @@ export function Stage() {
 
   // ---- Where the cover lives ----
   const wide = W > H * 1.05;
-  const open = alone && (lull || (arriving && clear)) && view !== 'queue';
-  const tucked = !wide && !alone && view !== 'words';
+  const open = !film && alone && (lull || (arriving && clear)) && view !== 'queue';
+  const tucked = !film && !wide && !alone && view !== 'words';
   const margin = Math.min(120, Math.max(24, W * 0.055));
   const side = wide ? Math.min(H * 0.62, W * 0.38) : tucked ? 84 : Math.min(W * 0.74, H * 0.4);
   const middle = wide ? H * 0.6 : W * 0.76;
   const full = open && !oled && sharp;
+  // Opened out it is all there, edge to edge one way; the other way goes on in its own colours.
+  const whole: Rect = wide ? { x: 0, y: 0, w: H, h: H } : { x: 0, y: Math.max(0, (H - W) * 0.34), w: W, h: W };
   const centre: Rect = { x: (W - middle) / 2, y: (H - middle - 92) / 2, w: middle, h: middle };
   // Read from across a room: it grows with the screen.
   const small = Math.round(Math.min(120, Math.max(48, Math.min(H * 0.078, W * 0.09))));
   const caption = Math.min(34, Math.max(18, small * 0.32));
   // OLED, somebody there: cover, name and controls are one column in the middle of the left half.
-  const sleeve = Math.max(120, Math.min(H - UNDER_SLEEVE - 112, W * 0.33, 620));
-  const column = Math.max(sleeve, 340);
+  const room = Math.max(120, H - UNDER_SLEEVE - 112);
+  const plateW = film ? Math.min(room * shape, W * 0.47) : Math.min(room, W * 0.33, 620);
+  const plateH = film ? plateW / shape : plateW;
+  const column = Math.max(plateW, 340);
   const columnX = margin;
-  const columnY = Math.max(52, (H - sleeve - UNDER_SLEEVE) / 2);
+  const columnY = Math.max(52, (H - plateH - UNDER_SLEEVE) / 2);
   let home: Rect;
   if (!oled) home = wide ? { x: margin, y: Math.max(48, (H - side - 76) / 2), w: side, h: side } : tucked ? { x: 24, y: 56, w: 84, h: 84 } : { x: (W - side) / 2, y: 64, w: side, h: side };
-  else if (alone) home = { x: margin, y: H - 24 - small, w: small, h: small };
-  else if (wide) home = { x: columnX, y: columnY, w: sleeve, h: sleeve };
+  else if (film) {
+    if (wide && alone) { const w = Math.min(W * 0.66, H * 0.66 * shape); home = { x: (W - w) / 2, y: Math.max(48, H * 0.062), w, h: w / shape }; }
+    else if (wide) home = { x: columnX, y: columnY, w: plateW, h: plateH };
+    else { const h = Math.min(W / shape, H * 0.5); home = { x: (W - h * shape) / 2, y: alone ? H * 0.12 : 56, w: h * shape, h }; }
+  } else if (alone) home = { x: margin, y: H - 24 - small, w: small, h: small };
+  else if (wide) home = { x: columnX, y: columnY, w: plateW, h: plateH };
   else home = { x: margin, y: 64, w: 72, h: 72 };
-  const cover = full ? { x: 0, y: 0, w: W, h: H } : open ? centre : home;
+  const cover = filled ? { x: 0, y: 0, w: W, h: H } : full ? whole : open ? centre : home;
   // Coming up from the foot of the page it passes where the controls go, so they wait for it.
-  const rising = oled && wide && !alone;
-  const move = open ? '1.9s var(--au-glide) 0.35s' : rising ? '0.8s var(--au-glide)' : '1.2s var(--au-glide)';
-  const right = quieterRight(tone, W / Math.max(1, H));
+  const rising = oled && wide && !alone && !filled;
+  const move = open ? '1.9s var(--au-glide) 0.35s' : film ? (awake ? '0.8s var(--au-glide)' : '1.5s var(--au-glide)') : rising ? '0.8s var(--au-glide)' : '1.2s var(--au-glide)';
 
   // Where the words have room: beside the cover, or under it.
-  const wordsAt: CSSProperties = oled
+  // A film's words go under it, unless there is a side to put them at.
+  const under: CSSProperties = { left: 0, right: 0, top: home.y + home.h + (alone ? H * 0.012 : 88), bottom: alone ? 22 : 232 };
+  const strip = film && wide && bare;
+  const wordsAt: CSSProperties = film && (bare || !wide) ? under : oled
     ? bare
       ? { left: 0, right: 0, top: 16, bottom: small + 40 }
       : wide ? { left: columnX + column + W * 0.03, right: margin * 0.4, top: 52, bottom: 52 } : { left: 0, right: 0, top: 156, bottom: 236 }
     : wide
       ? { left: margin + side + W * 0.035, right: margin * 0.5, top: 48, bottom: bare ? 32 : 216 }
       : { left: 0, right: 0, top: home.y + home.h + (tucked ? 16 : 84), bottom: bare ? 24 : 226 };
-  const controlsAt: CSSProperties = oled && wide
-    ? { left: columnX, width: column, top: columnY + sleeve + 92 }
+  const controlsAt: CSSProperties = filled ? { left: 28, right: 28, bottom: 28 } : oled && wide
+    ? { left: columnX, width: column, top: columnY + plateH + 92 }
     : wide ? { left: margin + side + W * 0.035, right: margin, bottom: 32 } : { left: 28, right: 28, bottom: 24 };
 
   const words = (grand: boolean): ReactNode =>
-    view === 'lines' && lines ? (
+    view === 'lines' && lines && !strip ? (
       <Lines lines={lines} notes={notes} timed={timed} grand={grand} onHold={keep} />
     ) : staged ? (
-      <Magazine lines={staged} notes={notes} track={videoId} grand={grand} centred={oled} />
+      <Magazine lines={staged} notes={notes} track={videoId} grand={grand && !strip} strip={strip} centred={oled && !strip} />
     ) : lines && !timed ? (
       <Lines lines={lines} notes={null} timed={false} grand={grand} onHold={keep} />
     ) : isLoading ? null : (
-      <Magazine key={videoId} lines={nameOnly} notes={null} track={`title:${videoId}`} grand={grand} centred={oled} still />
+      <Magazine key={videoId} lines={nameOnly} notes={null} track={`title:${videoId}`} grand={grand && !strip} strip={strip} centred={oled && !strip} still />
     );
   const name = (size: number, align: 'start' | 'center' | 'end' = 'start', rows = 1) => (
     <div className="min-w-0" style={{ textAlign: align }}>
@@ -433,8 +459,12 @@ export function Stage() {
           <div className="absolute inset-0" style={{ background: `radial-gradient(${Math.max(W, H) * 0.95}px circle at ${home.x + home.w / 2}px ${home.y + home.h / 2}px, var(--au-glow), var(--au-base) 42%, var(--au-deep))` }} />
         )}
 
+        {/* ---- Colour, let out of whichever picture has the page ---- */}
+        {W > 0 && !oled && <AuraView host={plate} picture={() => paper.current} live={false} still={false} manner={ground} mark={artworkUrl ?? ''} shown={full} />}
+        {W > 0 && film && <AuraView host={plate} picture={() => { const v = getVideoElement(); return v.readyState >= 2 && v.videoWidth ? v : null; }} live still={!playing} manner={LIGHT} mark={videoId} shown={!filled} />}
+
         {W > 0 && (
-          <div className="au-fade absolute" style={{ ...wordsAt, opacity: open || bare !== alone ? 0 : 1, pointerEvents: open ? 'none' : undefined, '--au-t': open ? '0.6s' : bare !== alone ? '0.26s' : '0.8s', '--au-d': open || bare !== alone ? '0s' : '0.2s' } as Style}
+          <div className="au-fade absolute" style={{ ...wordsAt, opacity: open || filled || bare !== alone ? 0 : 1, pointerEvents: open ? 'none' : undefined, '--au-t': open ? '0.6s' : bare !== alone ? '0.26s' : '0.8s', '--au-d': open || bare !== alone ? '0s' : '0.2s' } as Style}
             onContextMenu={(e) => { if (view === 'words' && staged && lines) { e.preventDefault(); keep(lines.findLastIndex((l) => l.timeMs <= songClock.ms)); } }}>
             {view === 'queue' && !alone
               ? <div className="mx-auto h-full max-w-[620px] overflow-y-auto pr-2 [mask-image:linear-gradient(180deg,#000_calc(100%-60px),transparent)]"><UpNext /></div>
@@ -445,31 +475,34 @@ export function Stage() {
         {/* ---- The cover: one thing all the way through ---- */}
         {W > 0 && (
           <div
+            ref={plate}
             className="au-cover"
-            style={{ ...rectStyle(cover), transition: `left ${move}, top ${move}, width ${move}, height ${move}, opacity 1s`, opacity: oled && alone && !open ? 0.62 : 1, boxShadow: oled ? 'none' : '0 18px 60px rgb(0 0 0 / 0.42)', background: 'var(--au-base)' }}
-            onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setLook({ oled: !oled }); }}
-            title={alone ? undefined : '按右鍵切換一般／OLED'}
+            style={{ ...rectStyle(cover), transition: `left ${move}, top ${move}, width ${move}, height ${move}, opacity 1s`, opacity: oled && alone && !open && !film ? 0.62 : 1, boxShadow: oled || full ? 'none' : '0 18px 60px rgb(0 0 0 / 0.42)', background: film ? '#000' : 'var(--au-base)' }}
+            onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); if (!film) setLook({ sleeve: !sleeve }); }}
+            onDoubleClick={() => { if (film) setFilled(!filled); }}
+            title={alone ? undefined : film ? '點兩下放大到滿版' : '按右鍵切換純黑／唱片內頁'}
           >
             <div className={`absolute inset-0${open && !full && playing ? ' au-breath' : ''}`}>
-              <div className="au-near" data-on={(full && playing) || undefined}><Art url={artworkUrl} onSharp={setSharp} /></div>
+              <Art url={artworkUrl} onSharp={setSharp} />
             </div>
-            <div className="au-fade absolute inset-0" style={{ opacity: full ? 1 : 0, '--au-t': '1.6s', background: 'linear-gradient(180deg, color-mix(in srgb, var(--au-deep) 55%, transparent), transparent 14%, transparent 52%, color-mix(in srgb, var(--au-deep) 62%, transparent) 80%, color-mix(in srgb, var(--au-deep) 94%, transparent))' } as Style} />
+            {film && <VideoSurface fit={filled ? 'contain' : 'cover'} className="absolute inset-0 animate-fade-in bg-black" />}
           </div>
         )}
 
         {/* ---- Its name, at home ---- */}
         <div
-          key={oled ? `name${alone}` : 'name'}
+          key={oled ? `name${alone}${film}` : 'name'}
           className="au-fade absolute flex items-center gap-2"
           style={{
             animation: oled ? 'au-in 0.5s ease 0.6s both' : undefined,
-            ...(oled
-              ? alone ? { left: home.x + small + small * 0.24, top: home.y, height: small, maxWidth: '50%' } : wide ? { left: columnX, top: columnY + sleeve + 16, width: column } : { left: home.x + home.w + 20, top: home.y, height: home.h, width: W - home.x - home.w - 44 }
+            ...(film ? alone ? { left: margin, top: 12, height: 30, maxWidth: '60%' } : wide ? { left: columnX, top: columnY + plateH + 16, width: column } : { left: 28, right: 28, top: home.y + home.h + 14 }
+              : oled
+              ? alone ? { left: home.x + small + small * 0.24, top: home.y, height: small, maxWidth: '50%' } : wide ? { left: columnX, top: columnY + plateH + 16, width: column } : { left: home.x + home.w + 20, top: home.y, height: home.h, width: W - home.x - home.w - 44 }
               : tucked ? { left: 126, top: 62, right: 24 } : { left: home.x, top: home.y + home.h + 16, width: home.w }),
-            opacity: open ? 0 : oled && alone ? 0.55 : 1, '--au-t': open ? '0.3s' : '1s', '--au-d': open ? '0s' : '0.5s',
+            opacity: open || filled ? 0 : oled && alone ? 0.55 : 1, pointerEvents: filled ? 'none' : undefined, '--au-t': open ? '0.3s' : '1s', '--au-d': open ? '0s' : '0.5s',
           } as Style}
         >
-          {oled && alone ? <div className="min-w-0"><div className="au-serif truncate font-semibold" style={{ fontSize: caption, lineHeight: 1.36 }}>{title}</div><div className="truncate opacity-70" style={{ fontSize: caption * 0.68, lineHeight: 1.5 }}>{artist}</div></div> : (
+          {film && alone ? <div className="flex min-w-0 items-baseline gap-3"><span className="au-serif truncate text-[16px] font-semibold">{title}</span><span className="truncate text-[13px] opacity-70">{artist}</span></div> : oled && alone ? <div className="min-w-0"><div className="au-serif truncate font-semibold" style={{ fontSize: caption, lineHeight: 1.36 }}>{title}</div><div className="truncate opacity-70" style={{ fontSize: caption * 0.68, lineHeight: 1.5 }}>{artist}</div></div> : (
             <div className="min-w-0 flex-1">
               <PageLink className="au-serif block truncate text-[23px] leading-[1.4] font-semibold hover:underline" href={albumHref(album?.id ?? null)} resolve={() => albumPageFor(videoId, album, [title, artist].filter(Boolean).join(' '))}>{title}</PageLink>
               <div className="truncate type-[400_15px/22px] opacity-66"><Credits videoId={videoId} line={artist} artists={track?.artists ?? []} className="hover:underline" /></div>
@@ -486,23 +519,25 @@ export function Stage() {
         {/* ---- Its name, with the page to itself ---- */}
         <div
           className="au-fade pointer-events-none absolute flex"
-          style={{ ...(full ? { left: margin, right: margin, bottom: 48, justifyContent: right ? 'flex-end' : 'flex-start' } : { left: 40, right: 40, top: centre.y + centre.h + 24, justifyContent: 'center' }), opacity: open ? 1 : 0, '--au-t': open ? '0.7s' : '0.25s', '--au-d': open ? '1.9s' : '0s' } as Style}
+          style={{ ...(full ? wide ? { left: whole.w + W * 0.045, right: margin, bottom: H * 0.13 } : { left: 28, right: 28, top: whole.y + whole.h + 28 } : { left: 40, right: 40, top: centre.y + centre.h + 24, justifyContent: 'center' }), opacity: open ? 1 : 0, '--au-t': open ? '0.7s' : '0.25s', '--au-d': open ? '1.9s' : '0s' } as Style}
         >
-          <div style={{ maxWidth: '64%' }}>{full ? name(wide ? 44 : 32, right ? 'end' : 'start', 2) : name(27, 'center', 2)}</div>
+          <div style={{ maxWidth: full ? '100%' : '64%' }}>{full ? name(Math.min(46, Math.max(28, (wide ? W - whole.w : W) * 0.055)), 'start', 3) : name(27, 'center', 2)}</div>
         </div>
 
         {/* ---- What is left on when all else is out ---- */}
-        <div className="au-fade au-serif pointer-events-none absolute flex gap-5 font-light" style={{ right: margin, ...(oled ? { bottom: 24, height: small, alignItems: 'center' } : { top: 22 }), fontSize: oled ? caption * 0.86 : 16, opacity: alone ? (full ? 0.9 : 0.55) : 0, textShadow: full ? '0 1px 10px rgb(0 0 0 / 0.8)' : undefined, '--au-t': alone ? '1.2s' : '0.2s' } as Style}>
+        <div className="au-fade au-serif pointer-events-none absolute flex gap-5 font-light" style={{ right: margin, ...(film ? { top: 14 } : oled ? { bottom: 24, height: small, alignItems: 'center' } : { top: 22 }), fontSize: oled && !film ? caption * 0.86 : 16, opacity: alone && !filled ? (full ? 0.8 : 0.55) : 0, '--au-t': alone ? '1.2s' : '0.2s' } as Style}>
           {rest && <span>{rest}</span>}<span>{date}</span><span>{time}</span>
         </div>
 
         {/* ---- Things to press ---- */}
+        {filled && <div className="au-fade pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-linear-to-t from-black/85 to-transparent" style={{ opacity: alone ? 0 : 1 }} />}
         <div className="au-fade absolute" style={{ ...controlsAt, opacity: alone ? 0 : 1, pointerEvents: alone ? 'none' : undefined, '--au-t': alone ? (oled && wide ? '0.3s' : '1.2s') : '0.3s', '--au-d': rising ? '0.5s' : '0s' } as Style} inert={alone}>
-          <div className="mx-auto max-w-[620px]">
+          <div className="mx-auto" style={{ maxWidth: oled && wide && !filled ? undefined : 620 }}>
             <Seek />
             <div className="mx-auto mt-3 max-w-[380px]"><Transport /></div>
             <div className="mt-3 flex items-center">
               <Volume />
+              <OtherCut video={versions?.isVideo ?? film} known={film || !!versions?.official} videoId={videoId} />
               <Btn glyph="lyrics" label="整頁歌詞" on={view === 'lines'} disabled={!lines} onClick={() => setView(view === 'lines' ? 'words' : 'lines')} />
               <Btn glyph="queue" label="待播清單" on={view === 'queue'} onClick={() => setView(view === 'queue' ? 'words' : 'queue')} />
               <Btn glyph="swap" label="挑選歌詞" onClick={() => setSheet('choose')} />
@@ -514,7 +549,9 @@ export function Stage() {
         <div className="au-fade absolute inset-x-4 top-3 flex justify-between" style={{ opacity: alone ? 0 : 1, pointerEvents: alone ? 'none' : undefined }} inert={alone}>
           <button type="button" className="au-btn" aria-label="收起" onClick={() => setFullScreen(false)}><Glyph name="down" /></button>
           <div className="flex pr-1" style={{ WebkitAppRegion: 'no-drag' } as Style}>
-            <button type="button" className="au-btn" title={oled ? '換成一般' : '換成 OLED'} aria-label={oled ? '換成一般' : '換成 OLED'} onClick={() => setLook({ oled: !oled })}><Glyph name="sleeve" /></button>
+            {film
+              ? <span className="mr-1 flex items-center"><VideoQuality /></span>
+              : <button type="button" className="au-btn" title={sleeve ? '換成純黑' : '換成唱片內頁'} aria-label={sleeve ? '換成純黑' : '換成唱片內頁'} onClick={() => setLook({ sleeve: !sleeve })}><Glyph name="sleeve" /></button>}
             <button type="button" className="au-btn" title={windowFull ? '離開全螢幕' : '全螢幕'} aria-label={windowFull ? '離開全螢幕' : '全螢幕'} onClick={() => fillScreen(!windowFull)}><Glyph name={windowFull ? 'shrink' : 'expand'} /></button>
           </div>
         </div>

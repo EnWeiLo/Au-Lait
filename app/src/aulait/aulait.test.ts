@@ -4,6 +4,8 @@ import type { Track } from '@/data/music/types';
 import { line } from '@/lyrics/model';
 import { readTables, texts, toTraditional, traditionalLines } from './chinese';
 import { flowQuery, foreign, pair } from './flow';
+import { Aura, EYE_H, EYE_W, LIGHT } from './aura';
+import { inVideo } from './mvTime';
 import { keyWord } from './setter';
 import { repeats, sameTrack } from './repeats';
 
@@ -64,5 +66,40 @@ describe('lyrics', () => {
     expect(pair(mine, [{ text: 'something else entirely, no?', meaning: 'x' }])).toBeNull();
     expect(foreign(mine.map((t, i) => line(i, t)))).toBe(true);
     expect(foreign([line(0, '後來我總算學會了如何去愛 baby')])).toBe(false);
+  });
+});
+
+describe('music videos', () => {
+  it('moves a song\'s lines to where its video sings them, and leaves out what it cuts', () => {
+    const lines = [line(1000, '一'), line(20_000, '二', { words: [{ startMs: 20_000, endMs: 20_500, text: '二', syllables: [] }] }), line(60_000, '三'), line(90_000, '四')];
+    const got = inVideo(lines, [{ fromStartMs: 0, toStartMs: 12_000, durationMs: 40_000 }, { fromStartMs: 85_000, toStartMs: 70_000, durationMs: 30_000 }]);
+    expect(got.map((l) => [l.text, l.timeMs])).toEqual([['一', 13_000], ['二', 32_000], ['四', 75_000]]);
+    expect(got[1]!.words[0]!.startMs).toBe(32_000);
+  });
+  it('lights each side of the page by that side of the picture, and nothing at its far edge', () => {
+    const px = new Uint8ClampedArray(EYE_W * EYE_H * 4);
+    for (let i = 0; i < EYE_W * EYE_H; i++) px.set(i % EYE_W < EYE_W / 2 ? [250, 20, 20, 255] : [20, 20, 250, 255], i * 4);
+    const aura = new Aura(96, 54, LIGHT);
+    aura.place({ x: 24, y: 10, w: 48, h: 27 });
+    aura.look(px);
+    aura.ease(0, 1);
+    const out = new Uint8ClampedArray(96 * 54 * 4);
+    aura.draw(out, 0);
+    const at = (x: number, y: number) => [...out.subarray((y * 96 + x) * 4, (y * 96 + x) * 4 + 3)];
+    const [l, r] = [at(20, 24), at(75, 24)];
+    expect(l[0]!).toBeGreaterThan(l[2]! * 2);
+    expect(r[2]!).toBeGreaterThan(r[0]! * 2);
+    expect(Math.max(...at(0, 24), ...at(95, 24))).toBeLessThan(6);
+  });
+  it('finds colour inside black bars', () => {
+    const px = new Uint8ClampedArray(EYE_W * EYE_H * 4);
+    for (let y = 3; y < EYE_H - 3; y++) for (let x = 0; x < EYE_W; x++) px.set([40, 200, 60, 255], (y * EYE_W + x) * 4);
+    const aura = new Aura(96, 54, LIGHT);
+    aura.place({ x: 24, y: 14, w: 48, h: 27 });
+    aura.look(px);
+    aura.ease(0, 1);
+    const out = new Uint8ClampedArray(96 * 54 * 4);
+    aura.draw(out, 0);
+    expect(out[(12 * 96 + 48) * 4 + 1]!).toBeGreaterThan(60);
   });
 });

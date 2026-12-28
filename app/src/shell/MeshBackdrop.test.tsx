@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useLook } from '@/aulait/look';
 import { GRID } from '@/lib/meshPalette';
 import { MeshBackdrop } from './MeshBackdrop';
 
@@ -15,6 +16,8 @@ let frameRequests = 0;
 const draws = () => fills / (1 + GRID * GRID);
 
 beforeEach(() => {
+  // As BitChord draws it; Au Lait's own page has no mesh.
+  useLook.setState({ oled: false as true });
   // Fake timers step requestAnimationFrame at 60 Hz.
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
   const request = window.requestAnimationFrame;

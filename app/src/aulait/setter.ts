@@ -122,7 +122,7 @@ function wide(text: string, heavy: boolean): number {
   return w;
 }
 
-export interface Paper { w: number; h: number; song: number; /** Over a picture, small type is set heavier. */ firm?: boolean; grand?: boolean }
+export interface Paper { w: number; h: number; song: number; /** Over a picture, small type is set heavier. */ firm?: boolean; grand?: boolean; /** A low, wide space under a picture: a row or two, in the middle. */ strip?: boolean }
 
 export class Setter {
   private readonly side: number;
@@ -148,6 +148,7 @@ export class Setter {
     const upright = hero.every((s) => isCjk(s.text[0]!)) && hero.length <= 5;
     const all = [...before, ...hero, ...after];
     const sung = times(line);
+    if (this.p.strip) return this.strip(before, hero, after, sung);
     if (chorus && all.length <= 18) return this.full(all, hero, sung, index);
     // Two manners to a song, taken in turn; the cover may overrule which.
     const { song } = this.p;
@@ -216,6 +217,44 @@ export class Setter {
       tail.forEach((r, i) => out.push(...this.row(r, small, at(r), ty + i * small * LEAD, count, after, sung)));
     }
     return { glyphs: out, rule, box: boxOf(out) };
+  }
+
+  /** One line across, the word that counts standing up out of it; two where one would have to be small. */
+  private strip(before: Slug[], hero: Slug[], after: Slug[], sung: Sung): Page {
+    const { w, h, song } = this.p;
+    const room = w - this.gutter * 2;
+    const out: Glyph[] = [];
+    const across = (before.length ? this.widthOf(before, 1) + 0.5 : 0) + (after.length ? this.widthOf(after, 1) + 0.5 : 0);
+    const size = (rows: number) => {
+      const small = Math.min(34, Math.max(17, h * (rows === 1 ? 0.17 : 0.15)));
+      const left = rows === 1 ? room - across * small : room - (after.length ? (this.widthOf(after, 1) + 0.5) * small : 0);
+      return [small, Math.min(h * (rows === 1 ? 0.5 : 0.42), left / this.widthOf(hero, 1))] as const;
+    };
+    const rows = size(1)[1] >= h * 0.3 || !before.length ? 1 : 2;
+    const [small, wanted] = size(rows);
+    // Too long even so: everything comes down together until it goes in.
+    const big = Math.max(wanted, small * 1.25);
+    const spare = rows === 1 ? room / (across * small + this.widthOf(hero, big)) : room / (this.widthOf(hero, big) + (after.length ? (this.widthOf(after, 1) + 0.5) * small : 0));
+    const k = Math.min(1, spare, rows === 2 ? room / this.widthOf(before, small) : 1);
+    const lay = (parts: [Slug[], number, boolean, number][], foot: number, lean: number) => {
+      const total = sum(parts.map(([u, px]) => this.widthOf(u, px))) + (parts.length - 1) * small * k * 0.5;
+      let x = this.gutter + (room - total) * lean;
+      for (const [units, px, large, order] of parts) {
+        units.forEach((u, i) => { out.push(this.glyph(u, px, false, x, foot - px * ASCENT, order + i, large, sung)); x += this.advance(u, px); });
+        x += small * k * 0.5;
+      }
+    };
+    const [s, b] = [small * k, big * k];
+    const tail: [Slug[], number, boolean, number][] = after.length ? [[after, s, false, before.length + hero.length]] : [];
+    const height = b * 1.1 + (rows === 2 ? s * LEAD : 0);
+    const foot = (h - height) / 2 + height - b * 0.18;
+    // Songs differ in which way their lines lean, as pages do.
+    const lean = [0.5, 0.42, 0.58][song % 3]!;
+    if (rows === 2) {
+      lay([[before, s, false, 0]], foot - b * 0.98, lean);
+      lay([[hero, b, true, before.length], ...tail], foot, lean);
+    } else lay([...(before.length ? [[before, s, false, 0] as [Slug[], number, boolean, number]] : []), [hero, b, true, before.length], ...tail], foot, lean);
+    return { glyphs: out, rule: null, box: boxOf(out) };
   }
 
   /** The whole line large, in rows that lean on alternate margins. */

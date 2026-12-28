@@ -33,10 +33,10 @@ export const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const settle = (v: number) => TABLE[Math.round(clamp01(v) * 256)]!;
 const LEAVE_MS = 420;
 
-export interface Note { rows: string[]; px: number; x: number; y: number; right: boolean }
+export interface Note { rows: string[]; px: number; x: number; y: number; right: boolean; middle?: boolean }
 
 /** A translation set small at the foot of its line. */
-export function setNote(text: string, page: Page, px: number, w: number, h: number): Note {
+export function setNote(text: string, page: Page, px: number, w: number, h: number, middle = false): Note {
   const c = document.createElement('canvas').getContext('2d')!;
   c.font = `300 ${px}px ${SERIF}`;
   const gutter = w * 0.065;
@@ -47,6 +47,7 @@ export function setNote(text: string, page: Page, px: number, w: number, h: numb
     else rows[rows.length - 1] += part;
   }
   if (rows.length > 2) { rows.length = 2; rows[1] = rows[1]!.slice(0, -1) + '…'; }
+  if (middle) return { rows, px, x: w / 2, y: Math.min(page.box.bottom - page.box.top > 0 ? page.box.bottom : 0, h - rows.length * px * 1.45), right: false, middle };
   const right = (page.box.left + page.box.right) / 2 > w * 0.58;
   const wide = Math.max(...rows.map((r) => c.measureText(r).width));
   const x = right ? Math.min(page.box.right, w - gutter) : Math.min(Math.max(page.box.left, gutter), Math.max(gutter, w - gutter - wide));
@@ -80,7 +81,7 @@ export function drawPage(c: CanvasRenderingContext2D, page: Page, note: Note | n
     if (t > 0) {
       c.globalAlpha = t * leave * 0.66;
       c.font = `300 ${note.px}px ${SERIF}`;
-      c.textAlign = note.right ? 'right' : 'left';
+      c.textAlign = note.middle ? 'center' : note.right ? 'right' : 'left';
       note.rows.forEach((r, i) => c.fillText(r, note.x, note.y + note.px * (1.1 + i * 1.45) + (1 - t) * note.px * 0.3));
       c.textAlign = 'left';
     }
@@ -124,7 +125,7 @@ export function useSize<T extends HTMLElement>(): [React.RefObject<T | null>, nu
 }
 
 /** The line being sung, set as a page rather than printed as a caption. */
-export function Magazine({ lines, notes, track, grand, still, centred }: {
+export function Magazine({ lines, notes, track, grand, still, centred, strip }: {
   lines: LyricLine[];
   notes: string[] | null;
   track: string;
@@ -134,6 +135,8 @@ export function Magazine({ lines, notes, track, grand, still, centred }: {
   still?: boolean;
   /** Pages keep to the middle of the height, a little above it or below. */
   centred?: boolean;
+  /** Under a picture: low and wide. */
+  strip?: boolean;
 }) {
   const [box, w, h] = useSize<HTMLDivElement>();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -143,17 +146,17 @@ export function Magazine({ lines, notes, track, grand, still, centred }: {
   const chorus = useMemo(() => chorusOf(lines), [lines]);
   const line = lines[index];
   const song = useMemo(() => hash(track), [track]);
-  const notePx = Math.min(24, Math.max(16, Math.min(w, h) * 0.024)) * (grand ? 1.15 : 1);
+  const notePx = strip ? Math.min(26, Math.max(15, h * 0.1)) : Math.min(24, Math.max(16, Math.min(w, h) * 0.024)) * (grand ? 1.15 : 1);
   // Kept clear for as long as the song has notes, so its lines don't shift about.
-  const foot = notes ? notePx * 3.6 : 0;
+  const foot = notes ? notePx * (strip ? 1.6 : 3.6) : 0;
   const page = useMemo(
-    () => (ready && line && !isGap(line) && w > 40 && h > 40 ? new Setter({ w, h: h - foot, song, grand }).set(line, index, chorus.has(index)) : null),
-    [ready, line, index, w, h, foot, song, grand, chorus],
+    () => (ready && line && !isGap(line) && w > 40 && h > 40 ? new Setter({ w, h: h - foot, song, grand, strip }).set(line, index, chorus.has(index)) : null),
+    [ready, line, index, w, h, foot, song, grand, chorus, strip],
   );
   const note = useMemo(() => {
     const text = page && notes?.[index]?.trim();
-    return text && text.toLowerCase() !== line!.text.trim().toLowerCase() ? setNote(text, page, notePx, w, h) : null;
-  }, [page, notes, index, line, notePx, w, h]);
+    return text && text.toLowerCase() !== line!.text.trim().toLowerCase() ? setNote(text, page, notePx, w, h, strip) : null;
+  }, [page, notes, index, line, notePx, w, h, strip]);
 
   const shift = useMemo(() => {
     if (!centred || !page) return 0;

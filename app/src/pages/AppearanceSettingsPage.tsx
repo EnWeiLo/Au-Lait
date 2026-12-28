@@ -1,6 +1,6 @@
 import { AuLaitSettings } from '@/aulait/Section';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { AudioLines, ChevronRight, Gauge, Layers, Link2, Palette, PenTool, Quote, ShieldCheck } from 'lucide-react';
+import { AudioLines, ChevronRight, Gauge, Link2, PenTool, Quote, ShieldCheck } from 'lucide-react';
 import { config } from '@/config';
 import { PageHeader } from '@/components/PageHeader';
 import { useAppleSettings, type MotionQuality } from '@/data/apple/motionArt';
@@ -15,20 +15,8 @@ import { queryClient } from '@/lib/queryClient';
 import { useLyricsSettings } from '@/lyrics/settings';
 import { AppleMusicToggles, LyricSourcesAccess, Toggle } from './IntegrationSettings';
 import { settingsUi } from './settingsStyles';
-import { useUi, type FullScreenTheme, type ThemePreference } from '@/state/ui';
 
 const LyricsSettings = lazy(() => import('@/shell/LyricsSettings').then((m) => ({ default: m.LyricsSettings })));
-
-const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
-  { value: 'dark', label: 'Dark' },
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
-];
-
-const FULLSCREEN_THEME_OPTIONS: { value: FullScreenTheme; label: string }[] = [
-  { value: 'simple', label: 'Simple' },
-  { value: 'glassy', label: 'Glassy' },
-];
 
 const MOTION_QUALITY_OPTIONS: { value: MotionQuality; label: string }[] = [
   { value: 'auto', label: 'Auto' },
@@ -186,10 +174,6 @@ export default function AppearanceSettingsPage() {
   const extension = useExtension();
   const present = extension.state === 'present';
   const [lyrics, setLyrics] = useState(false);
-  const theme = useUi((s) => s.theme);
-  const setTheme = useUi((s) => s.setTheme);
-  const fullScreenTheme = useUi((s) => s.fullScreenTheme);
-  const setFullScreenTheme = useUi((s) => s.setFullScreenTheme);
   const motion = useAppleSettings((s) => s.motion);
   const motionQuality = useAppleSettings((s) => s.motionQuality);
   const setMotionQuality = useAppleSettings((s) => s.setMotionQuality);
@@ -200,14 +184,6 @@ export default function AppearanceSettingsPage() {
       <PageHeader title="Appearance" back fallback="/settings" />
       <div className={settingsUi.body}>
         <AuLaitSettings />
-        <section className={`${settingsUi.group} mt-3`}>
-          <div className={`${settingsUi.row} gap-4`}>
-            <span className={settingsUi.rowIcon} aria-hidden="true"><Palette size={18} /></span>
-            <span className={settingsUi.rowLabel}>Theme</span>
-            <SegmentedPills label="Theme" value={theme} options={THEME_OPTIONS} onChange={setTheme} />
-          </div>
-        </section>
-
         <section className={`${settingsUi.group} mt-3`}>
           <AppleMusicToggles />
           {motion && (
@@ -225,16 +201,6 @@ export default function AppearanceSettingsPage() {
               />
             </div>
           )}
-          <div className={`${settingsUi.row} gap-4`}>
-            <span className={settingsUi.rowIcon} aria-hidden="true"><Layers size={18} /></span>
-            <span className={settingsUi.rowLabel}>Full Screen Theme</span>
-            <SegmentedPills
-              label="Full Screen Theme"
-              value={fullScreenTheme}
-              options={FULLSCREEN_THEME_OPTIONS}
-              onChange={setFullScreenTheme}
-            />
-          </div>
         </section>
 
         {!config.desktop && (

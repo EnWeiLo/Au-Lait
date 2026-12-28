@@ -64,7 +64,9 @@ function readInitialFsTheme(): FullScreenTheme {
 const darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
 
 function resolveTheme(pref: ThemePreference): 'light' | 'dark' {
-  return pref === 'system' ? (darkMedia.matches ? 'dark' : 'light') : pref;
+  // Au Lait has the one look, warm ink on black, whatever was picked before it did.
+  void pref;
+  return 'dark';
 }
 
 function applyTheme(pref: ThemePreference, animate: boolean) {

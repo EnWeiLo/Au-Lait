@@ -1,14 +1,13 @@
 import { create } from 'zustand';
 
 /**
- * What Au Lait adds to the player, and which of it is on. Two looks: the plain
- * one keeps the app as it came and opens the playing page like a record sleeve;
- * the OLED one is warm ink on unlit black all through.
+ * What Au Lait adds to the player, and which of it is on. The app is warm ink
+ * on unlit black all through; the playing page can be that too, or the inside
+ * of the record's sleeve.
  */
 interface Saved {
-  oled: boolean;
-  /** The playing page as Au Lait sets it; off is the page the app came with. */
-  magazine: boolean;
+  /** The playing page on paper of the cover's own colour, rather than black. */
+  sleeve: boolean;
   opening: boolean;
   /** Written translations under foreign lyrics. */
   notes: boolean;
@@ -17,16 +16,19 @@ interface Saved {
   repeats: boolean;
 }
 interface LookState extends Saved {
+  /** What BitChord's own parts ask for how to be drawn; there is no other way any more. */
+  oled: true;
   set: (change: Partial<Saved>) => void;
 }
 
 const KEY = 'aulait:look';
-const DEFAULTS: Saved = { oled: false, magazine: true, opening: true, notes: true, traditional: true, repeats: true };
+const DEFAULTS: Saved = { sleeve: false, opening: true, notes: true, traditional: true, repeats: true };
 
 function load(): Saved {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown>;
-    const out = { ...DEFAULTS };
+    // Before 1.13 there was a plain look, whose playing page was the sleeve.
+    const out = { ...DEFAULTS, sleeve: saved.oled === false };
     for (const key of Object.keys(DEFAULTS) as (keyof Saved)[]) if (typeof saved[key] === 'boolean') out[key] = saved[key] as boolean;
     return out;
   } catch {
@@ -34,20 +36,14 @@ function load(): Saved {
   }
 }
 
-const wear = (oled: boolean) => {
-  if (typeof document === 'undefined') return;
-  if (oled) document.documentElement.dataset.oled = '';
-  else delete document.documentElement.dataset.oled;
-};
-
 export const useLook = create<LookState>()((set, get) => ({
+  oled: true,
   ...load(),
   set: (change) => {
     set(change);
-    const { oled, magazine, opening, notes, traditional, repeats } = get();
-    localStorage.setItem(KEY, JSON.stringify({ oled, magazine, opening, notes, traditional, repeats }));
-    wear(oled);
+    const { sleeve, opening, notes, traditional, repeats } = get();
+    localStorage.setItem(KEY, JSON.stringify({ sleeve, opening, notes, traditional, repeats }));
   },
 }));
 
-wear(useLook.getState().oled);
+if (typeof document !== 'undefined') document.documentElement.dataset.oled = '';

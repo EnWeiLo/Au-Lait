@@ -114,7 +114,7 @@ function Choices<T extends string>({ of, picked, onPick, label }: { of: [T, stri
 export function LyricCard({ card, onClose }: { card: CardOf; onClose: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [shape, setShape] = useState<Shape>('desk');
-  const [paper, setPaper] = useState<Paper>(useLook.getState().oled ? 'black' : 'sleeve');
+  const [paper, setPaper] = useState<Paper>(useLook.getState().sleeve ? 'sleeve' : 'black');
   const [art, setArt] = useState<{ image: HTMLImageElement | null; tone: Tone } | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
