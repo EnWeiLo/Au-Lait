@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Check, Copy, Crown, LogOut, UserMinus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { PageHeader } from '@/components/PageHeader';
+import { SettingsHead } from '@/aulait/Contents';
 import { useSignedIn } from '@/data/music/queries';
 import { cleanCode, inviteUrl } from '@/party/invite';
 import {
@@ -47,7 +47,7 @@ export default function ListenTogetherPage() {
 
   return (
     <div className={settingsUi.centered}>
-      <PageHeader title="Listen Together" back fallback="/settings" />
+      <SettingsHead title="Listen Together" />
       <div className={settingsUi.body}>
         {state.code ? (
           <InParty />

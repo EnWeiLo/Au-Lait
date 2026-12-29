@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { useParams } from 'react-router';
+import { smallPrint } from '@/aulait/shelfNames';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { BackButton, overlayGlassButtonClass } from '@/components/BackButton';
 import { ShareIcon } from '@/components/icons/MenuIcons';
@@ -217,18 +218,18 @@ function LatestReleaseCard({ item }: { item: MusicItem }) {
   const { songCount, playing, onPlay } = useLatestRelease(item);
   const meta = (
     <>
-      {item.subtitle && <span className="truncate type-callout text-secondary">{item.subtitle}</span>}
+      {item.subtitle && <span className="truncate type-callout text-secondary">{smallPrint(item.subtitle)}</span>}
       <span className="flex min-w-0 items-baseline type-body-emphasized text-primary group-hover/title:underline">
         <span className="min-w-0 line-clamp-2 break-words">{item.title}</span>
         {item.explicit && <ExplicitBadge />}
       </span>
-      {songCount && <span className="truncate type-callout text-secondary">{songCount}</span>}
+      {songCount && <span className="truncate type-callout text-secondary">{smallPrint(songCount)}</span>}
     </>
   );
 
   return (
     <section className="min-w-0 w-fit max-w-full" aria-label="Latest Release">
-      <div className="mb-3.5 flex min-h-[22px] items-center">
+      <div className="au-head mb-3.5 flex min-h-[22px] items-center">
         <h2 className="type-title-2-emphasized">Latest Release</h2>
       </div>
       <div className="inline-flex max-w-full items-center gap-4">
@@ -635,20 +636,10 @@ export default function ArtistPage() {
         />
         <div className="absolute inset-x-0 bottom-6 z-2 flex flex-col items-center gap-1.5 px-(--body-gutter) text-center">
           <ArtistName name={data.name} apple={apple} signature={signature} darkSurface={darkSurface} />
-          {data.audience && <p className="type-callout-emphasized text-secondary">{data.audience}</p>}
+          {data.audience && <p className="type-callout-emphasized text-secondary">{smallPrint(data.audience)}</p>}
           <button
             // The 56px key-colour play button.
-            className="mt-2.5 grid size-14 place-items-center rounded-full bg-(--play-fill,var(--keyColorBG)) text-(--play-glyph,#fff) shadow-[0_2px_6px_-4px_#0006,inset_0_0_2px_#ffffff1a] disabled:opacity-40 enabled:hover:scale-[1.04]"
-            // Apple's fill for the Play circle, with the triangle in the page's colour,
-            // as the phone cuts it out of the circle; white without a key colour.
-            style={
-              useAppleVisual && apple
-                ? ({
-                    '--play-fill': apple.keyColor ?? (tint?.dark ? '#ffffff' : '#111111'),
-                    '--play-glyph': apple.background,
-                  } as CSSProperties)
-                : undefined
-            }
+            className="mt-2.5 au-play grid size-14 place-items-center rounded-full shadow-[0_2px_6px_-4px_#0006,inset_0_0_2px_#ffffff1a] disabled:opacity-40 enabled:hover:scale-[1.04]"
             aria-label={`Play ${data.name}`}
             disabled={!data.topSongs.length}
             onClick={() => playList(data.topSongs, 0, { source: topSongs })}

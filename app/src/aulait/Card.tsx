@@ -20,6 +20,24 @@ export interface Words { lines: LyricLine[]; index: number; id: string; title: s
 type Paper = 'fade' | 'sleeve' | 'black' | 'cover';
 type Source = 'canvas' | 'apple';
 const COUNTS = [1, 2, 3, 4] as const;
+const GLASS_LINE = 'M73.20,44.99 A10.4,10.4 0 0 1 73.20,63.01 L45.45,79.03 A10.4,10.4 0 0 1 29.85,70.02 L29.85,37.98 A10.4,10.4 0 0 1 45.45,28.97 Z';
+const DRINK_LINE = 'M35.5 54.5 C41 50.5 46 51.2 51 54.8 S60.5 59.6 68.5 55.6';
+const GLASS = () => new Path2D(GLASS_LINE);
+const DRINK = () => new Path2D(DRINK_LINE);
+
+/** How the last card was set, for the next one. */
+interface Kept { shape: Shape; paper: Paper; signed: boolean }
+const KEPT = 'au-card';
+function kept(): Kept {
+  const last: Kept = { shape: 'desk', paper: 'fade', signed: false };
+  try {
+    const was = JSON.parse(localStorage.getItem(KEPT) ?? '{}') as Partial<Kept>;
+    if (['desk', 'phone', 'story', 'square'].includes(was.shape ?? '')) last.shape = was.shape!;
+    if (['fade', 'black', 'sleeve', 'cover'].includes(was.paper ?? '')) last.paper = was.paper!;
+    last.signed = was.signed === true;
+  } catch { /* the first card there is */ }
+  return last;
+}
 
 /** Dark coming on along [g] without an edge at either end. */
 function dusk(g: CanvasGradient, from: number, gone: number): CanvasGradient {
@@ -52,7 +70,7 @@ export function sizeOf(shape: Shape): [number, number] {
  * Draws the card, 400 units across an upright one and 800 across one on its
  * side. With a [moving] picture to stand behind, its place is left clear.
  */
-export function drawCard(c: CanvasRenderingContext2D, card: Words, shape: Shape, paper: Paper, tone: Tone, art: HTMLImageElement | null, moving: { tall: boolean } | null = null): void {
+export function drawCard(c: CanvasRenderingContext2D, card: Words, shape: Shape, paper: Paper, tone: Tone, art: HTMLImageElement | null, moving: { tall: boolean } | null = null, signed = false): void {
   const [W, H] = [c.canvas.width, c.canvas.height];
   const lying = W > H;
   const u = lying ? W / 800 : W / 400;
@@ -145,12 +163,27 @@ export function drawCard(c: CanvasRenderingContext2D, card: Words, shape: Shape,
     while (t.length > 1 && c.measureText(t).width > space) t = t.slice(0, -2) + '…';
     return t;
   };
-  const end = lying && fade ? ox + room : w * 0.9;
+  const mark = w - (lying ? w * 0.05 : 26) - 24;
+  const end = Math.min(lying && fade ? ox + room : w * 0.9, signed ? mark - 14 : w);
   c.font = `600 17px ${SERIF}`;
   c.fillText(fit(card.title, end - x), x, y - 3);
   c.globalAlpha = 0.66;
   c.font = `300 13px ${SERIF}`;
   c.fillText(fit(card.artist, end - x), x, y + 18);
+  if (signed) {
+    // The app's mark in one line, on the row of the song's name (the phone's CardMark).
+    c.save();
+    c.globalAlpha = 0.72;
+    c.translate(mark, y - 14);
+    c.scale(24 / 58, 24 / 58);
+    c.translate(-25, -25);
+    c.lineJoin = c.lineCap = 'round';
+    c.lineWidth = 3.1;
+    c.stroke(GLASS());
+    c.lineWidth = 2.6;
+    c.stroke(DRINK());
+    c.restore();
+  }
   c.globalAlpha = 1;
   c.shadowBlur = 0;
   c.shadowColor = 'transparent';
@@ -169,8 +202,10 @@ export function LyricCard({ card, onClose }: { card: CardOf; onClose: () => void
   const [whole] = useState(() => document.createElement('canvas'));
   const view = useRef<HTMLCanvasElement>(null);
   const clip = useRef<HTMLVideoElement>(null);
-  const [shape, setShape] = useState<Shape>('desk');
-  const [paper, setPaper] = useState<Paper>('fade');
+  const [shape, setShape] = useState<Shape>(() => kept().shape);
+  const [paper, setPaper] = useState<Paper>(() => kept().paper);
+  const [signed, setSigned] = useState(() => kept().signed);
+  useEffect(() => { try { localStorage.setItem(KEPT, JSON.stringify({ shape, paper, signed })); } catch { /* only a convenience */ } }, [shape, paper, signed]);
   const [at, setAt] = useState(card.index);
   const [count, setCount] = useState(1);
   const [art, setArt] = useState<{ image: HTMLImageElement | null; tone: Tone } | null>(null);
@@ -220,9 +255,9 @@ export function LyricCard({ card, onClose }: { card: CardOf; onClose: () => void
     for (const [to, k] of [[whole, 1], [el, small]] as const) {
       to.width = Math.round(w * k);
       to.height = Math.round(h * k);
-      drawCard(to.getContext('2d')!, words, shape, paper, art.tone, art.image, moving && { tall: moving.of === 'canvas' });
+      drawCard(to.getContext('2d')!, words, shape, paper, art.tone, art.image, moving && { tall: moving.of === 'canvas' }, signed);
     }
-  }, [art, words, shape, paper, w, h, moving, whole]);
+  }, [art, words, shape, paper, w, h, moving, whole, signed]);
 
   const own = desktop?.aulait;
   const file = `${card.title} - ${words.lines[0]?.text.trim() ?? ''}`.replace(/[\\/:*?"<>|]/g, ' ').slice(0, 80);
@@ -282,6 +317,9 @@ export function LyricCard({ card, onClose }: { card: CardOf; onClose: () => void
           </div>
         </fieldset>
         <div className="flex">
+          <button type="button" role="switch" aria-checked={signed} aria-label="卡片右下角放 Au Lait 圖示" title="卡片右下角放 Au Lait 圖示" disabled={busy} className={`au-act ${signed ? '' : 'opacity-40!'}`} onClick={() => setSigned(!signed)}>
+            <svg width="24" height="24" viewBox="25 25 58 58" fill="none" stroke="currentColor" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={GLASS_LINE} strokeWidth="3.1" /><path d={DRINK_LINE} strokeWidth="2.6" /></svg>
+          </button>
           {done !== null ? <span className="au-act opacity-70" aria-live="polite">影片製作中 {done}%</span> : wanted ? (
             <button type="button" className="au-act" disabled={busy || !art || !moving} onClick={() => void shoot()}>{moving ? '存影片' : '載入中…'}</button>
           ) : (

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useParams } from 'react-router';
+import { smallPrint } from '@/aulait/shelfNames';
 import { AlbumActions, useTrackListControls } from '@/components/music/AlbumActions';
 import { DetailHeader } from '@/components/music/DetailHeader';
 import { playList, shuffleList } from '@/components/music/play';
@@ -91,8 +92,8 @@ export default function AlbumPage() {
         </div>
       )}
       <footer className={detailFooter}>
-        <p>{data.subtitle}</p>
-        <p>{data.meta}</p>
+        <p>{smallPrint(data.subtitle)}</p>
+        <p>{smallPrint(data.meta)}</p>
         {artists && <p>{artists}</p>}
       </footer>
       {data.more.length > 0 && (

@@ -2,7 +2,7 @@ import { Laptop, Monitor, Plus, Smartphone, Wifi } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ConnectAddon, ConnectDevice } from '@bitchord/shared/connect';
 import { ensureAddonsLoaded, useAddons } from '@/addons/store';
-import { PageHeader } from '@/components/PageHeader';
+import { SettingsHead } from '@/aulait/Contents';
 import { forgetDevice, hasAddon, installAddon, pairWith, rescan, setConnect, useConnect } from '@/connect/session';
 import { Toggle } from './IntegrationSettings';
 import { settingsUi } from './settingsStyles';
@@ -26,7 +26,7 @@ export default function ConnectSettingsPage() {
 
   return (
     <div className={settingsUi.centered}>
-      <PageHeader title="Connect to Phone" back fallback="/settings" />
+      <SettingsHead title="Connect to Phone" />
       <div className={settingsUi.body}>
         <section className={settingsUi.group}>
           <Toggle

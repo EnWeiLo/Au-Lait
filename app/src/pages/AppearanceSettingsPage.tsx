@@ -2,7 +2,7 @@ import { AuLaitSettings } from '@/aulait/Section';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { AudioLines, ChevronRight, Gauge, Link2, PenTool, Quote, ShieldCheck } from 'lucide-react';
 import { config } from '@/config';
-import { PageHeader } from '@/components/PageHeader';
+import { SettingsHead } from '@/aulait/Contents';
 import { useAppleSettings, type MotionQuality } from '@/data/apple/motionArt';
 import {
   checkSignatureHealth,
@@ -39,7 +39,7 @@ function SegmentedPills<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex flex-none items-center gap-0.5 rounded-pill bg-quaternary p-[3px]"
+      className="inline-flex flex-none items-center"
     >
       {options.map((option) => {
         const active = value === option.value;
@@ -50,11 +50,7 @@ function SegmentedPills<T extends string>({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(option.value)}
-            className={`rounded-pill px-3 py-1 type-callout-emphasized transition-[background-color,color,box-shadow] duration-150 ${
-              active
-                ? 'bg-page text-primary shadow-[0_1px_4px_rgb(0_0_0/0.22)]'
-                : 'text-secondary hover:text-primary'
-            }`}
+            className="au-choice"
           >
             {option.label}
           </button>
@@ -112,7 +108,7 @@ function ArtistSignatureSettings() {
         onChange={setEnabled}
       />
       {enabled && (
-        <div className="relative flex flex-col items-stretch gap-2 px-4 py-[11px] hairline-[16px]">
+        <div className="au-set-row flex-col items-stretch! gap-2">
           <div className="flex items-center gap-2">
             <span className={settingsUi.rowIcon} aria-hidden="true"><Link2 size={18} /></span>
             <input
@@ -159,7 +155,7 @@ function ArtistSignatureSettings() {
             </div>
           </div>
           {status && (
-            <p className={`pl-8 type-callout ${status.ok ? 'text-green' : 'text-destructive'}`}>
+            <p className={`type-callout ${status.ok ? 'text-green' : 'text-destructive'}`}>
               {status.text}
             </p>
           )}
@@ -181,10 +177,11 @@ export default function AppearanceSettingsPage() {
 
   return (
     <div className={settingsUi.centered}>
-      <PageHeader title="Appearance" back fallback="/settings" />
+      <SettingsHead title="Display & Lyrics" />
       <div className={settingsUi.body}>
         <AuLaitSettings />
-        <section className={`${settingsUi.group} mt-3`}>
+        <h2 className={settingsUi.sectionHeader}>Artwork</h2>
+        <section className={settingsUi.group}>
           <AppleMusicToggles />
           {motion && (
             <div className={`${settingsUi.row} gap-4`}>

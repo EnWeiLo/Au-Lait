@@ -68,7 +68,6 @@ export function PlayerBar() {
   const [catching, setCatching] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [contentHidden, setContentHidden] = useState(false);
-  const [pressed, setPressed] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const volumeHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const revealRafRef = useRef<number>(0);
@@ -154,40 +153,20 @@ export function PlayerBar() {
   }, [fullScreenPhase]);
 
   return (
-    // The side panel overlays the page; shift the pill left via transform on wide screens.
-    <div
-      className="pointer-events-none absolute right-0 bottom-(--player-bottom-offset) left-(--web-navigation-width) z-[calc(var(--z-web-chrome)-1)] flex justify-center px-5 duration-(--duration-panel) ease-panel min-[1280px]:transition-transform min-[1280px]:will-change-transform min-[1280px]:data-[panel-open=true]:-translate-x-[calc(var(--side-panel-width)/2)] max-[1279px]:transition-[padding-inline-end] max-[1279px]:data-[panel-open=true]:pe-[calc(var(--side-panel-width)+20px)] max-sm:hidden"
-      data-au-fixed
-      data-panel-open={sidePanel !== null}
-    >
-      {/* Untransformed wrapper so FullScreenPlayer always measures the resting pill bounds. */}
-      <div data-player-pill className="relative h-(--player-pill-height) w-[min(668px,100%)] rounded-pill">
+    // The foot of the window, edge to edge. The page and the side panel end at its rule (AppShell), so nothing is ever under it.
+    <div className="absolute inset-x-0 bottom-0 z-[calc(var(--z-web-chrome)-1)] h-(--player-dock) border-t border-(--au-paper)/20 bg-page max-sm:hidden" data-au-fixed>
+      <div data-player-pill className="relative size-full">
         <div
           data-pill-catching={catching || undefined}
           onAnimationEnd={() => setCatching(false)}
-          className={`glass-pill group/pill relative size-full rounded-pill px-4 ${
-            hidden ? 'pointer-events-none invisible' : 'pointer-events-auto visible'
-          } ${hasTrack ? 'cursor-pointer' : ''}`}
-          style={{
-            transform: pressed && !hidden && !catching ? 'scale(0.986)' : undefined,
-            transition: 'transform 0.24s var(--spring-soft)',
-          }}
+          className={`group/pill relative size-full px-6 ${hidden ? 'pointer-events-none invisible' : 'visible'} ${hasTrack ? 'cursor-pointer' : ''}`}
           role="region"
           aria-label="Player"
           onPointerEnter={warmFullScreenAssets}
           onFocus={warmFullScreenAssets}
-          onPointerDown={(e) => {
-            if (!hasTrack) return;
-            if ((e.target as HTMLElement).closest('button, a, input, [data-scrubber]')) return;
-            setPressed(true);
-          }}
-          onPointerUp={() => setPressed(false)}
-          onPointerCancel={() => setPressed(false)}
-          onPointerLeave={() => setPressed(false)}
           onClick={(e) => {
             if (!hasTrack) return;
             if ((e.target as HTMLElement).closest('button, a, input, [data-scrubber]')) return;
-            setPressed(false);
             setFullScreen(true);
           }}
         >
@@ -195,11 +174,11 @@ export function PlayerBar() {
             ref={pillMixRef}
             data-mix-pill
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden rounded-pill opacity-0"
+            className="pointer-events-none absolute inset-0 overflow-hidden  opacity-0"
           >
             <div
               data-mix-core
-              className="absolute inset-y-0 left-1/2 w-[58%] -translate-x-1/2 rounded-pill will-change-[transform,opacity]"
+              className="absolute inset-y-0 left-1/2 w-[58%] -translate-x-1/2  will-change-[transform,opacity]"
               style={{
                 background:
                   'radial-gradient(ellipse 68% 92% at 50% 50%, color-mix(in srgb, var(--systemPrimary) 16%, transparent) 0%, color-mix(in srgb, var(--systemPrimary) 5%, transparent) 54%, transparent 78%)',
@@ -207,7 +186,7 @@ export function PlayerBar() {
             />
             <div
               data-mix-wave
-              className="absolute inset-y-0 left-1/2 w-[96%] -translate-x-1/2 rounded-pill will-change-[transform,opacity]"
+              className="absolute inset-y-0 left-1/2 w-[96%] -translate-x-1/2  will-change-[transform,opacity]"
               style={{
                 background:
                   'radial-gradient(ellipse 52% 110% at 50% 50%, transparent 24%, color-mix(in srgb, var(--systemPrimary) 16%, transparent) 50%, color-mix(in srgb, var(--systemPrimary) 6%, transparent) 68%, transparent 84%)',
@@ -215,7 +194,7 @@ export function PlayerBar() {
             />
             <div
               data-mix-rim
-              className="absolute inset-0 rounded-pill will-change-opacity"
+              className="absolute inset-0  will-change-opacity"
               style={{
                 boxShadow:
                   'inset 0 0 0 1px color-mix(in srgb, var(--systemPrimary) 24%, transparent), inset 0 0 18px color-mix(in srgb, var(--systemPrimary) 9%, transparent)',
@@ -223,13 +202,13 @@ export function PlayerBar() {
             />
           </div>
           <div
-            className="relative z-1 grid size-full grid-cols-[184px_minmax(180px,427px)_minmax(57px,auto)] items-center"
+            className="relative z-1 grid size-full grid-cols-[minmax(184px,1fr)_minmax(180px,560px)_minmax(auto,1fr)] items-center"
             style={{
               opacity: contentHidden ? 0 : 1,
               transition: contentHidden ? 'opacity 0.08s ease-out' : 'opacity 0.2s ease-out',
             }}
           >
-        <div data-pill-transport className="mr-2 flex items-center justify-between">
+        <div data-pill-transport className="mr-2 flex w-[196px] items-center justify-between">
           <button
             className={toggle}
             aria-label="Shuffle"
@@ -269,7 +248,7 @@ export function PlayerBar() {
           </button>
         </div>
 
-        <div className="h-full min-w-0 px-4">
+        <div className="h-14 min-w-0 px-4">
           <Lcd />
         </div>
 

@@ -408,6 +408,7 @@
 
 /* Clip only horizontally so tall Indic ascenders (rasso, dirga, chandrabindu) aren't shaved off. */
 @utility truncate {
+  min-width: 0; /* `clip` leaves a flex item its full width, and the name runs over its neighbour. */
   overflow-x: clip;
   overflow-y: visible;
   text-overflow: ellipsis;

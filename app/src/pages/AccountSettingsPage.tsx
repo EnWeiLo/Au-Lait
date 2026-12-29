@@ -2,7 +2,7 @@ import { SiDiscord, SiSpotify, SiYoutubemusic } from 'react-icons/si';
 import { MdOutlineExtension } from 'react-icons/md';
 import { History, Sparkles } from 'lucide-react';
 import { config } from '@/config';
-import { PageHeader } from '@/components/PageHeader';
+import { SettingsHead } from '@/aulait/Contents';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { useDiscord } from '@/extension/useDiscord';
 import { useExtension } from '@/extension/useExtension';
@@ -45,7 +45,7 @@ export default function AccountSettingsPage() {
 
   return (
     <div className={settingsUi.centered}>
-      <PageHeader title="Account & Integrations" back fallback="/settings" />
+      <SettingsHead title="Account & Integrations" />
       <div className={settingsUi.body}>
         <section className={settingsUi.group}>
           <div className={settingsUi.integration}>

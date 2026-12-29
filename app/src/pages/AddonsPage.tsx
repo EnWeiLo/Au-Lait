@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Dialog, DialogButton, dialogField } from '@/components/Dialog';
 import { toast } from '@/state/toast';
-import { PageHeader } from '@/components/PageHeader';
+import { SettingsHead } from '@/aulait/Contents';
 import { Select } from '@/components/Select';
 import { config } from '@/config';
 import { useParty } from '@/party/listenTogether';
@@ -47,7 +47,7 @@ export default function AddonsPage() {
   if (!config.desktop) {
     return (
       <div className={settingsUi.centered}>
-        <PageHeader title="Addons" back fallback="/settings" />
+        <SettingsHead title="Addons" />
         <p className={`${settingsUi.footer} mt-5`}>Addons are available in the BitChord desktop app and the Android app.</p>
       </div>
     );
@@ -55,7 +55,7 @@ export default function AddonsPage() {
 
   return (
     <div className={settingsUi.centered}>
-      <PageHeader title="Addons" back fallback="/settings" />
+      <SettingsHead title="Addons" />
       <div className={settingsUi.body}>
         <section className={settingsUi.group}>
           <Toggle
@@ -162,7 +162,7 @@ function AddonRow({ source, first, last }: { source: AddonConfig; first: boolean
         </button>
         <input
           type="checkbox"
-          className={settingsUi.switch}
+          className={'au-switch'}
           checked={source.enabled}
           onChange={(e) => addonsEditor.setEnabled(source.id, e.currentTarget.checked)}
           aria-label={`Use ${addonName(source)}`}

@@ -1,3 +1,4 @@
+import { smallPrint } from '@/aulait/shelfNames';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useParams } from 'react-router';
 import { AlbumActions, playlistShareUrl, useTrackListControls } from '@/components/music/AlbumActions';
@@ -92,7 +93,7 @@ export default function PlaylistPage() {
       {isFetchingNextPage && <div className="flex justify-center py-5 type-callout text-secondary">Loading more songs…</div>}
       {playlist.isFetchNextPageError && <LoadMoreError onRetry={() => void fetchNextPage()} />}
       <footer className={detailFooter}>
-        <p>{header.meta}</p>
+        <p>{smallPrint(header.meta ?? '')}</p>
       </footer>
     </>
   );

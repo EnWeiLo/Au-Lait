@@ -1,5 +1,5 @@
 import { Download, Quote, Sparkles } from 'lucide-react';
-import { PageHeader } from '@/components/PageHeader';
+import { SettingsHead } from '@/aulait/Contents';
 import { Select } from '@/components/Select';
 import { setDownloadSettings, useDownloadSettings, type DownloadQuality } from '@/playback/download';
 import { Toggle } from './IntegrationSettings';
@@ -27,7 +27,7 @@ export default function DownloadsSettingsPage() {
 
   return (
     <div className={settingsUi.centered}>
-      <PageHeader title="Downloads" back fallback="/settings" />
+      <SettingsHead title="Downloads" />
       <div className={settingsUi.body}>
         <section className={settingsUi.group}>
           <label className={settingsUi.controlRow}>

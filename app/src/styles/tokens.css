@@ -37,16 +37,15 @@
   /* ---- Layout ------------------------------------------------------------ */
   --web-navigation-width: 260px;
   --body-gutter: 25px;
-  --player-pill-height: 56px;
-  --player-bottom-offset: 20px;
+  --player-dock: 72px;
   --side-panel-width: 300px;
   --mobile-top-bar-height: 52px;
   --mini-player-height: 52px;
 
   /* ---- Radii ------------------------------------------------------------- */
-  --radius-artwork-small: 5px; /* 40px track rows, horizontal lockups */
-  --radius-artwork-medium: 7px; /* square lockups */
-  --radius-artwork-large: 10px; /* album header, editorial cards */
+  --radius-artwork-small: 2px; /* 40px track rows, horizontal lockups */
+  --radius-artwork-medium: 3px; /* square lockups */
+  --radius-artwork-large: 3px; /* album header, editorial cards */
   --radius-nav-item: 8px;
   --radius-track-row: 6px;
   --radius-pill: 1000px;

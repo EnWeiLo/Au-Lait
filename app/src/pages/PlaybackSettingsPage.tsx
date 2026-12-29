@@ -1,6 +1,6 @@
-import { AudioLines, AudioWaveform, Gauge, ListMusic, MonitorSmartphone, RefreshCw, Speaker } from 'lucide-react';
+import { AudioLines, AudioWaveform, ListMusic, Music, MonitorSmartphone, RefreshCw, Speaker } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
-import { PageHeader } from '@/components/PageHeader';
+import { SettingsHead } from '@/aulait/Contents';
 import { Select } from '@/components/Select';
 import { config } from '@/config';
 import {
@@ -36,9 +36,9 @@ export default function PlaybackSettingsPage() {
   const crossfadeSec = usePlayer((s) => s.crossfadeSec);
   const automix = usePlayer((s) => s.automix);
   const automixBars = usePlayer((s) => s.automixBars);
-  const showNerdStats = usePlayer((s) => s.showNerdStats);
+  const preferMusicOnly = usePlayer((s) => s.preferMusicOnly);
   const syncSong = usePlayer((s) => s.syncSong);
-  const { setAutoplay, setCrossfade, setAutomix, setAutomixBars, setShowNerdStats, setSyncSong } = usePlayer.getState();
+  const { setAutoplay, setCrossfade, setAutomix, setAutomixBars, setPreferMusicOnly, setSyncSong } = usePlayer.getState();
   const automixWarning = useTurnOnAutomix();
 
   const settings = useDesktopSettings();
@@ -120,7 +120,7 @@ export default function PlaybackSettingsPage() {
 
   return (
     <div className={settingsUi.centered}>
-      <PageHeader title="Playback" back fallback="/settings" />
+      <SettingsHead title="Playback" />
       <div className={settingsUi.body}>
         <section className={settingsUi.group}>
           <Toggle
@@ -188,11 +188,11 @@ export default function PlaybackSettingsPage() {
             </label>
           )}
           <Toggle
-            label="Show Stats for Nerds"
-            detail="Codec, bitrate and sample rate under the artist in the full-screen player, and what Automix is doing."
-            icon={<Gauge size={18} />}
-            checked={showNerdStats}
-            onChange={setShowNerdStats}
+            label="Prefer Music Only"
+            detail="Music videos play their catalogue song, without the picture. Off in Listen Together, where everyone hears the same cut."
+            icon={<Music size={18} />}
+            checked={preferMusicOnly}
+            onChange={setPreferMusicOnly}
           />
           <Toggle
             label="Sync Song"

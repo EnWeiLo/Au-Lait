@@ -130,12 +130,12 @@ export function ShelfScroller({
 /** A shelf's title, a link with a chevron when there's a page behind it. */
 export function ShelfTitle({ title, to, className }: { title: string; to?: string | null; className?: string }) {
   return (
-    <div className={className ?? shelfHeader}>
+    <div className={`au-head ${className ?? shelfHeader}`}>
       <h2 className="type-title-2-emphasized">
         {to ? (
           <PrefetchLink to={to} className="group/title inline-flex items-center gap-0.5">
             {title}
-            <ChevronRight size={18} strokeWidth={2.6} className="text-secondary group-hover/title:text-primary" />
+            <i className="au-more" aria-hidden="true" />
           </PrefetchLink>
         ) : (
           title
@@ -192,7 +192,7 @@ export function ShelfView({ shelf }: { shelf: Shelf }) {
   return (
     <section className={shelfSection} aria-label={shelf.title}>
       <ShelfTitle title={shelfName(shelf.title)} to={shelf.seeAll ? browseHref(shelf.seeAll) : null} />
-      <ShelfScroller key={shelf.items.length} kind={shelf.layout}>
+      <ShelfScroller key={shelf.items.length} kind={shelf.layout} className={shelf.layout === 'tracks' ? 'au-names' : ''}>
         {shelf.items.map((item, i) => (
           <li key={`${item.id}-${i}`}>{renderItem(shelf, item)}</li>
         ))}

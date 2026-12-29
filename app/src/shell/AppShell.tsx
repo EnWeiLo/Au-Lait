@@ -33,8 +33,8 @@ import { useRouteMemoryAndScroll } from './navigationMemory';
 const mobile = isMobileBrowser();
 
 /**
- * The app frame (report §1): glass sidebar, the scrolling page, the floating
- * player pill, the side panel, and the bottom band when there is one.
+ * The app frame (report §1): glass sidebar, the scrolling page, the
+ * player along the foot of the window, the side panel, and the bottom band when there is one.
  */
 /** Separate component so phase changes do not re-render the shell or active page. */
 function FullScreenHost() {
@@ -146,7 +146,7 @@ export function AppShell() {
       <div ref={canvasRef} className="relative min-h-0 overflow-hidden">
         <div
           ref={depthRef}
-          className="absolute inset-0 origin-center overflow-hidden bg-page [contain:strict]"
+          className="absolute inset-x-0 top-0 bottom-(--player-dock) origin-center overflow-hidden bg-page [contain:strict] max-sm:bottom-0"
           style={{
             transform: 'translate3d(0, 0, 0) scale(1)',
             opacity: 1,
@@ -161,7 +161,7 @@ export function AppShell() {
             id="scrollable-page"
             className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain pl-(--web-navigation-width) will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in max-sm:pt-(--mobile-top-bar-height) max-sm:pl-0"
           >
-            <div ref={contentRef} className="min-h-full pb-[calc(var(--player-pill-height)+var(--player-bottom-offset)+40px)]">
+            <div ref={contentRef} className="min-h-full pb-10">
               <Outlet />
             </div>
           </main>

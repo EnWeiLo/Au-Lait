@@ -17,7 +17,7 @@ interface MenuProps {
   children: ReactNode;
 }
 
-const MENU_RADIUS = 16;
+const MENU_RADIUS = 5;
 
 function originFor(placement: MenuPlacement): string {
   if (placement === 'above-start') return 'bottom left';

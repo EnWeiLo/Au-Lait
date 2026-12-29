@@ -1,3 +1,4 @@
+import { smallPrint } from '@/aulait/shelfNames';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { PauseIcon, PlayIcon } from '@/components/icons/Transport';
 import type { MusicItem } from '@/data/music/types';
@@ -22,7 +23,7 @@ const overlayLink = 'absolute inset-0 z-1 rounded-[inherit]';
 /** Artist names as links where YouTube links them, else the given subtitle. */
 function Byline({ item }: { item: MusicItem }) {
   const linked = item.artists.some((a) => a.id);
-  if (!linked || item.kind === 'album' || item.kind === 'playlist') return <>{item.subtitle}</>;
+  if (!linked || item.kind === 'album' || item.kind === 'playlist') return <>{item.kind === 'song' ? item.subtitle : smallPrint(item.subtitle)}</>;
   return (
     <>
       {item.artists.map((artist, i) => {
@@ -136,7 +137,7 @@ export function VideoLockup({ item, width = 300 }: { item: MusicItem; width?: nu
           <span>{item.title}</span>
           {item.explicit && <ExplicitBadge />}
         </div>
-        <div className={subtitle}>{item.subtitle}</div>
+        <div className={subtitle}>{smallPrint(item.subtitle)}</div>
       </div>
     </div>
   );

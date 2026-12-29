@@ -1,5 +1,5 @@
 import { config } from '@/config';
-import { PageHeader } from '@/components/PageHeader';
+import { SettingsHead } from '@/aulait/Contents';
 import { useDiscord } from '@/extension/useDiscord';
 import { DiscordIntegration, DiscordSettings } from './IntegrationSettings';
 import { settingsUi } from './settingsStyles';
@@ -9,7 +9,7 @@ export default function DiscordSettingsPage() {
   const status = useDiscord();
   return (
     <div className={settingsUi.centered}>
-      <PageHeader title="Discord" back fallback="/settings" />
+      <SettingsHead title="Discord" />
       <div className={settingsUi.body}>
         <section className={settingsUi.group}>
           <div className={settingsUi.integrationPlain}>
