@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<meta charset="utf-8" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Au Lait</title>
+<style>html { background: #000 }</style>
+<script>
+  var at = location.pathname.match(/^\/([^/]+)\/(?:play\/)?(.*)$/);
+  location.replace(at ? '/' + at[1] + '/play/?to=' + encodeURIComponent(at[2] + location.search + location.hash) : '/');
+</script>
+</html>

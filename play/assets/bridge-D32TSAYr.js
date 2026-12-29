@@ -1,0 +1,1 @@
+import{t as e}from"./queryClient-DcTP8JlY.js";import{t}from"./useExtension-CfEWMRLX.js";function n(){return e.getQueryData(t)?.bridge??null}var r=n=>!!e.getQueryData(t)?.info.capabilities.includes(n);export{r as n,n as t};

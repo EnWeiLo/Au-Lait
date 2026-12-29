@@ -1,0 +1,1 @@
+import{g as e}from"./queryClient-DcTP8JlY.js";var t=e();function n({checked:e,onChange:n,disabled:r=!1}){return(0,t.jsx)(`input`,{type:`checkbox`,role:`switch`,className:`au-switch`,checked:e,disabled:r,onChange:e=>n(e.currentTarget.checked)})}export{n as t};
