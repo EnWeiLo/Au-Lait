@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -303,6 +304,26 @@ private fun <T> Choices(of: List<Pair<T, String>>, picked: T, onPick: (T) -> Uni
     }
 }
 
+/**
+ * One line's page for a card, made to stay inside [room]: how small it has to be
+ * drawn, and how far down. The setter fills a screen and doesn't mind running
+ * over; a card has the song's name standing right under it. On the [floor] the
+ * words stand as low as they can, for there is a picture above them.
+ */
+internal fun cardPage(measurer: TextMeasurer, serif: FontFamily, density: Density, room: Size, song: Int, firm: Boolean, line: LyricLine, index: Int, floor: Boolean): Triple<LyricPage, Float, Float> {
+    val clear = with(density) { 10.dp.toPx() }
+    var k = 1f
+    while (true) {
+        val page = MagazineSetter(measurer, serif, density, Size(room.width / k, room.height), song, firm = firm, grand = true).set(line, index, false, null)
+        val tall = (page.bounds.bottom - page.bounds.top) * k
+        if (tall <= room.height - clear || k < 0.4f) {
+            val lowest = room.height - clear - page.bounds.bottom * k
+            return Triple(page, k, if (floor) lowest else minOf(maxOf(0f, -page.bounds.top * k), lowest))
+        }
+        k *= 0.93f
+    }
+}
+
 /** Several lines stand as a verse, as large as the room lets them all be at once. */
 internal fun verse(measurer: TextMeasurer, serif: FontFamily, density: Density, lines: List<LyricLine>, room: Size): List<Pair<TextLayoutResult, Float>> {
     fun at(sp: Int): List<TextLayoutResult> = lines.map {
@@ -359,20 +380,18 @@ internal fun Card(card: CardWords, art: String?, tone: SleeveTone, paper: CardPa
                 val shade = if (lit) Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 2f), 24f) else null
                 val one = card.lines.singleOrNull()
                 if (one != null) {
-                    val page = remember(card, size, density, lit) {
-                        MagazineSetter(measurer, serif, density, size, card.song.videoId.hashCode(), firm = lit, grand = true).set(one, card.index, false, null)
-                    }
-                    // In the dark at the foot of a picture the words stand on the floor, not in the light.
-                    val drop = if (fade == null) 0f else (size.height - page.bounds.bottom - with(density) { 10.dp.toPx() }).coerceAtLeast(0f)
+                    val (page, k, drop) = remember(card, size, density, lit) { cardPage(measurer, serif, density, size, card.song.videoId.hashCode(), lit, one, card.index, floor = fade != null) }
                     Canvas(Modifier.fillMaxSize()) {
-                        page.rule?.let { (a, b) -> drawLine(Ink.Paper.copy(alpha = 0.55f), a + Offset(0f, drop), b + Offset(0f, drop), density.density * 0.7f) }
-                        for (g in page.glyphs) drawText(g.layout, Ink.Paper, Offset(g.x, g.y + drop), g.alpha, shade)
+                        withTransform({ translate(0f, drop); scale(k, k, Offset.Zero) }) {
+                            page.rule?.let { (a, b) -> drawLine(Ink.Paper.copy(alpha = 0.55f), a, b, density.density * 0.7f / k) }
+                            for (g in page.glyphs) drawText(g.layout, Ink.Paper, Offset(g.x, g.y), g.alpha, shade)
+                        }
                     }
                 } else {
                     val edge = with(density) { 26.dp.toPx() }
                     val set = remember(card, size, density) { verse(measurer, serif, density, card.lines, Size(size.width - edge * 2, size.height)) }
                     val tall = set.lastOrNull()?.let { (r, y) -> y + r.size.height } ?: 0f
-                    val top = if (fade == null) (size.height - tall) / 2 else size.height - tall - with(density) { 10.dp.toPx() }
+                    val top = (size.height - tall - with(density) { 10.dp.toPx() }).let { if (fade == null) minOf(it, (size.height - tall) / 2) else it }
                     Canvas(Modifier.fillMaxSize()) { for ((r, y) in set) drawText(r, Ink.Paper, Offset(edge, top + y), 0.96f, shade) }
                 }
             }
