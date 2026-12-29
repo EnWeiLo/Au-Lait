@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -79,6 +80,7 @@ import com.music.bitchord.ui.graphics.forPixelAccess
 import com.music.bitchord.ui.graphics.toImageBitmap
 import com.music.bitchord.ui.theme.Ink
 import com.music.bitchord.ui.theme.stableStatusBarInsets
+import kotlin.math.roundToInt
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
@@ -241,7 +243,13 @@ internal fun SleevePage(
         val full = open && sharp
         val middle = if (wide) h * 0.62f else w * 0.78f
         val aspect by PlayerPlatform.host.musicVideoAspect.collectAsStateWithLifecycle()
-        val shape = aspect.coerceIn(0.5f, 2.6f)
+        // The shape of what is on it, without the black it may have come in.
+        val bars = remember(song.videoId) { Bars.of(song.videoId) }
+        var crop by remember(song.videoId) { mutableStateOf(bars.crop) }
+        val cut = if (film != null) crop else Crop.None
+        val shape = (aspect * (1f - cut.x * 2f) / (1f - cut.y * 2f)).coerceIn(0.5f, 2.8f)
+        val cutX by animateFloatAsState(cut.x, tween(760, easing = GLIDE), label = "sleeveCutX")
+        val cutY by animateFloatAsState(cut.y, tween(760, easing = GLIDE), label = "sleeveCutY")
         // Where a film stands, with somebody there and without.
         fun screen(alone: Boolean): Spot = when {
             wide && alone && short -> min(w, h * shape).let { Spot((w - it) / 2f, (h - it / shape) / 2f, it, it / shape) }
@@ -251,7 +259,7 @@ internal fun SleevePage(
         }
         val whole = if (wide) Spot(0.dp, 0.dp, h, h) else Spot(0.dp, ((h - w) * 0.34f).coerceAtLeast(0.dp), w, w)
         val goal = when {
-            film != null -> if (filled) Spot(0.dp, 0.dp, w, h) else screen(bare)
+            film != null -> if (filled) min(w, h * shape).let { Spot((w - it) / 2f, (h - it / shape) / 2f, it, it / shape) } else screen(bare)
             full -> whole
             open -> Spot((w - middle) / 2f, (h - middle - 76.dp) / 2f, middle, middle)
             tucked -> Spot(24.dp, top + 22.dp, 84.dp, 84.dp)
@@ -290,8 +298,17 @@ internal fun SleevePage(
         val context = LocalPlatformContext.current
         val density = LocalDensity.current
         val here = { with(density) { Rect(Offset(coverX.value.toPx(), coverY.value.toPx()), Size(coverW.value.toPx(), coverH.value.toPx())) } }
+        val frame = remember { IntArray(Bars.W * Bars.H) }
+        var glances by remember(song.videoId) { mutableIntStateOf(0) }
         if (film != null) AuraLight(
-            here, { PlayerPlatform.host.glanceAtMusicVideo(it, Aura.EYE_W, Aura.EYE_H) },
+            here, { into ->
+                PlayerPlatform.host.glanceAtMusicVideo(frame, Bars.W, Bars.H).also { there ->
+                    if (there) {
+                        if (moving && glances++ % 5 == 0) { bars.see(frame); crop = bars.crop }
+                        Bars.shrink(frame, crop, into)
+                    }
+                }
+            },
             live = true, still = !moving, manner = AuraManner.Light, mark = song.videoId, shown = !filled,
         ) else AuraLight(
             here, { glanceAtCover(context, url, it) },
@@ -372,7 +389,15 @@ internal fun SleevePage(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            film?.invoke(Modifier.fillMaxSize())
+            // Larger than its place by what is left off, and a hair more, so that no edge of it shows.
+            film?.invoke(
+                Modifier.layout { measurable, c ->
+                    val fw = (c.maxWidth / (1f - cutX * 2f)).roundToInt() + 2
+                    val fh = (c.maxHeight / (1f - cutY * 2f)).roundToInt() + 2
+                    val placeable = measurable.measure(Constraints.fixed(fw, fh))
+                    layout(c.maxWidth, c.maxHeight) { placeable.place((c.maxWidth - fw) / 2, (c.maxHeight - fh) / 2) }
+                },
+            )
         }
 
         if (film != null) {

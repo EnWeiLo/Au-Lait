@@ -540,7 +540,7 @@ internal fun InkPlayer(
                 song = song, url = rememberRemoteArtworkUrl(song), bare = alone,
                 open = !film && alone && (lull || (arriving && clear)),
                 film = if (!film) null else { m ->
-                    MusicVideoSurface(song.videoId, fit = filled, onRenderedChanged = {}, modifier = m)
+                    MusicVideoSurface(song.videoId, fit = false, onRenderedChanged = {}, modifier = m)
                 },
                 filled = filled,
                 onFilm = {
@@ -553,7 +553,7 @@ internal fun InkPlayer(
                 onCover = { song.albumId?.let(onOpenAlbum) },
                 onHoldCover = { haptics.play(Haptic.Select); Ink.toggle() },
                 buttons = {
-                    if (film) VideoQualityBox { haptics.play(Haptic.Tap); showQuality = true }
+                    if (film) InkQuality { haptics.play(Haptic.Tap); showQuality = true }
                     if (signedIn || song.usesDeviceLikes(signedIn)) {
                         val liked = likeStatus == LikeStatus.LIKE
                         InkButton(
@@ -1101,6 +1101,22 @@ internal fun InkButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(if (filled) InkGlyphs.solidStar else InkGlyphs.named(name), null, Modifier.size(size), Ink.Paper)
+    }
+}
+
+/** A film's quality, written among the icons as one more line. */
+@Composable
+private fun InkQuality(onClick: () -> Unit) {
+    val quality by PlayerPlatform.host.musicVideoQuality.collectAsStateWithLifecycle()
+    if (quality.heights.size < 2) return
+    Box(
+        Modifier.height(46.dp).widthIn(min = 46.dp).clickable(remember { MutableInteractionSource() }, null, onClick = onClick).padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            quality.selected()?.let(::videoQualityLabel) ?: "Auto",
+            color = Ink.Paper, maxLines = 1, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, letterSpacing = 0.3.sp),
+        )
     }
 }
 
