@@ -254,10 +254,17 @@ function tide(image: HTMLImageElement, ratio: number): HTMLCanvasElement {
 }
 
 // ---- To take away ----
-const RAW = 'https://raw.githubusercontent.com/EnWeiLo/BitChord';
+const REPOS = ['Au-Lait', 'BitChord'].map((name) => `https://raw.githubusercontent.com/EnWeiLo/${name}`);
 interface Phone { version: string; apks: Record<string, { file: string; size: number }> }
 interface Desk { version: string; name: string; size: number; sha256: string; parts: string[] }
-const newest = async <T>(branch: string): Promise<T | null> => fetch(`${RAW}/${branch}/update.json`, { cache: 'no-cache' }).then((r) => (r.ok ? (r.json() as Promise<T>) : null)).catch(() => null);
+/** The newest there is on [branch], and where its files are; by the repository's name, or the one it had. */
+async function newest<T>(branch: string): Promise<(T & { at: string }) | null> {
+  for (const repo of REPOS) {
+    const found = await fetch(`${repo}/${branch}/update.json`, { cache: 'no-cache' }).then((r) => (r.ok ? (r.json() as Promise<T>) : null)).catch(() => null);
+    if (found) return { ...found, at: `${repo}/${branch}` };
+  }
+  return null;
+}
 const mb = (bytes: number) => `${Math.round(bytes / 1e6)} MB`;
 
 async function downloads(): Promise<void> {
@@ -265,7 +272,7 @@ async function downloads(): Promise<void> {
   const apk = phone?.apks['arm64-v8a'];
   if (phone && apk) {
     const a = $<HTMLAnchorElement>('#apk');
-    a.href = `${RAW}/olei-update/${apk.file}`;
+    a.href = `${phone.at}/${apk.file}`;
     $('em', a).textContent = `${phone.version}・${mb(apk.size)}`;
   }
   const button = $<HTMLButtonElement>('#exe');
@@ -280,7 +287,7 @@ async function downloads(): Promise<void> {
       const all: Uint8Array<ArrayBuffer>[] = [];
       let have = 0;
       for (const part of desk.parts) {
-        const r = await fetch(`${RAW}/olei-pc-update/${part}`);
+        const r = await fetch(`${desk.at}/${part}`);
         if (!r.ok || !r.body) throw new Error(String(r.status));
         for (let reader = r.body.getReader(); ;) {
           const { done, value } = await reader.read();

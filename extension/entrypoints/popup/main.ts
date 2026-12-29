@@ -12,7 +12,6 @@ import {
 } from '@bitchord/shared/bridge';
 
 declare const __SITE_ORIGINS__: string[];
-declare const __SITE_PATHS__: string[];
 
 /** The popup asks the background, like the page does, so both see one state. */
 async function call<M extends BridgeMethod>(method: M, params: ParamsOf<M>): Promise<ResultOf<M>> {
@@ -194,7 +193,8 @@ function setDiscord(state: DiscordState): void {
 
 document.getElementById('version')!.textContent = `${browser.runtime.getManifest().version}`;
 const site = document.getElementById('site') as HTMLAnchorElement;
-site.href = `${__SITE_ORIGINS__[0]}${__SITE_PATHS__[0]}`;
+site.href = `${__SITE_ORIGINS__[0]}/BitChord/`;
+void browser.storage.local.get('aulait.home').then((was) => { if (typeof was['aulait.home'] === 'string') site.href = was['aulait.home']; });
 
 render();
 call('yt.authState', {})

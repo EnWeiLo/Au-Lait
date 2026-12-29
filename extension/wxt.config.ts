@@ -33,7 +33,7 @@ export default defineConfig({
   manifest: ({ browser }) => ({
     name: 'Au Lait',
     description: '讓 Au Lait 網頁版能播放音樂、找歌詞。',
-    homepage_url: SITE_ORIGINS[0] + SITE_PATHS[0],
+    homepage_url: 'https://github.com/EnWeiLo/BitChord',
     // `cookies` reads the YouTube session for signed-in requests (phase 5);
     // the cookies themselves never leave the extension (lib/ytAuth.ts).
     // `scripting` reads the Discord token from a discord.com tab, and only on

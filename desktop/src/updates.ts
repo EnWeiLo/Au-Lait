@@ -6,7 +6,7 @@ import { chmod, copyFile, rename, rm } from 'node:fs/promises';
 import { once } from 'node:events';
 import { join } from 'node:path';
 import { openExternally } from './windows';
-import { offered, PAGE, readOwn, UPDATE_BASE, type OwnRelease } from './aulait/release';
+import { offered, PAGE, readOwn, UPDATE_BASES, type OwnRelease } from './aulait/release';
 import type { AvailableUpdate, InstallKind } from './updateRelease';
 
 /**
@@ -73,8 +73,12 @@ const NOTES_TTL_MS = 10 * 60 * 1000;
 
 async function ownRelease(): Promise<OwnRelease | null> {
   // raw.githubusercontent.com keeps an answer for five minutes unless the address is new.
-  const response = await net.fetch(`${UPDATE_BASE}update.json?t=${Date.now()}`, { cache: 'no-store' });
-  return response.ok ? readOwn(await response.json()) : null;
+  for (const base of UPDATE_BASES) {
+    const response = await net.fetch(`${base}update.json?t=${Date.now()}`, { cache: 'no-store' });
+    const release = response.ok ? readOwn(await response.json()) : null;
+    if (release) return { ...release, base };
+  }
+  return null;
 }
 
 async function versionNotes(): Promise<VersionNotes | null> {

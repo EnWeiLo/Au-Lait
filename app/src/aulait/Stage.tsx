@@ -318,13 +318,14 @@ export function Stage() {
     return () => computer.keepAwake(false);
   }, [alone, playing]);
   // Left alone it sinks to a night light, and never holds quite still: no pixel is asked to burn all night.
+  const dims = useLook((s) => s.dims);
   const [deep, setDeep] = useState(false);
   const [step, setStep] = useState(0);
   useEffect(() => {
-    if (!alone || !oled) return setDeep(false);
+    if (!alone || !oled || !dims) return setDeep(false);
     const t = setTimeout(() => setDeep(true), 30_000);
     return () => clearTimeout(t);
-  }, [alone, oled]);
+  }, [alone, oled, dims]);
   useEffect(() => { const t = setInterval(() => setStep((n) => n + 1), 55_000); return () => clearInterval(t); }, []);
 
   // ---- The words ----
@@ -478,7 +479,7 @@ export function Stage() {
           <div
             ref={plate}
             className="au-cover"
-            style={{ ...rectStyle(cover), transition: `left ${move}, top ${move}, width ${move}, height ${move}, opacity 1s`, opacity: oled && alone && !open && !film ? 0.62 : 1, boxShadow: oled || full ? 'none' : '0 18px 60px rgb(0 0 0 / 0.42)', background: film ? '#000' : 'var(--au-base)' }}
+            style={{ ...rectStyle(cover), transition: `left ${move}, top ${move}, width ${move}, height ${move}, opacity 1s`, opacity: dims && oled && alone && !open && !film ? 0.62 : 1, boxShadow: oled || full ? 'none' : '0 18px 60px rgb(0 0 0 / 0.42)', background: film ? '#000' : 'var(--au-base)' }}
             onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); if (!film) setLook({ sleeve: !sleeve }); }}
             onDoubleClick={() => { if (film) setFilled(!filled); }}
             title={alone ? undefined : film ? '點兩下放大到滿版' : '按右鍵切換純黑／唱片內頁'}
@@ -504,7 +505,7 @@ export function Stage() {
               : oled
               ? alone ? { left: home.x + small + small * 0.24, top: home.y, height: small, maxWidth: '50%' } : wide ? { left: columnX, top: columnY + plateH + 16, width: column } : { left: home.x + home.w + 20, top: home.y, height: home.h, width: W - home.x - home.w - 44 }
               : tucked ? { left: 126, top: 62, right: 24 } : { left: home.x, top: home.y + home.h + 16, width: home.w }),
-            opacity: open || filled ? 0 : oled && alone ? 0.55 : 1, pointerEvents: filled ? 'none' : undefined, '--au-t': open ? '0.3s' : '1s', '--au-d': open ? '0s' : '0.5s',
+            opacity: open || filled ? 0 : dims && oled && alone ? 0.55 : 1, pointerEvents: filled ? 'none' : undefined, '--au-t': open ? '0.3s' : '1s', '--au-d': open ? '0s' : '0.5s',
           } as Style}
         >
           {film && alone ? <div className="flex min-w-0 items-baseline gap-3"><span className="au-serif truncate text-[16px] font-semibold">{title}</span><span className="truncate text-[13px] opacity-70">{artist}</span></div> : oled && alone ? <div className="min-w-0"><div className="au-serif truncate font-semibold" style={{ fontSize: caption, lineHeight: 1.36 }}>{title}</div><div className="truncate opacity-70" style={{ fontSize: caption * 0.68, lineHeight: 1.5 }}>{artist}</div></div> : (

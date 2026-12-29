@@ -1,8 +1,8 @@
 /** The web player's production origin. */
 export const PRODUCTION_ORIGIN = 'https://enweilo.github.io';
 
-/** Its folders there. The origin is shared with everything else its owner hosts, which is not answered. */
-export const SITE_PATHS = ['/BitChord/', '/au-lait/'];
+/** Its folder there, by either name its repository has gone by, in lower case. The origin is shared with everything else its owner hosts, which is not answered. */
+export const SITE_PATHS = ['/au-lait/', '/bitchord/'];
 
 /** The Vite dev server (app/vite.config.ts pins the port). */
 const DEV_ORIGIN = 'http://localhost:5173';

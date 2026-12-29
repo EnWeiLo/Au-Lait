@@ -1,3 +1,4 @@
+import { ROOT } from '@/config';
 import type { LyricLine } from '@/lyrics/model';
 import { useLook } from './look';
 
@@ -30,7 +31,7 @@ export function readTables(text: string): void {
 /** The tables, fetched once. Without them nothing is converted. */
 export function chineseReady(): Promise<void> {
   if (tables || !useLook.getState().traditional) return Promise.resolve();
-  opening ??= fetch(`${import.meta.env.BASE_URL}aulait/st.txt`)
+  opening ??= fetch(`${ROOT}aulait/st.txt`)
     .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
     .then(readTables)
     .catch(() => { opening = null; });

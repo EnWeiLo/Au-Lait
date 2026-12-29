@@ -14,6 +14,8 @@ interface Saved {
   traditional: boolean;
   /** Never the same song twice over in a shuffle or on the radio. */
   repeats: boolean;
+  /** What nobody is touching is turned down after a while. A sleep timer dims all the same. */
+  dims: boolean;
 }
 interface LookState extends Saved {
   /** What BitChord's own parts ask for how to be drawn; there is no other way any more. */
@@ -22,7 +24,7 @@ interface LookState extends Saved {
 }
 
 const KEY = 'aulait:look';
-const DEFAULTS: Saved = { sleeve: false, opening: true, notes: true, traditional: true, repeats: true };
+const DEFAULTS: Saved = { sleeve: false, opening: true, notes: true, traditional: true, repeats: true, dims: true };
 
 function load(): Saved {
   try {
@@ -41,9 +43,15 @@ export const useLook = create<LookState>()((set, get) => ({
   ...load(),
   set: (change) => {
     set(change);
-    const { sleeve, opening, notes, traditional, repeats } = get();
-    localStorage.setItem(KEY, JSON.stringify({ sleeve, opening, notes, traditional, repeats }));
+    const { sleeve, opening, notes, traditional, repeats, dims } = get();
+    localStorage.setItem(KEY, JSON.stringify({ sleeve, opening, notes, traditional, repeats, dims }));
+    marked(dims);
   },
 }));
 
+/** The bars that stand in one place all day are let down too, by the style sheet. */
+function marked(dims: boolean) {
+  if (typeof document !== 'undefined') document.documentElement.toggleAttribute('data-lit', !dims);
+}
 if (typeof document !== 'undefined') document.documentElement.dataset.oled = '';
+marked(useLook.getState().dims);

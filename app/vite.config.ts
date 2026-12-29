@@ -28,9 +28,11 @@ function requirePartyServer(mode: string): void {
 
 export default defineConfig(({ command, mode }) => {
   if (command === 'build') requirePartyServer(mode);
+  const site = process.env.AULAIT_SITE === '1';
   return {
-    // The folder it is served from: the desktop app has the root, the site one of its own.
-    base: process.env.AULAIT_BASE ?? '/',
+    // The desktop app has the root. The site is served from a folder named for its repository,
+    // which may be renamed: it finds out as it opens.
+    base: site ? './' : '/',
     plugins: [mode !== 'test' && chinese(), react(), tailwindcss()],
     define: {
       // What the site says it is; the desktop app says so itself.

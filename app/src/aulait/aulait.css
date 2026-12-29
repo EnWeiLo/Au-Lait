@@ -87,8 +87,8 @@
 :root[data-oled] .liquid-glass::before { display: none; }
 :root[data-oled] h1, :root[data-oled] h2 { font-family: var(--au-serif); font-weight: 300; letter-spacing: 0.01em; }
 /* What stands in one place all day is let down a little, and comes up when it is reached for. */
-:root[data-oled] [data-au-fixed] { opacity: 0.72; transition: opacity 0.9s ease; }
-:root[data-oled] [data-au-fixed]:hover, :root[data-oled] [data-au-fixed]:focus-within, :root[data-oled] [data-au-fixed][data-panel-open='true'] { opacity: 1; transition-duration: 0.2s; }
+:root[data-oled]:not([data-lit]) [data-au-fixed] { opacity: 0.72; transition: opacity 0.9s ease; }
+:root[data-oled]:not([data-lit]) :is([data-au-fixed]:hover, [data-au-fixed]:focus-within, [data-au-fixed][data-panel-open='true']) { opacity: 1; transition-duration: 0.2s; }
 
 /* ---- The playing page ---- */
 .au-stage { color: var(--au-paper); transition: --au-base 2s ease, --au-glow 2s ease, --au-deep 2s ease, opacity 0.42s ease; animation: au-in 0.42s ease both; }

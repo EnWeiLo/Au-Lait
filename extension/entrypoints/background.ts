@@ -31,10 +31,14 @@ function originOf(sender: Browser.runtime.MessageSender): string | null {
   }
 }
 
+let home = '';
 function allowed(sender: Browser.runtime.MessageSender): boolean {
   const origin = originOf(sender);
   const path = sender.url ? new URL(sender.url).pathname : '/';
-  return !!origin && ((ALLOWED_ORIGINS.has(origin) && __SITE_PATHS__.some((p) => path.startsWith(p))) || (origin === OWN_ORIGIN && sender.id === browser.runtime.id));
+  const site = !!origin && ALLOWED_ORIGINS.has(origin) && __SITE_PATHS__.some((p) => path.toLowerCase().startsWith(p));
+  // Where the popup's link goes.
+  if (site && home !== (home = `${origin}${path.split('/').slice(0, 2).join('/')}/`)) void browser.storage.local.set({ 'aulait.home': home });
+  return !!origin && (site || (origin === OWN_ORIGIN && sender.id === browser.runtime.id));
 }
 
 const handle = createDispatcher({
