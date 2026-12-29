@@ -125,7 +125,6 @@
     <string name="spotify">Spotify</string>
     <string name="spotify_connect_subtitle">Logga in för att ladda dina spellistor. Uppspelning sker via YouTube Music.</string>
     <string name="spotify_sign_in">Logga in med Spotify</string>
-    <string name="spotify_use_spdc_token">Använd sp_dc-token</string>
     <string name="spotify_disconnect">Koppla från</string>
     <string name="spotify_empty_playlists">Inga spellistor på det här kontot</string>
     <string name="spotify_empty_tracks">Den här spellistan har inga spår</string>
@@ -686,10 +685,6 @@
     <string name="upgrade_length_slack_subtitle">Maximal längdskillnad som tillåts för en ersättningsström</string>
     <string name="upgrade_length_slack_footer">En större tolerans accepterar fler källmatcher; en mindre är striktare. Standard är 5 sekunder.</string>
     <string name="seconds_short">%1$d s</string>
-    <string name="spdc_token">sp_dc-token</string>
-    <string name="spotify_canvas_setup">Ställ in Spotify</string>
-    <string name="spotify_canvas_setup_description">För att använda Spotify Canvas, ange din Spotify sp_dc-cookie.</string>
-    <string name="spotify_canvas_setup_steps">1. Logga in på open.spotify.com i en webbläsare.\n2. Öppna Utvecklarverktyg, sedan Application och Cookies.\n3. Kopiera värdet av sp_dc-cookien.\n4. Klistra in det nedan.</string>
     <string name="spotify_canvas_auto_hide">Dölj spelarkontroller automatiskt</string>
     <string name="spotify_canvas_auto_hide_subtitle">Fäll ihop halvspelaren efter 5 sekunder medan Spotify Canvas spelas</string>
     <string name="prioritize_spotify_canvas">Prioritera Spotify Canvas</string>

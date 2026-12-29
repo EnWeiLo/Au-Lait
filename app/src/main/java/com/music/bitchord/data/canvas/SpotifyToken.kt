@@ -74,11 +74,15 @@ object SpotifyToken {
     private data class SessionInfo(val clientVersion: String, val deviceId: String)
     private data class HarvestedToken(val token: String, val expiresAt: Long, val clientId: String?)
 
+    /** Spotify's player came up signed out although it was given the cookie: the session has run out. */
+    val expired = kotlinx.coroutines.flow.MutableStateFlow(false)
+
     fun init(context: Context) {
         appContext = context.applicationContext
     }
 
     fun invalidate() {
+        expired.value = false
         cachedAccessToken = null
         accessTokenExpiresAtMs = 0L
         cachedClientId = null
@@ -120,6 +124,7 @@ object SpotifyToken {
                 return@withLock null
             }
 
+            expired.value = false
             cachedAccessToken = harvested.token
             accessTokenExpiresAtMs = harvested.expiresAt
             harvested.clientId?.let { cachedClientId = it }
@@ -167,6 +172,7 @@ object SpotifyToken {
         // WebView's JavaBridge thread: an AtomicReference, so the origin check
         // never sees a stale URL.
         val pageUrl = java.util.concurrent.atomic.AtomicReference<String?>(null)
+        val bridge = TokenBridge(deferred) { pageUrl.get() }
         var webView: WebView? = null
         return try {
             webView = WebView(context).apply {
@@ -174,7 +180,7 @@ object SpotifyToken {
                 settings.domStorageEnabled = true
                 settings.userAgentString = CANVAS_UA
                 cookieManager.setAcceptThirdPartyCookies(this, true)
-                addJavascriptInterface(TokenBridge(deferred) { pageUrl.get() }, BRIDGE_NAME)
+                addJavascriptInterface(bridge, BRIDGE_NAME)
                 webChromeClient = QuietWebChromeClient()
 
                 webViewClient = object : WebViewClient() {
@@ -198,7 +204,10 @@ object SpotifyToken {
                 loadUrl("https://open.spotify.com/")
             }
 
-            withTimeoutOrNull(HARVEST_TIMEOUT_MS) { deferred.await() }
+            withTimeoutOrNull(HARVEST_TIMEOUT_MS) { deferred.await() }.also {
+                // Only a player that did answer, and never but as nobody, says so.
+                if (it == null && bridge.nobody && AppSettings.spotifySpdcToken.value == cookie) expired.value = true
+            }
         } catch (e: Exception) {
             Log.w(TAG, "token harvest threw: ${e.message}")
             null
@@ -216,6 +225,9 @@ object SpotifyToken {
         private val deferred: CompletableDeferred<HarvestedToken?>,
         private val pageUrl: () -> String?,
     ) {
+        @Volatile var nobody = false
+            private set
+
         @JavascriptInterface
         fun onTokenPayload(payload: String?) {
             if (payload.isNullOrBlank() || deferred.isCompleted) return
@@ -230,6 +242,7 @@ object SpotifyToken {
                 // The player also mints an anonymous token before the cookie
                 // takes effect; that one can't read canvases, so keep waiting
                 // for the logged-in one.
+                if (anonymous) nobody = true
                 if (token.isNullOrBlank() || anonymous) return
                 val expiresAt = root["accessTokenExpirationTimestampMs"]?.jsonPrimitive?.contentOrNull
                     ?.toLongOrNull()?.takeIf { it > System.currentTimeMillis() }

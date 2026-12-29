@@ -42,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -156,7 +157,15 @@ internal fun LyricCardSheet(card: LyricCardOf, url: String?, onDismiss: () -> Un
     // ---- A cover that moves, if the song has one ----
     var clips by remember(card) { mutableStateOf<Map<CanvasSource, CanvasArtwork>?>(null) }
     var source by remember(card) { mutableStateOf<CanvasSource?>(null) }
-    LaunchedEffect(card) { clips = runCatching { host.cardClips(card.song) }.getOrDefault(emptyMap()) }
+    val asks by remember(host) { host.canvasAsks }.collectAsState(null)
+    // Looked for once more when a sign-in has been made in between.
+    var asked by remember(card) { mutableStateOf(false) }
+    var round by remember(card) { mutableIntStateOf(0) }
+    LaunchedEffect(asks) { if (asks != null) asked = true else if (asked) { asked = false; round++ } }
+    LaunchedEffect(card, round) {
+        clips = null
+        clips = runCatching { host.cardClips(card.song) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrDefault(emptyMap())
+    }
     val pictured = paper == CardPaper.FADE || paper == CardPaper.COVER
     val clip = clips?.get(source)?.takeIf { pictured && shape != CardShape.WALL }?.let {
         // Filling a tall card, a tall cut of the same clip loses less.
@@ -260,6 +269,17 @@ internal fun LyricCardSheet(card: LyricCardOf, url: String?, onDismiss: () -> Un
                         haptics.play(Haptic.Select); source = it
                         // A wallpaper can't move; a story can.
                         if (it != null && shape == CardShape.WALL) shape = CardShape.STORY
+                    }
+                }
+                asks?.takeIf { pictured }?.let { ask ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        val line: @Composable (String, Float, Boolean, () -> Unit) -> Unit = { label, alpha, ruled, tap ->
+                            Box(Modifier.height(44.dp).clickable(remember { MutableInteractionSource() }, null, enabled = !busy, onClick = tap).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+                                Text(label, color = Ink.Paper.copy(alpha = alpha), maxLines = 1, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, textDecoration = if (ruled) androidx.compose.ui.text.style.TextDecoration.Underline else null))
+                            }
+                        }
+                        line(stringResource(if (ask == CanvasAsks.SIGN_IN) Res.string.ink_card_spotify else Res.string.ink_card_spotify_again), 0.85f, true) { haptics.play(Haptic.Tap); host.answerCanvas(true) }
+                        line(stringResource(Res.string.ink_card_spotify_no), 0.45f, false) { haptics.play(Haptic.Tap); asked = false; host.answerCanvas(false) }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

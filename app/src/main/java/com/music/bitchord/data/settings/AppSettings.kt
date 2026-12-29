@@ -987,6 +987,9 @@ object AppSettings {
     val resonanceThresholdPercent = MutableStateFlow(DEFAULT_RESONANCE_THRESHOLD_PERCENT)
     val spotifySpdcToken = MutableStateFlow("")
 
+    /** Whether a lyric card may offer the Spotify sign-in; off once told no, on again after signing in. */
+    val spotifyHint = MutableStateFlow(true)
+
     // ── Discord Rich Presence ───────────────────────────────────────────
 
     /**
@@ -1460,6 +1463,7 @@ object AppSettings {
             prefs.getInt(KEY_RESONANCE_THRESHOLD_PERCENT, DEFAULT_RESONANCE_THRESHOLD_PERCENT)
                 .coerceIn(MIN_RESONANCE_THRESHOLD_PERCENT, MAX_RESONANCE_THRESHOLD_PERCENT)
         spotifySpdcToken.value = secret(KEY_SPOTIFY_SPDC_TOKEN)
+        spotifyHint.value = prefs.getBoolean(KEY_SPOTIFY_HINT, true)
         replayGenres.value = prefs.getBoolean(KEY_REPLAY_GENRES, true)
         filterNonMusicAudio.value = prefs.getBoolean(KEY_FILTER_NON_MUSIC_AUDIO, true)
         localMusicSort.value = readLocalMusicSort(KEY_LOCAL_MUSIC_SORT)
@@ -2359,6 +2363,12 @@ object AppSettings {
         spotifySpdcToken.value = value
         putSecret(KEY_SPOTIFY_SPDC_TOKEN, value)
         SpotifyToken.invalidate()
+        if (value.isNotBlank()) setSpotifyHint(true)
+    }
+
+    fun setSpotifyHint(value: Boolean) {
+        spotifyHint.value = value
+        prefs.edit().putBoolean(KEY_SPOTIFY_HINT, value).apply()
     }
 
     fun setLastfmScrobbleEnabled(value: Boolean) {
@@ -2962,6 +2972,7 @@ object AppSettings {
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
     private const val KEY_REST_DIMS = "rest_dims"
+    private const val KEY_SPOTIFY_HINT = "spotify_hint"
     private const val KEY_LOCK_SCREEN_PLAYER = "lock_screen_player"
     private const val KEY_LOCK_SCREEN_WHEN_PAUSED = "lock_screen_when_paused"
     private const val KEY_LOCK_SCREEN_LARGE_CLOCK = "lock_screen_large_clock"

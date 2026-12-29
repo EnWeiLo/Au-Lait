@@ -210,7 +210,6 @@ import com.music.bitchord.ui.screens.SettingsScreen
 import com.music.bitchord.ui.screens.SourceEditorAlert
 import com.music.bitchord.ui.screens.SourcesScreen
 import com.music.bitchord.data.sources.TrackMatcher
-import com.music.bitchord.ui.screens.SpotifyCanvasAuthScreen
 import com.music.bitchord.ui.screens.SpotifyLibraryScreen
 import com.music.bitchord.data.spotify.SPOTIFY_PAGE_PREFIX
 import com.music.bitchord.playback.AudioCache
@@ -721,7 +720,6 @@ private fun BitChordApp(
     // the share sheet is up for. Apart from the ordinary Replay's, because the
     // year story is drawn from a calendar year rather than the page's period.
     var yearStoryOpen by rememberSaveable { mutableStateOf(false) }
-    var showSpotifyCanvasAuth by remember { mutableStateOf(false) }
 
     // Hosted here rather than inside SourcesScreen so its frosted card has
     // something to blur: that screen is drawn inside the `hazeSource` subtree,
@@ -762,7 +760,7 @@ private fun BitChordApp(
     // their scrim has to cover the tab bar and mini player, which are drawn
     // after it.
     var showDiscordLogin by remember { mutableStateOf(false) }
-    var showSpotifyLogin by remember { mutableStateOf(false) }
+    val showSpotifyLogin by com.music.bitchord.auth.SpotifySignIn.open.collectAsStateWithLifecycle()
     var discordDialog by remember { mutableStateOf<DiscordDialog?>(null) }
     var songActions by remember { mutableStateOf<Song?>(null) }
     var showLyricsOffset by remember { mutableStateOf(false) }
@@ -3439,8 +3437,7 @@ private fun BitChordApp(
                                             type = BrowseType.PLAYLIST,
                                         )
                                     },
-                                    onOpenLogin = { showSpotifyLogin = true },
-                                    onOpenTokenSetup = { showSpotifyCanvasAuth = true },
+                                    onOpenLogin = com.music.bitchord.auth.SpotifySignIn::start,
                                     contentPadding = listPadding,
                                 )
                             } else if (pageRoute == AppRoute.Discord) {
@@ -3568,7 +3565,7 @@ private fun BitChordApp(
                                     onListenTogether = { navigator.push(AppRoute.ListenTogether) },
                                     onWearOs = { navigator.push(AppRoute.WearOs) },
                                     onConnect = { navigator.push(AppRoute.Connect) },
-                                    onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
+                                    onOpenSpotify = { navigator.push(AppRoute.Spotify) },
                                     onAppLanguage = { showAppLanguage = true },
                                     onEditSignatureApi = { editingSignatureApi = true },
                                     onEditProxy = { showProxyEditor = true },
@@ -6361,7 +6358,7 @@ private fun BitChordApp(
         // Out here with Discord's rather than on the Spotify page itself: see
         // SpotifyLoginScreen for what the blurred content tree does to a WebView.
         if (showSpotifyLogin) {
-            BackHandler { showSpotifyLogin = false }
+            BackHandler { com.music.bitchord.auth.SpotifySignIn.open.value = false }
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 Column(Modifier.fillMaxSize()) {
                     Row(
@@ -6371,7 +6368,7 @@ private fun BitChordApp(
                             .padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        IconButton(onClick = { showSpotifyLogin = false }) {
+                        IconButton(onClick = { com.music.bitchord.auth.SpotifySignIn.open.value = false }) {
                             Icon(
                                 Icons.Rounded.Close,
                                 contentDescription = stringResource(R.string.close),
@@ -6384,22 +6381,21 @@ private fun BitChordApp(
                             color = MaterialTheme.colorScheme.onBackground,
                         )
                     }
+                    Text(
+                        stringResource(R.string.spotify_sign_in_note),
+                        Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     SpotifyLoginScreen(
                         modifier = Modifier.navigationBarsPadding(),
                         onConnected = { token ->
                             AppSettings.setSpotifySpdcToken(token)
-                            showSpotifyLogin = false
+                            com.music.bitchord.auth.SpotifySignIn.open.value = false
                         },
                     )
                 }
             }
-        }
-
-        if (showSpotifyCanvasAuth) {
-            BackHandler { showSpotifyCanvasAuth = false }
-            SpotifyCanvasAuthScreen(
-                onNavigateUp = { showSpotifyCanvasAuth = false }
-            )
         }
 
         discordDialog?.let { which ->

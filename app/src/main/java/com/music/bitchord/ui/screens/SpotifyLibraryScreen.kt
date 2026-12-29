@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,7 +54,6 @@ import com.music.bitchord.data.spotify.SpotifyTrack
 fun SpotifyLibraryScreen(
     onOpenPlaylist: (SpotifyPlaylist) -> Unit,
     onOpenLogin: () -> Unit,
-    onOpenTokenSetup: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -112,10 +110,6 @@ fun SpotifyLibraryScreen(
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = onOpenLogin) {
                         Text(stringResource(R.string.spotify_sign_in))
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = onOpenTokenSetup) {
-                        Text(stringResource(R.string.spotify_use_spdc_token))
                     }
                 }
             }

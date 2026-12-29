@@ -187,6 +187,12 @@ interface PlayerHost {
     /** The moving covers a lyric card could be printed on, by where they come from. */
     suspend fun cardClips(song: Song): Map<com.music.bitchord.data.canvas.CanvasSource, CanvasArtwork> = emptyMap()
 
+    /** What would find more of them, if anything; null when there is nothing to ask. */
+    val canvasAsks: kotlinx.coroutines.flow.Flow<CanvasAsks?> get() = kotlinx.coroutines.flow.flowOf(null)
+
+    /** Yes opens the sign-in; no is not asked again. */
+    fun answerCanvas(yes: Boolean) {}
+
     /**
      * Makes a silent film of [card] over [clip], which fills the top [picture]
      * of its height; the file it is in, or null if it couldn't be made.
@@ -696,3 +702,6 @@ internal fun rememberRemoteArtworkUrl(song: Song?): String? =
 @Composable
 internal fun AudioPipelineDialog(hazeState: HazeState, isPlaying: Boolean, onDismiss: () -> Unit) =
     PlayerPlatform.host.AudioPipelineDialog(hazeState, isPlaying, onDismiss)
+
+/** Spotify has more moving covers, for those signed in. */
+enum class CanvasAsks { SIGN_IN, SIGN_IN_AGAIN }

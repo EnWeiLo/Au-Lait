@@ -214,7 +214,7 @@ fun SettingsScreen(
     onWearOs: () -> Unit,
     /** Opens [ConnectScreen]: the BitChord desktop app on the same network. */
     onConnect: () -> Unit = {},
-    onSpotifyCanvasAuth: () -> Unit,
+    onOpenSpotify: () -> Unit,
     onAppLanguage: () -> Unit,
     onEditSignatureApi: () -> Unit,
     /** Opens the app-wide proxy editor, under Network. */
@@ -1333,7 +1333,9 @@ fun SettingsScreen(
             SearchableSettingsGroup(search, header = stringResource(R.string.set_card)) {
                 val spotifyCanvasTitle = stringResource(R.string.integrate_spotify_canvas)
                 row(spotifyCanvasTitle, "spotify", "canvas", divided = false) {
-                    SettingsRow(title = spotifyCanvasTitle, subtitle = stringResource(R.string.set_canvas_subtitle), onClick = onSpotifyCanvasAuth)
+                    val signedIn = AppSettings.spotifySpdcToken.collectAsStateWithLifecycle().value.isNotBlank()
+                    if (signedIn) SettingsRow(title = stringResource(R.string.spotify), subtitle = stringResource(R.string.connected), onClick = onOpenSpotify)
+                    else SettingsRow(title = spotifyCanvasTitle, subtitle = stringResource(R.string.set_canvas_subtitle), onClick = com.music.bitchord.auth.SpotifySignIn::start)
                 }
             }
         }

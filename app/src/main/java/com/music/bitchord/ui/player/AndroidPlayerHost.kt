@@ -335,6 +335,10 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
     override suspend fun cardClips(song: Song) = CanvasRepository.shareClipsFor(song)
 
+    override val canvasAsks = com.music.bitchord.auth.SpotifySignIn.asks
+
+    override fun answerCanvas(yes: Boolean) = if (yes) com.music.bitchord.auth.SpotifySignIn.start() else com.music.bitchord.data.settings.AppSettings.setSpotifyHint(false)
+
     override suspend fun makeCardVideo(clip: CanvasArtwork, card: androidx.compose.ui.graphics.ImageBitmap, picture: Float, onProgress: (Int) -> Unit) =
         LyricCardVideo.make(app, clip, card, picture, onProgress)?.path
 

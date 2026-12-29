@@ -130,7 +130,6 @@
     <string name="spotify">اسپاتیفای</string>
     <string name="spotify_connect_subtitle">برای بارگذاری لیست‌های پخش خود وارد شوید. پخش از طریق یوتیوب موزیک انجام می‌شود.</string>
     <string name="spotify_sign_in">ورود با اسپاتیفای</string>
-    <string name="spotify_use_spdc_token">استفاده از توکن sp_dc</string>
     <string name="spotify_disconnect">قطع اتصال</string>
     <string name="spotify_empty_playlists">هیچ لیست پخشی در این حساب نیست</string>
     <string name="spotify_empty_tracks">این لیست پخش هیچ قطعه‌ای ندارد</string>
@@ -749,10 +748,6 @@
     <string name="upgrade_length_slack_subtitle">حداکثر اختلاف مدت‌زمان مجاز برای پخش جایگزین</string>
     <string name="upgrade_length_slack_footer">تلرانس بزرگ‌تر تطبیق‌های بیشتری را می‌پذیرد؛ تلرانس کوچک‌تر سخت‌گیرانه‌تر است. پیش‌فرض ۵ ثانیه است.</string>
     <string name="seconds_short">%1$d ثانیه</string>
-    <string name="spdc_token">توکن sp_dc</string>
-    <string name="spotify_canvas_setup">راه‌اندازی اسپاتیفای</string>
-    <string name="spotify_canvas_setup_description">برای استفاده از بوم اسپاتیفای، کوکی sp_dc اسپاتیفای خود را وارد کنید.</string>
-    <string name="spotify_canvas_setup_steps">۱. در مرورگر به open.spotify.com وارد شوید.\n۲. ابزار توسعه‌دهندگان (Developer Tools)، سپس Application و Cookies را باز کنید.\n۳. مقدار کوکی sp_dc را کپی کنید.\n۴. آن را در پایین جای‌گذاری کنید.</string>
     <string name="disable_spotify_canvas">غیرفعال کردن بوم اسپاتیفای</string>
     <string name="disable_spotify_canvas_subtitle">هرگز از بوم اسپاتیفای استفاده نشود. به‌جای آن، جلد متحرک از منابع دیگر دریافت می‌شود</string>
     <string name="spotify_canvas_auto_hide">پنهان شدن خودکار کنترل‌های پخش‌کننده</string>
