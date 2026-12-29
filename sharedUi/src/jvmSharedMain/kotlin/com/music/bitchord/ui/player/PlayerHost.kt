@@ -292,6 +292,10 @@ object OtherCut {
     /** The song YouTube is known to have a video of. */
     var known by mutableStateOf<String?>(null)
     var busy by mutableStateOf(false)
+    /** The songs that follow are to play as their videos. */
+    var mode by mutableStateOf(false)
+    /** A song with no video among songs shown as theirs: the button leads out of the videos, not into one. */
+    fun stuck(videoId: String) = mode && known != videoId
 }
 
 /** Whether [song]'s picture can be shown here — a music video, on a platform that plays one. */

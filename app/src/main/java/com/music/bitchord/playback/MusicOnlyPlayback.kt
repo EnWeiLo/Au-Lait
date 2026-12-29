@@ -88,7 +88,7 @@ object MusicOnlyPlayback {
 
     /** Never in a party, where everyone hears the one cut — see [ListenTogether]. */
     fun isActive(): Boolean =
-        AppSettings.preferMusicOnly.value && !ListenTogether.state.value.inParty
+        AppSettings.preferMusicOnly.value && !AppSettings.mvMode.value && !ListenTogether.state.value.inParty
 
     /** Whether [videoId], a music video, shows its picture rather than its artwork. */
     fun showsPicture(videoId: String): Boolean =
@@ -129,7 +129,7 @@ object MusicOnlyPlayback {
     private suspend fun awaitAnswer(videoId: String) {
         withTimeoutOrNull(HOLD_LIMIT_MS) {
             combine(
-                AppSettings.preferMusicOnly,
+                combine(AppSettings.preferMusicOnly, AppSettings.mvMode) { on, mv -> on && !mv },
                 ListenTogether.state,
                 kept,
                 settled,
@@ -153,6 +153,8 @@ object MusicOnlyPlayback {
                         TrackLog.d(TAG, "holding music video for its audio version", about = videoId)
                         runBlocking { awaitAnswer(videoId) }
                     }
+                } else if (MvPlayback.holds(dataSpec.uri)) {
+                    mediaIdIn(dataSpec.uri)?.let { runBlocking { MvPlayback.awaitAnswer(it) } }
                 }
                 return inner.open(dataSpec)
             }

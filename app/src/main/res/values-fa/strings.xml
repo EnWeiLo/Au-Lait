@@ -391,10 +391,6 @@
     <string name="lock_screen_clock_subtitle">یک خط فشرده کنار تاریخ، یا ساعت بزرگ بالای جلد</string>
     <string name="lock_screen_clock_compact">فشرده</string>
     <string name="lock_screen_clock_large">بزرگ</string>
-    <string name="lock_screen_animated_artwork">جلد متحرک</string>
-    <string name="lock_screen_animated_artwork_subtitle">Canvas و جلدهای متحرک را روی صفحهٔ قفل پخش می‌کند. Spotify Canvas کل صفحه را پر می‌کند</string>
-    <string name="lock_screen_tall_artwork">جلد بلند</string>
-    <string name="lock_screen_tall_artwork_subtitle">جلدهای ثابت را به‌جای مربع، در قاب بلند ۳:۴ برش می‌دهد</string>
     <string name="lock_screen_quick_actions">دکمه‌های چراغ‌قوه و BitChord</string>
     <string name="lock_screen_quick_actions_subtitle">دو دکمهٔ گرد زیر پخش‌کننده: چراغ‌قوه، و دکمه‌ای که قفل را باز می‌کند و برنامه را باز می‌کند</string>
     <string name="lock_screen_keep_awake">روشن نگه داشتن صفحه</string>

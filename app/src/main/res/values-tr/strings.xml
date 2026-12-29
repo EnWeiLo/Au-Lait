@@ -265,10 +265,6 @@
     <string name="lock_screen_clock_subtitle">Tarihin yanında kompakt bir satır veya kapağın üstünde büyük saat</string>
     <string name="lock_screen_clock_compact">Kompakt</string>
     <string name="lock_screen_clock_large">Büyük</string>
-    <string name="lock_screen_animated_artwork">Hareketli kapak</string>
-    <string name="lock_screen_animated_artwork_subtitle">Kilit ekranında Canvas ve hareketli kapakları oynatır. Spotify Canvas ekranı kaplar</string>
-    <string name="lock_screen_tall_artwork">Uzun kapak</string>
-    <string name="lock_screen_tall_artwork_subtitle">Sabit kapakları kare yerine uzun 3:4 çerçeveye kırpar</string>
     <string name="lock_screen_quick_actions">El feneri ve BitChord düğmeleri</string>
     <string name="lock_screen_quick_actions_subtitle">Oynatıcının altındaki iki yuvarlak düğme: el feneri ve kilidi açıp uygulamayı açan düğme</string>
     <string name="lock_screen_keep_awake">Ekranı açık tut</string>

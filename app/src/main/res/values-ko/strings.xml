@@ -367,10 +367,6 @@
     <string name="lock_screen_clock_subtitle">날짜 옆의 간결한 한 줄 또는 아트워크 위의 큰 시계</string>
     <string name="lock_screen_clock_compact">간결하게</string>
     <string name="lock_screen_clock_large">크게</string>
-    <string name="lock_screen_animated_artwork">움직이는 아트워크</string>
-    <string name="lock_screen_animated_artwork_subtitle">잠금 화면에서 Canvas와 움직이는 커버를 재생합니다. Spotify Canvas는 화면을 가득 채웁니다</string>
-    <string name="lock_screen_tall_artwork">세로형 아트워크</string>
-    <string name="lock_screen_tall_artwork_subtitle">정지된 커버를 정사각형 대신 세로로 긴 3:4 비율로 자릅니다</string>
     <string name="lock_screen_quick_actions">손전등 및 BitChord 버튼</string>
     <string name="lock_screen_quick_actions_subtitle">플레이어 아래의 둥근 버튼 두 개: 손전등, 그리고 잠금을 해제하고 앱을 여는 버튼</string>
     <string name="lock_screen_keep_awake">화면 켜짐 유지</string>

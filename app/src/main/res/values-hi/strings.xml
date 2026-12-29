@@ -238,10 +238,6 @@
     <string name="lock_screen_clock_subtitle">तारीख के बगल में एक छोटी लाइन, या आर्टवर्क के ऊपर बड़ी घड़ी</string>
     <string name="lock_screen_clock_compact">छोटी</string>
     <string name="lock_screen_clock_large">बड़ी</string>
-    <string name="lock_screen_animated_artwork">एनिमेटेड आर्टवर्क</string>
-    <string name="lock_screen_animated_artwork_subtitle">लॉक स्क्रीन पर Canvas और मोशन कवर चलाता है। Spotify Canvas पूरी स्क्रीन भर देता है</string>
-    <string name="lock_screen_tall_artwork">लंबा आर्टवर्क</string>
-    <string name="lock_screen_tall_artwork_subtitle">स्थिर कवर को वर्गाकार की जगह लंबे 3:4 फ़्रेम में काटता है</string>
     <string name="lock_screen_quick_actions">फ़्लैशलाइट और BitChord बटन</string>
     <string name="lock_screen_quick_actions_subtitle">प्लेयर के नीचे के दो गोल बटन: फ़्लैशलाइट, और एक जो अनलॉक करके ऐप खोलता है</string>
     <string name="lock_screen_keep_awake">स्क्रीन चालू रखें</string>

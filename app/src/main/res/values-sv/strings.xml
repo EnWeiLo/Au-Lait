@@ -354,10 +354,6 @@
     <string name="lock_screen_clock_subtitle">En kompakt rad bredvid datumet, eller den stora klockan ovanför omslaget</string>
     <string name="lock_screen_clock_compact">Kompakt</string>
     <string name="lock_screen_clock_large">Stor</string>
-    <string name="lock_screen_animated_artwork">Animerat omslag</string>
-    <string name="lock_screen_animated_artwork_subtitle">Spelar Canvas och rörliga omslag på låsskärmen. Spotify Canvas fyller skärmen</string>
-    <string name="lock_screen_tall_artwork">Högt omslag</string>
-    <string name="lock_screen_tall_artwork_subtitle">Beskär stillbildsomslag till en hög 3:4-ram i stället för en kvadrat</string>
     <string name="lock_screen_quick_actions">Knappar för ficklampa och BitChord</string>
     <string name="lock_screen_quick_actions_subtitle">De två runda knapparna under spelaren: ficklampan och en som låser upp och öppnar appen</string>
     <string name="lock_screen_keep_awake">Håll skärmen vaken</string>

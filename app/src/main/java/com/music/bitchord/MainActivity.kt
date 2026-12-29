@@ -2859,8 +2859,15 @@ private fun BitChordApp(
                     }?.displayName?.takeIf(String::isNotBlank)
             }
         val versionAligning by AppSettings.versionAlignmentInProgress.collectAsStateWithLifecycle()
+        val mvMode by AppSettings.mvMode.collectAsStateWithLifecycle()
         androidx.compose.runtime.SideEffect {
-            com.music.bitchord.ui.player.OtherCut.toggle = { player.song?.let(::toggleVersion) }
+            com.music.bitchord.ui.player.OtherCut.mode = mvMode
+            com.music.bitchord.ui.player.OtherCut.toggle = {
+                player.song?.let {
+                    if (!it.isVideo && com.music.bitchord.ui.player.OtherCut.stuck(it.videoId)) AppSettings.setMvMode(false)
+                    else toggleVersion(it)
+                }
+            }
             com.music.bitchord.ui.player.OtherCut.busy = switchingAudioVersion || versionAligning
         }
         // Asked for only while the page that offers it is up.

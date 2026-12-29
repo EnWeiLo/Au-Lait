@@ -259,10 +259,6 @@
     <string name="lock_screen_clock_subtitle">บรรทัดขนาดกะทัดรัดข้างวันที่ หรือนาฬิกาขนาดใหญ่เหนือภาพปก</string>
     <string name="lock_screen_clock_compact">กะทัดรัด</string>
     <string name="lock_screen_clock_large">ใหญ่</string>
-    <string name="lock_screen_animated_artwork">ภาพปกเคลื่อนไหว</string>
-    <string name="lock_screen_animated_artwork_subtitle">เล่น Canvas และปกเคลื่อนไหวบนหน้าจอล็อก Spotify Canvas จะแสดงเต็มหน้าจอ</string>
-    <string name="lock_screen_tall_artwork">ภาพปกแนวตั้ง</string>
-    <string name="lock_screen_tall_artwork_subtitle">ครอบตัดปกภาพนิ่งเป็นกรอบแนวตั้ง 3:4 แทนสี่เหลี่ยมจัตุรัส</string>
     <string name="lock_screen_quick_actions">ปุ่มไฟฉายและ BitChord</string>
     <string name="lock_screen_quick_actions_subtitle">ปุ่มกลมสองปุ่มใต้เครื่องเล่น: ไฟฉาย และปุ่มที่ปลดล็อกเข้าแอป</string>
     <string name="lock_screen_keep_awake">เปิดหน้าจอค้างไว้</string>

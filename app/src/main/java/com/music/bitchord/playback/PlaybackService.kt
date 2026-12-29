@@ -2701,7 +2701,7 @@ class PlaybackService : MediaLibraryService() {
             // promises a blend that could start late or not at all.
             // The same for a next track still waiting to become its audio version.
             nextStreamReady = { item ->
-                !MusicOnlyPlayback.wants(item) &&
+                !MusicOnlyPlayback.wants(item) && !MvPlayback.wants(item) &&
                     (!DirectSourceGate.isActive() || DirectSourceGate.isStreamReady(item))
             },
             mixWaveform = { item, durationMs, from, to, bins ->
@@ -7998,7 +7998,7 @@ class PlaybackService : MediaLibraryService() {
             // A video about to be converted plays under another id, so every
             // byte warmed for it now would be wasted.
             (nextIndex..end).map(player::getMediaItemAt)
-                .filterNot(MusicOnlyPlayback::wants)
+                .filterNot { MusicOnlyPlayback.wants(it) || MvPlayback.wants(it) }
                 .map { it.toSong() }
         } else {
             emptyList()
@@ -8039,6 +8039,7 @@ class PlaybackService : MediaLibraryService() {
      * player. Both end in [onTrackBecameCurrent], which comes back here.
      */
     private fun convertVideosAround(exoPlayer: ExoPlayer) {
+        if (MvPlayback.isActive()) return convertSongsAround(exoPlayer)
         if (!MusicOnlyPlayback.isActive()) return
         if (crossfade?.isTransitioning() == true || versionSwapJob?.isActive == true) return
         val rows = listOf(exoPlayer.currentMediaItemIndex, exoPlayer.nextMediaItemIndex)
@@ -8060,6 +8061,110 @@ class PlaybackService : MediaLibraryService() {
                     convertVideosAround(exoPlayer)
                     return
                 }
+            }
+        }
+    }
+
+    /** Video lookups running for [MvPlayback], by song id. */
+    private val mvLookups = HashMap<String, Job>()
+
+    /** [convertVideosAround] the other way: the playing song and the next become their videos. */
+    private fun convertSongsAround(exoPlayer: ExoPlayer) {
+        if (crossfade?.isTransitioning() == true || versionSwapJob?.isActive == true) return
+        val rows = listOf(exoPlayer.currentMediaItemIndex, exoPlayer.nextMediaItemIndex)
+            .filter { it in 0 until exoPlayer.mediaItemCount }
+            .distinct()
+        MvPlayback.forgetExcept(rows.map { exoPlayer.getMediaItemAt(it).mediaId }.toSet())
+        for (index in rows) {
+            val item = exoPlayer.getMediaItemAt(index)
+            if (!MvPlayback.wants(item)) continue
+            val song = item.toSong()
+            if (song.isVideo || song.isPodcast) {
+                MvPlayback.settle(song.videoId)
+                continue
+            }
+            val video = YtMusicRepository.cachedVideoVersion(song.videoId)?.takeIf { MvPlayback.suits(song, it) }
+            if (video == null) {
+                lookUpMv(song)
+                continue
+            }
+            // Answered whatever comes of the swap, so a refused one is not tried in circles.
+            MvPlayback.settle(song.videoId)
+            applyMv(exoPlayer, index, item, song, video)
+            convertSongsAround(exoPlayer)
+            return
+        }
+    }
+
+    private fun lookUpMv(song: Song) {
+        if (mvLookups[song.videoId]?.isActive == true) return
+        mvLookups[song.videoId] = scope.launch {
+            val video = MvPlayback.videoOf(song)
+            mvLookups.remove(song.videoId)
+            if (video == null) {
+                TrackLog.d("BitChord", "mv mode: no video, playing the song", about = song.videoId)
+                MvPlayback.settle(song.videoId)
+            } else {
+                YtMusicRepository.rememberVideoVersion(song.videoId, video)
+            }
+            val live = player ?: return@launch
+            convertVideosAround(live)
+            if (live.isPlaying) prefetchAround(live)
+        }
+    }
+
+    private fun applyMv(exoPlayer: ExoPlayer, index: Int, item: MediaItem, song: Song, video: Song) {
+        TrackLog.d("BitChord", "mv mode: playing '${video.title}' (${video.videoId})", about = song.videoId)
+        MvPlayback.converted(video, song)
+        val replacement = QueueShuffle.withQueueMetadata(
+            video.asMvOf(song).toMediaItem(),
+            newCanonicalIndex = item.canonicalIndex,
+            newContextCycleId = item.contextCycleId,
+        )
+        val isCurrent = index == exoPlayer.currentMediaItemIndex
+        if (isCurrent && exoPlayer.isPlaying) {
+            smoothSwapCurrentTrackVersion(replacement)
+            return
+        }
+        val position = if (isCurrent) exoPlayer.currentPosition else 0L
+        exoPlayer.replaceMediaItem(index, replacement)
+        if (position > 0L) {
+            val mapped = YtMusicRepository.versionTimeMap(song.videoId, video.videoId)?.map(position) ?: position
+            exoPlayer.seekTo(exoPlayer.currentMediaItemIndex, mapped.coerceAtLeast(0L))
+        }
+    }
+
+    /** The song asked for again: every row but the playing one goes back to the song it was. */
+    private fun undoMv(exoPlayer: ExoPlayer) {
+        for (index in 0 until exoPlayer.mediaItemCount) {
+            if (index == exoPlayer.currentMediaItemIndex) continue
+            val item = exoPlayer.getMediaItemAt(index)
+            val song = MvPlayback.songOf(item.mediaId) ?: continue
+            val row = item.toSong()
+            exoPlayer.replaceMediaItem(
+                index,
+                QueueShuffle.withQueueMetadata(
+                    song.copy(queueTier = row.queueTier, queueEntryId = row.queueEntryId).toMediaItem(),
+                    newCanonicalIndex = item.canonicalIndex,
+                    newContextCycleId = item.contextCycleId,
+                ),
+            )
+        }
+    }
+
+    /**
+     * The song asked for in [videoId]'s place: videos AutoPlay lined up by
+     * itself go too, and its next batch, asked for as the queue's tail shrinks,
+     * is seeded from the song.
+     */
+    private fun leaveVideosBehind(videoId: String?, song: Song) {
+        val exoPlayer = player ?: return
+        if (videoId == null || ListenTogether.state.value.inParty) return
+        MvPlayback.leaveFor(videoId, song)
+        for (index in exoPlayer.mediaItemCount - 1 downTo exoPlayer.currentMediaItemIndex + 1) {
+            val item = exoPlayer.getMediaItemAt(index)
+            if (item.fromAutoplay && MvPlayback.songOf(item.mediaId) == null && item.toSong().isVideo) {
+                exoPlayer.removeMediaItem(index)
             }
         }
     }
@@ -8291,7 +8396,7 @@ class PlaybackService : MediaLibraryService() {
         val nextIndex = exoPlayer.nextMediaItemIndex
         if (nextIndex == C.INDEX_UNSET) return
         val next = exoPlayer.getMediaItemAt(nextIndex)
-        if (MusicOnlyPlayback.wants(next)) return
+        if (MusicOnlyPlayback.wants(next) || MvPlayback.wants(next)) return
         val duration = exoPlayer.duration
         if (duration == C.TIME_UNSET || duration <= 0L) return
         val boundary = crossfade?.plannedTransitionFor(current.mediaId) ?: duration
@@ -8986,6 +9091,17 @@ class PlaybackService : MediaLibraryService() {
                 MusicOnlyPlayback.reset()
                 cancelPrefetch()
                 player?.let { live ->
+                    convertVideosAround(live)
+                    if (live.isPlaying) prefetchAround(live)
+                }
+            }
+        }
+        scope.launch {
+            AppSettings.mvMode.drop(1).collect { on ->
+                MvPlayback.reset()
+                cancelPrefetch()
+                player?.let { live ->
+                    if (!on) undoMv(live)
                     convertVideosAround(live)
                     if (live.isPlaying) prefetchAround(live)
                 }
@@ -10730,7 +10846,15 @@ class PlaybackService : MediaLibraryService() {
                         } else {
                             session.player.currentMediaItem?.mediaId?.let(MusicOnlyPlayback::letGo)
                         }
+                        session.player.currentMediaItem?.toSong()
+                            ?.takeIf { targetSong.isVideo && !it.isVideo }
+                            ?.let { MvPlayback.converted(targetSong, it) }
                         smoothSwapCurrentTrackVersion(targetSong.toMediaItem())
+                        // A way of listening, not a favour for one song: what
+                        // follows goes the same way. After the swap has begun,
+                        // so that it is not asked for twice.
+                        AppSettings.setMvMode(targetSong.isVideo)
+                        if (!targetSong.isVideo) leaveVideosBehind(session.player.currentMediaItem?.mediaId, targetSong)
                     }
                 }
                 ACTION_QUEUE_DRAG -> {

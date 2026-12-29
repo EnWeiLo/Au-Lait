@@ -279,10 +279,6 @@
     <string name="lock_screen_clock_subtitle">Una riga compatta accanto alla data, o l\'orologio grande sopra la copertina</string>
     <string name="lock_screen_clock_compact">Compatto</string>
     <string name="lock_screen_clock_large">Grande</string>
-    <string name="lock_screen_animated_artwork">Copertina animata</string>
-    <string name="lock_screen_animated_artwork_subtitle">Riproduce Canvas e copertine animate sulla schermata di blocco. Spotify Canvas riempie lo schermo</string>
-    <string name="lock_screen_tall_artwork">Copertina verticale</string>
-    <string name="lock_screen_tall_artwork_subtitle">Ritaglia le copertine statiche in un formato verticale 3:4 invece che quadrato</string>
     <string name="lock_screen_quick_actions">Pulsanti torcia e BitChord</string>
     <string name="lock_screen_quick_actions_subtitle">I due pulsanti rotondi sotto il player: la torcia e uno che sblocca ed entra nell\'app</string>
     <string name="lock_screen_keep_awake">Mantieni lo schermo acceso</string>

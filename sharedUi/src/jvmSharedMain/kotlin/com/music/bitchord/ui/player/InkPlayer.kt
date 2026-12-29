@@ -344,7 +344,7 @@ internal fun InkPlayer(
                 modifier = Modifier
                     .size(60.dp)
                     // The one thing here with a colour of its own, and it keeps some of it in the dark.
-                    .graphicsLayer { alpha = 0.45f + 0.55f * lit }
+                    .graphicsLayer { alpha = if (Ink.dims) 0.45f + 0.55f * lit else 1f }
                     .combinedClickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -467,9 +467,9 @@ internal fun InkPlayer(
                     sealed = true
                     nudges++
                 }
-                if (song.isVideo || OtherCut.known == song.videoId) InkSwitch(
+                if (song.isVideo || OtherCut.mode || OtherCut.known == song.videoId) InkSwitch(
                     Modifier.weight(1f).graphicsLayer { alpha = if (OtherCut.busy) 0.4f else 1f },
-                    if (song.isVideo) "MusicNote" else "ink_video", stringResource(if (song.isVideo) Res.string.ink_song else Res.string.ink_video), false,
+                    if (song.isVideo || OtherCut.stuck(song.videoId)) "MusicNote" else "ink_video", stringResource(if (song.isVideo || OtherCut.stuck(song.videoId)) Res.string.ink_song else Res.string.ink_video), false,
                 ) { if (locked) onBlockedControl() else if (!OtherCut.busy) { haptics.play(Haptic.Select); OtherCut.toggle() } }
                 InkSwitch(Modifier.weight(1f), "ink_moon", stringResource(Res.string.ink_sleep), timer != null) { haptics.play(Haptic.Tap); showSleep = true }
                 InkSwitch(Modifier.weight(1f), "bc_shuffle", stringResource(Res.string.queue_shuffle), shuffleEnabled) { haptics.play(Haptic.Select); if (locked) onBlockedControl() else onToggleShuffle() }
@@ -702,7 +702,7 @@ internal fun InkAlone(
     // Left alone it sinks to a night light; a touch brings it back.
     var deep by remember { mutableStateOf(false) }
     LaunchedEffect(nudges) { deep = false; delay(20_000); deep = true }
-    val lamp by animateFloatAsState(if (!deep) 1f else if (rest == null) 0.62f else 0.5f, tween(if (deep) 3_000 else 260), label = "inkLamp")
+    val lamp by animateFloatAsState(if (!deep || !Ink.dims) 1f else if (rest == null) 0.62f else 0.5f, tween(if (deep && Ink.dims) 3_000 else 260), label = "inkLamp")
     val evening by animateFloatAsState(if (deep || dusk == 0f) dusk else maxOf(dusk, 0.6f), tween(if (dusk == 0f) 5_000 else 900), label = "inkDusk")
     val clock = rememberDeskClock()
     // Up slowly once the last line has gone, down in time for the next.
@@ -735,7 +735,7 @@ internal fun InkAlone(
     }
     LaunchedEffect(song.videoId) { fresh = true; delay(5_500); fresh = false }
     val hinted by animateFloatAsState(if (hint) 1f else 0f, tween(if (hint) 200 else 900), label = "inkHint")
-    val light by animateFloatAsState(if (fresh || resting) 1f else 0f, tween(if (fresh || resting) 900 else 1_600, easing = FastOutSlowInEasing), label = "inkNote")
+    val light by animateFloatAsState(if (fresh || resting || !Ink.dims) 1f else 0f, tween(if (fresh || resting) 900 else 1_600, easing = FastOutSlowInEasing), label = "inkNote")
     val near by animateFloatAsState(if (fresh) 1f else 0f, tween(1_400, easing = FastOutSlowInEasing), label = "inkNear")
     BoxWithConstraints(modifier.graphicsLayer { alpha = lamp * evening }.fillMaxSize().windowInsetsPadding(stableStatusBarInsets()).padding(horizontal = 10.dp).padding(top = 10.dp, bottom = 14.dp)) {
         // On its side the height belongs to the words: the note goes on one line.

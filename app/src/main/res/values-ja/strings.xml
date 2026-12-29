@@ -233,10 +233,6 @@
     <string name="lock_screen_clock_subtitle">日付の横のコンパクトな1行、またはアートワーク上の大きな時計</string>
     <string name="lock_screen_clock_compact">コンパクト</string>
     <string name="lock_screen_clock_large">大</string>
-    <string name="lock_screen_animated_artwork">アニメーションアートワーク</string>
-    <string name="lock_screen_animated_artwork_subtitle">ロック画面でCanvasや動くカバーを再生します。Spotify Canvasは全画面に表示されます</string>
-    <string name="lock_screen_tall_artwork">縦長アートワーク</string>
-    <string name="lock_screen_tall_artwork_subtitle">静止画のカバーを正方形ではなく縦長の3:4にトリミングします</string>
     <string name="lock_screen_quick_actions">ライトとBitChordのボタン</string>
     <string name="lock_screen_quick_actions_subtitle">プレイヤーの下にある2つの丸いボタン：ライトと、ロックを解除してアプリを開くボタン</string>
     <string name="lock_screen_keep_awake">画面をオンのままにする</string>

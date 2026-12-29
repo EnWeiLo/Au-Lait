@@ -101,10 +101,20 @@ suspend fun loadAutoplayTracks(
     seedSong: Song,
     limit: Int = MAX_QUEUED_AUTOPLAY,
 ): Result<List<Song>> {
+    // A song shown as its video still goes on from the song: YouTube follows a
+    // video with videos, which would stay so once the listener wants songs again.
+    @Suppress("NAME_SHADOWING")
+    val seedSong = MvPlayback.songOf(seedSong.videoId)?.copy(
+        radioName = seedSong.radioName,
+        playbackSource = seedSong.playbackSource,
+        playbackSourceType = seedSong.playbackSourceType,
+        playbackSourceId = seedSong.playbackSourceId,
+    ) ?: seedSong
     val seed = youtubeSeedFor(seedSong) ?: return Result.success(emptyList())
     // A music video plays on with music videos, as YouTube Music does — unless
     // they would only be converted again, when the station's songs are the answer.
-    val videos = seedSong.isVideo && seed == seedSong.videoId && !MusicOnlyPlayback.isActive()
+    val videos = seedSong.isVideo && seed == seedSong.videoId &&
+        !MusicOnlyPlayback.isActive() && !MvPlayback.isActive()
     val related = YtMusicRepository.radio(seed, preferVideo = videos).getOrElse { return Result.failure(it) }
     val extra = QueueBuilder.extend(existing, related, limit, preferVideos = videos)
     if (extra.isEmpty()) return Result.success(emptyList())

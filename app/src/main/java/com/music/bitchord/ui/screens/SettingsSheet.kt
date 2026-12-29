@@ -261,11 +261,10 @@ fun SettingsScreen(
     val dolbyAtmosSupported = DeviceCodecs.playsDolbyAtmos
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
     val keepScreenOn by AppSettings.keepScreenOn.collectAsStateWithLifecycle()
+    val restDims by AppSettings.restDims.collectAsStateWithLifecycle()
     val lockScreenPlayer by AppSettings.lockScreenPlayer.collectAsStateWithLifecycle()
     val lockScreenWhenPaused by AppSettings.lockScreenWhenPaused.collectAsStateWithLifecycle()
     val lockScreenLargeClock by AppSettings.lockScreenLargeClock.collectAsStateWithLifecycle()
-    val lockScreenAnimatedArtwork by AppSettings.lockScreenAnimatedArtwork.collectAsStateWithLifecycle()
-    val lockScreenTallArtwork by AppSettings.lockScreenTallArtwork.collectAsStateWithLifecycle()
     val lockScreenQuickActions by AppSettings.lockScreenQuickActions.collectAsStateWithLifecycle()
     val lockScreenKeepAwake by AppSettings.lockScreenKeepAwake.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -968,6 +967,16 @@ fun SettingsScreen(
                         onClick = { AppSettings.setKeepScreenOn(!keepScreenOn) },
                     )
                 }
+                val restDimsTitle = stringResource(R.string.rest_dims)
+                row(restDimsTitle, "dim", "brightness", "dark", "oled", "player") {
+                    SettingsRow(
+                        icon = SfIcons.Brightness,
+                        title = restDimsTitle,
+                        subtitle = stringResource(R.string.rest_dims_subtitle),
+                        trailing = { IosSwitch(checked = restDims, onCheckedChange = AppSettings::setRestDims) },
+                        onClick = { AppSettings.setRestDims(!restDims) },
+                    )
+                }
                 val hideStatusBarTitle = stringResource(R.string.hide_status_bar_in_player)
                 row(hideStatusBarTitle, "status bar", "immersive", "fullscreen", "player") {
                     SettingsRow(
@@ -1241,38 +1250,6 @@ fun SettingsScreen(
                             )
                         },
                         onClick = { AppSettings.setLyricsBlur(!lyricsBlur) },
-                    )
-                }
-                val lockScreenAnimatedArtworkTitle = stringResource(R.string.lock_screen_animated_artwork)
-                row(lockScreenAnimatedArtworkTitle, "canvas", "animated", "video", "lock screen") {
-                    SettingsRow(
-                        icon = SfIcons.Animation,
-                        title = lockScreenAnimatedArtworkTitle,
-                        subtitle = stringResource(R.string.lock_screen_animated_artwork_subtitle),
-                        trailing = {
-                            IosSwitch(
-                                checked = lockScreenAnimatedArtwork,
-                                onCheckedChange = AppSettings::setLockScreenAnimatedArtwork,
-                                enabled = lockScreenPlayer,
-                            )
-                        },
-                        onClick = { if (lockScreenPlayer) AppSettings.setLockScreenAnimatedArtwork(!lockScreenAnimatedArtwork) },
-                    )
-                }
-                val lockScreenTallArtworkTitle = stringResource(R.string.lock_screen_tall_artwork)
-                row(lockScreenTallArtworkTitle, "artwork", "portrait", "cover", "lock screen") {
-                    SettingsRow(
-                        icon = SfIcons.Fullscreen,
-                        title = lockScreenTallArtworkTitle,
-                        subtitle = stringResource(R.string.lock_screen_tall_artwork_subtitle),
-                        trailing = {
-                            IosSwitch(
-                                checked = lockScreenTallArtwork,
-                                onCheckedChange = AppSettings::setLockScreenTallArtwork,
-                                enabled = lockScreenPlayer,
-                            )
-                        },
-                        onClick = { if (lockScreenPlayer) AppSettings.setLockScreenTallArtwork(!lockScreenTallArtwork) },
                     )
                 }
                 val lockScreenQuickActionsTitle = stringResource(R.string.lock_screen_quick_actions)

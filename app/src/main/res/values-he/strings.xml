@@ -239,10 +239,6 @@
     <string name="lock_screen_clock_subtitle">שורה קומפקטית ליד התאריך, או שעון גדול מעל העטיפה</string>
     <string name="lock_screen_clock_compact">קומפקטי</string>
     <string name="lock_screen_clock_large">גדול</string>
-    <string name="lock_screen_animated_artwork">עטיפה מונפשת</string>
-    <string name="lock_screen_animated_artwork_subtitle">מנגן Canvas ועטיפות מונפשות במסך הנעילה. Spotify Canvas ממלא את המסך</string>
-    <string name="lock_screen_tall_artwork">עטיפה גבוהה</string>
-    <string name="lock_screen_tall_artwork_subtitle">חותך עטיפות סטטיות למסגרת גבוהה של 3:4 במקום ריבוע</string>
     <string name="lock_screen_quick_actions">כפתורי פנס ו-BitChord</string>
     <string name="lock_screen_quick_actions_subtitle">שני הכפתורים העגולים מתחת לנגן: הפנס, וכפתור שמבטל את הנעילה ופותח את האפליקציה</string>
     <string name="lock_screen_keep_awake">השארת המסך דלוק</string>

@@ -542,6 +542,9 @@ object AppSettings {
     /** Keep the screen awake while the Now Playing sheet is open. */
     val keepScreenOn = MutableStateFlow(false)
 
+    /** The playing page is turned down once it has been left alone: see [Ink.dims]. */
+    val restDims = MutableStateFlow(true)
+
     /**
      * Stand the full-screen lock screen player over the keyguard when the
      * screen goes off while music plays. Off until asked for: it needs the
@@ -554,12 +557,6 @@ object AppSettings {
 
     /** The lock screen player's clock: one compact line, or the large stacked clock. */
     val lockScreenLargeClock = MutableStateFlow(true)
-
-    /** Play a track's Canvas or motion cover on the lock screen when it has one. */
-    val lockScreenAnimatedArtwork = MutableStateFlow(true)
-
-    /** Crop a still cover to a tall 3:4 on the lock screen rather than showing it square. */
-    val lockScreenTallArtwork = MutableStateFlow(true)
 
     /** The flashlight and camera buttons under the lock screen player's card. */
     val lockScreenQuickActions = MutableStateFlow(true)
@@ -618,6 +615,9 @@ object AppSettings {
      * [com.music.bitchord.playback.MusicOnlyPlayback].
      */
     val preferMusicOnly = MutableStateFlow(false)
+
+    /** The player's video button, which stays pressed: see [com.music.bitchord.playback.MvPlayback]. */
+    val mvMode = MutableStateFlow(false)
 
     /** Home's Recents shelf. */
     val hideRecents = MutableStateFlow(false)
@@ -1339,11 +1339,11 @@ object AppSettings {
         showBestPart.value = prefs.getBoolean(KEY_BEST_PART, true)
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
         keepScreenOn.value = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false)
+        restDims.value = prefs.getBoolean(KEY_REST_DIMS, true)
+        Ink.dims = restDims.value
         lockScreenPlayer.value = prefs.getBoolean(KEY_LOCK_SCREEN_PLAYER, false)
         lockScreenWhenPaused.value = prefs.getBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, false)
         lockScreenLargeClock.value = prefs.getBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, true)
-        lockScreenAnimatedArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, true)
-        lockScreenTallArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, true)
         lockScreenQuickActions.value = prefs.getBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, true)
         lockScreenKeepAwake.value = prefs.getBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, false)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
@@ -1363,6 +1363,7 @@ object AppSettings {
         swipeToPlayNext.value = prefs.getBoolean(KEY_SWIPE_TO_PLAY_NEXT, false)
         dontRepeatSuggestions.value = prefs.getBoolean(KEY_DONT_REPEAT_SUGGESTIONS, false)
         preferMusicOnly.value = prefs.getBoolean(KEY_PREFER_MUSIC_ONLY, false)
+        mvMode.value = prefs.getBoolean(KEY_MV_MODE, false)
         hideRecents.value = prefs.getBoolean(KEY_HIDE_RECENTS, false)
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
         hideTopPicks.value = prefs.getBoolean(KEY_HIDE_TOP_PICKS, false)
@@ -1852,6 +1853,12 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LISTEN_TOGETHER_BUTTON, value).apply()
     }
 
+    fun setRestDims(value: Boolean) {
+        restDims.value = value
+        Ink.dims = value
+        prefs.edit().putBoolean(KEY_REST_DIMS, value).apply()
+    }
+
     fun setKeepScreenOn(value: Boolean) {
         keepScreenOn.value = value
         prefs.edit().putBoolean(KEY_KEEP_SCREEN_ON, value).apply()
@@ -1870,16 +1877,6 @@ object AppSettings {
     fun setLockScreenLargeClock(value: Boolean) {
         lockScreenLargeClock.value = value
         prefs.edit().putBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, value).apply()
-    }
-
-    fun setLockScreenAnimatedArtwork(value: Boolean) {
-        lockScreenAnimatedArtwork.value = value
-        prefs.edit().putBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, value).apply()
-    }
-
-    fun setLockScreenTallArtwork(value: Boolean) {
-        lockScreenTallArtwork.value = value
-        prefs.edit().putBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, value).apply()
     }
 
     fun setLockScreenQuickActions(value: Boolean) {
@@ -1965,7 +1962,13 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_DONT_REPEAT_SUGGESTIONS, value).apply()
     }
 
+    fun setMvMode(value: Boolean) {
+        mvMode.value = value
+        prefs.edit().putBoolean(KEY_MV_MODE, value).apply()
+    }
+
     fun setPreferMusicOnly(value: Boolean) {
+        if (value) setMvMode(false)
         preferMusicOnly.value = value
         prefs.edit().putBoolean(KEY_PREFER_MUSIC_ONLY, value).apply()
     }
@@ -2958,11 +2961,10 @@ object AppSettings {
     private const val KEY_BEST_PART = "show_best_part"
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+    private const val KEY_REST_DIMS = "rest_dims"
     private const val KEY_LOCK_SCREEN_PLAYER = "lock_screen_player"
     private const val KEY_LOCK_SCREEN_WHEN_PAUSED = "lock_screen_when_paused"
     private const val KEY_LOCK_SCREEN_LARGE_CLOCK = "lock_screen_large_clock"
-    private const val KEY_LOCK_SCREEN_ANIMATED_ARTWORK = "lock_screen_animated_artwork"
-    private const val KEY_LOCK_SCREEN_TALL_ARTWORK = "lock_screen_tall_artwork"
     private const val KEY_LOCK_SCREEN_QUICK_ACTIONS = "lock_screen_quick_actions"
     private const val KEY_LOCK_SCREEN_KEEP_AWAKE = "lock_screen_keep_awake"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
@@ -2981,6 +2983,7 @@ object AppSettings {
     private const val KEY_SWIPE_TO_PLAY_NEXT = "swipe_to_play_next"
     private const val KEY_DONT_REPEAT_SUGGESTIONS = "dont_repeat_suggestions"
     private const val KEY_PREFER_MUSIC_ONLY = "prefer_music_only"
+    private const val KEY_MV_MODE = "mv_mode"
     private const val KEY_HIDE_RECENTS = "hide_recents"
     private const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"
     private const val KEY_HIDE_TOP_PICKS = "hide_top_picks"

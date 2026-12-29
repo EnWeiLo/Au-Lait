@@ -403,10 +403,6 @@
     <string name="lock_screen_clock_subtitle">A compact line beside the date, or the large clock above the artwork</string>
     <string name="lock_screen_clock_compact">Compact</string>
     <string name="lock_screen_clock_large">Large</string>
-    <string name="lock_screen_animated_artwork">Animated artwork</string>
-    <string name="lock_screen_animated_artwork_subtitle">Plays Canvas and motion covers on the lock screen. Spotify Canvas fills the screen</string>
-    <string name="lock_screen_tall_artwork">Tall artwork</string>
-    <string name="lock_screen_tall_artwork_subtitle">Crops still covers to a tall 3:4 frame instead of a square</string>
     <string name="lock_screen_quick_actions">Flashlight and Au Lait buttons</string>
     <string name="lock_screen_quick_actions_subtitle">The two round buttons under the player: the flashlight, and one that unlocks into the app</string>
     <string name="lock_screen_keep_awake">Keep screen awake</string>
@@ -1143,6 +1139,8 @@
     <string name="vietnamese">Vietnamese</string>
     <string name="swedish">Swedish</string>
 
+    <string name="rest_dims">Dim when left alone</string>
+    <string name="rest_dims_subtitle">Turns the player down after a while without a touch. The sleep timer still dims</string>
     <string name="keep_screen_on">Keep screen on</string>
     <string name="keep_screen_on_subtitle">Keeps the screen awake while Now Playing is open; your device timeout stays unchanged</string>
 

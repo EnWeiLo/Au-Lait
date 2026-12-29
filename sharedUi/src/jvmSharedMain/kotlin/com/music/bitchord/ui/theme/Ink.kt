@@ -18,6 +18,9 @@ object Ink {
     /** The playing page as the inside of its record's sleeve, whatever the rest of the app wears. */
     var sleeve by mutableStateOf(false)
 
+    /** The playing page turned down once it has been left alone. A sleep timer dims it all the same. */
+    var dims by mutableStateOf(true)
+
     /** Set by the app: goes on to the next look of the playing page and remembers it. */
     var toggle: () -> Unit = {}
 

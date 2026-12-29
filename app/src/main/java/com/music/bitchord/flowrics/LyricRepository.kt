@@ -285,7 +285,7 @@ object LyricRepository {
     // ---------- NetEase ----------
 
     private fun searchNetease(query: SongQuery): List<LyricCandidate> = searchUntilAccepted(query) { term ->
-        val body = httpGet("https://music.163.com/api/search/get/web?s=${enc(term)}&type=1&offset=0&limit=20", NETEASE_HEADERS)
+        val body = httpGet("https://music.163.com/api/search/get?s=${enc(term)}&type=1&offset=0&limit=20", NETEASE_HEADERS)
             ?: return@searchUntilAccepted emptyList()
         val songs = obj(body)?.optJSONObject("result")?.optJSONArray("songs") ?: return@searchUntilAccepted emptyList()
         (0 until songs.length()).mapNotNull { i ->

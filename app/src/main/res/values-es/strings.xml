@@ -253,10 +253,6 @@
     <string name="lock_screen_clock_subtitle">Una línea compacta junto a la fecha o el reloj grande sobre la portada</string>
     <string name="lock_screen_clock_compact">Compacto</string>
     <string name="lock_screen_clock_large">Grande</string>
-    <string name="lock_screen_animated_artwork">Portada animada</string>
-    <string name="lock_screen_animated_artwork_subtitle">Reproduce portadas Canvas y animadas en la pantalla de bloqueo. Spotify Canvas ocupa toda la pantalla</string>
-    <string name="lock_screen_tall_artwork">Portada alta</string>
-    <string name="lock_screen_tall_artwork_subtitle">Recorta las portadas fijas a un formato alto 3:4 en lugar de cuadrado</string>
     <string name="lock_screen_quick_actions">Botones de linterna y BitChord</string>
     <string name="lock_screen_quick_actions_subtitle">Los dos botones redondos bajo el reproductor: la linterna y uno que desbloquea y abre la app</string>
     <string name="lock_screen_keep_awake">Mantener la pantalla encendida</string>

@@ -233,10 +233,6 @@
     <string name="lock_screen_clock_subtitle">Satu baris ringkas di samping tanggal, atau jam besar di atas sampul</string>
     <string name="lock_screen_clock_compact">Ringkas</string>
     <string name="lock_screen_clock_large">Besar</string>
-    <string name="lock_screen_animated_artwork">Sampul animasi</string>
-    <string name="lock_screen_animated_artwork_subtitle">Memutar Canvas dan sampul bergerak di layar kunci. Spotify Canvas memenuhi layar</string>
-    <string name="lock_screen_tall_artwork">Sampul tinggi</string>
-    <string name="lock_screen_tall_artwork_subtitle">Memangkas sampul diam ke bingkai tinggi 3:4, bukan persegi</string>
     <string name="lock_screen_quick_actions">Tombol senter dan BitChord</string>
     <string name="lock_screen_quick_actions_subtitle">Dua tombol bulat di bawah pemutar: senter, dan tombol yang membuka kunci lalu masuk ke aplikasi</string>
     <string name="lock_screen_keep_awake">Layar tetap menyala</string>

@@ -26,10 +26,10 @@ import java.io.File
  *       "apks": { "arm64-v8a": { "file": "….apk", "sha256": "…", "size": 1 } } }
  */
 internal object OwnUpdates {
-    private const val REPO = "EnWeiLo/BitChord"
+    /** The repository's name, and the one it had: whichever answers is where the update is. */
+    private val REPOS = listOf("EnWeiLo/Au-Lait", "EnWeiLo/BitChord")
     private const val BRANCH = "olei-update"
-    private const val RAW = "https://raw.githubusercontent.com/$REPO/$BRANCH"
-    private const val PAGE = "https://github.com/$REPO/tree/$BRANCH"
+    private fun raw(repo: String) = "https://raw.githubusercontent.com/$repo/$BRANCH"
     private const val MANIFEST = "update.json"
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -40,12 +40,17 @@ internal object OwnUpdates {
     fun latest(): AppUpdateChecker.UpdateInfo? = look().second
 
     /** Whether there was an answer at all, and what it offers. */
-    fun look(): Pair<Boolean, AppUpdateChecker.UpdateInfo?> = runCatching {
-        val request = Request.Builder().url("$RAW/$MANIFEST").header("Cache-Control", "no-cache").build()
+    fun look(): Pair<Boolean, AppUpdateChecker.UpdateInfo?> {
+        for (repo in REPOS) lookIn(repo).let { if (it.first) return it }
+        return false to null
+    }
+
+    private fun lookIn(repo: String): Pair<Boolean, AppUpdateChecker.UpdateInfo?> = runCatching {
+        val request = Request.Builder().url("${raw(repo)}/$MANIFEST").header("Cache-Control", "no-cache").build()
         val body = Http.client.newCall(request).execute().use { response ->
             if (response.isSuccessful) response.body?.string() else null
         } ?: return@runCatching false to null
-        true to read(body, Build.SUPPORTED_ABIS.toList(), BuildConfig.VERSION_NAME)
+        true to read(body, Build.SUPPORTED_ABIS.toList(), BuildConfig.VERSION_NAME, repo)
     }.getOrDefault(false to null)
 
     /**
@@ -53,7 +58,7 @@ internal object OwnUpdates {
      * nothing newer, nothing for its processor, or nothing that could be checked
      * after the download: an entry without a digest is never offered.
      */
-    fun read(manifest: String, abis: List<String>, current: String): AppUpdateChecker.UpdateInfo? {
+    fun read(manifest: String, abis: List<String>, current: String, repo: String = REPOS.last()): AppUpdateChecker.UpdateInfo? {
         val root = json.parseToJsonElement(manifest).jsonObject
         val version = root.text("version") ?: return null
         if (!AppUpdateChecker.isNewer(version, current)) return null
@@ -63,8 +68,8 @@ internal object OwnUpdates {
         val sha256 = apk.text("sha256")?.takeIf { it.length == 64 } ?: return null
         return AppUpdateChecker.UpdateInfo(
             version = version,
-            releaseUrl = PAGE,
-            apkUrl = "$RAW/$file",
+            releaseUrl = "https://github.com/$repo/tree/$BRANCH",
+            apkUrl = "${raw(repo)}/$file",
             apkSha256 = sha256,
             apkSize = apk.text("size")?.toLongOrNull(),
             notes = root.text("notes"),

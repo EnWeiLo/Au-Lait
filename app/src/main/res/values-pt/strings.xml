@@ -240,10 +240,6 @@
     <string name="lock_screen_clock_subtitle">Uma linha compacta ao lado da data ou o relógio grande acima da capa</string>
     <string name="lock_screen_clock_compact">Compacto</string>
     <string name="lock_screen_clock_large">Grande</string>
-    <string name="lock_screen_animated_artwork">Capa animada</string>
-    <string name="lock_screen_animated_artwork_subtitle">Reproduz Canvas e capas animadas na tela de bloqueio. O Spotify Canvas ocupa a tela inteira</string>
-    <string name="lock_screen_tall_artwork">Capa alta</string>
-    <string name="lock_screen_tall_artwork_subtitle">Recorta capas estáticas em um quadro alto 3:4 em vez de quadrado</string>
     <string name="lock_screen_quick_actions">Botões de lanterna e BitChord</string>
     <string name="lock_screen_quick_actions_subtitle">Os dois botões redondos abaixo do player: a lanterna e um que desbloqueia e abre o app</string>
     <string name="lock_screen_keep_awake">Manter a tela ligada</string>

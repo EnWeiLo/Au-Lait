@@ -236,10 +236,6 @@
     <string name="lock_screen_clock_subtitle">Kompaktowy wiersz obok daty lub duży zegar nad okładką</string>
     <string name="lock_screen_clock_compact">Kompaktowy</string>
     <string name="lock_screen_clock_large">Duży</string>
-    <string name="lock_screen_animated_artwork">Animowana okładka</string>
-    <string name="lock_screen_animated_artwork_subtitle">Odtwarza Canvas i ruchome okładki na ekranie blokady. Spotify Canvas wypełnia ekran</string>
-    <string name="lock_screen_tall_artwork">Wysoka okładka</string>
-    <string name="lock_screen_tall_artwork_subtitle">Przycina statyczne okładki do wysokiego formatu 3:4 zamiast kwadratu</string>
     <string name="lock_screen_quick_actions">Przyciski latarki i BitChord</string>
     <string name="lock_screen_quick_actions_subtitle">Dwa okrągłe przyciski pod odtwarzaczem: latarka oraz przycisk, który odblokowuje telefon i otwiera aplikację</string>
     <string name="lock_screen_keep_awake">Nie wygaszaj ekranu</string>

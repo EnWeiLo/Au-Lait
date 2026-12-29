@@ -233,10 +233,6 @@
     <string name="lock_screen_clock_subtitle">大時鐘，或日期旁的一小行</string>
     <string name="lock_screen_clock_compact">精簡</string>
     <string name="lock_screen_clock_large">大</string>
-    <string name="lock_screen_animated_artwork">動態封面</string>
-    <string name="lock_screen_animated_artwork_subtitle">鎖定畫面的封面也會動</string>
-    <string name="lock_screen_tall_artwork">直式封面</string>
-    <string name="lock_screen_tall_artwork_subtitle">封面裁成 3:4</string>
     <string name="lock_screen_quick_actions">手電筒和 Au Lait 按鈕</string>
     <string name="lock_screen_quick_actions_subtitle">下方的兩個圓形按鈕</string>
     <string name="lock_screen_keep_awake">螢幕保持亮著</string>
@@ -1710,6 +1706,8 @@
     <string name="auto_play_on_bluetooth_connection_subtitle">自己按暫停的不會自動播</string>
     <string name="disable_artist_video">歌手頁用靜態照片</string>
     <string name="disable_artist_video_subtitle">不播放歌手的背景影片</string>
+    <string name="rest_dims">放著時變暗</string>
+    <string name="rest_dims_subtitle">播放頁沒人動一陣子後，把畫面調暗。睡前模式不受影響</string>
     <string name="keep_screen_on">播放頁不關螢幕</string>
     <string name="keep_screen_on_subtitle">停在播放頁時螢幕一直亮著</string>
     <string name="connect_track_not_portable">此歌曲無法在%1$s上播放</string>

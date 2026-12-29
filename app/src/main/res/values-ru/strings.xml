@@ -248,10 +248,6 @@
     <string name="lock_screen_clock_subtitle">Компактная строка рядом с датой или большие часы над обложкой</string>
     <string name="lock_screen_clock_compact">Компактные</string>
     <string name="lock_screen_clock_large">Большие</string>
-    <string name="lock_screen_animated_artwork">Анимированная обложка</string>
-    <string name="lock_screen_animated_artwork_subtitle">Воспроизводит Canvas и анимированные обложки на экране блокировки. Spotify Canvas занимает весь экран</string>
-    <string name="lock_screen_tall_artwork">Высокая обложка</string>
-    <string name="lock_screen_tall_artwork_subtitle">Обрезает статичные обложки до высокого кадра 3:4 вместо квадрата</string>
     <string name="lock_screen_quick_actions">Кнопки фонарика и BitChord</string>
     <string name="lock_screen_quick_actions_subtitle">Две круглые кнопки под плеером: фонарик и кнопка, которая разблокирует телефон и открывает приложение</string>
     <string name="lock_screen_keep_awake">Не выключать экран</string>

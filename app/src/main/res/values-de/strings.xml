@@ -238,10 +238,6 @@
     <string name="lock_screen_clock_subtitle">Eine kompakte Zeile neben dem Datum oder die große Uhr über dem Cover</string>
     <string name="lock_screen_clock_compact">Kompakt</string>
     <string name="lock_screen_clock_large">Groß</string>
-    <string name="lock_screen_animated_artwork">Animiertes Cover</string>
-    <string name="lock_screen_animated_artwork_subtitle">Spielt Canvas- und bewegte Cover auf dem Sperrbildschirm ab. Spotify Canvas füllt den Bildschirm</string>
-    <string name="lock_screen_tall_artwork">Hohes Cover</string>
-    <string name="lock_screen_tall_artwork_subtitle">Schneidet Standbild-Cover auf ein hohes 3:4-Format statt auf ein Quadrat zu</string>
     <string name="lock_screen_quick_actions">Taschenlampen- und BitChord-Tasten</string>
     <string name="lock_screen_quick_actions_subtitle">Die beiden runden Tasten unter dem Player: die Taschenlampe und eine, die entsperrt und die App öffnet</string>
     <string name="lock_screen_keep_awake">Bildschirm wach halten</string>
