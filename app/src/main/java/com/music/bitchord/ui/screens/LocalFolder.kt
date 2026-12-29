@@ -417,7 +417,7 @@ private fun LocalFolderTab.label(): String = stringResource(
 
 @Composable
 private fun NewPlaylistRow(palette: ArtworkPalette, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(3.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -489,7 +489,7 @@ private fun FolderDivider(palette: ArtworkPalette) {
 private fun selectionFill(selected: Boolean): Color =
     if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent
 
-private val CARD_SHAPE = RoundedCornerShape(12.dp)
+private val CARD_SHAPE = RoundedCornerShape(3.dp)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -735,7 +735,7 @@ private fun AlbumRow(
     onLongPress: () -> Unit,
 ) {
     val art = group.coverArt()
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(3.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -818,7 +818,7 @@ internal fun LocalFolderSelectionBar(
     val count = state.selectedIds.size
     val allSelected = songs.isNotEmpty() && songs.all { it.videoId in state.selectedIds }
     fun chosen() = songs.filter { it.videoId in state.selectedIds }.also { state.clear() }
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(3.dp)
     val dark = isSystemInDarkTheme()
     Row(
         modifier = modifier

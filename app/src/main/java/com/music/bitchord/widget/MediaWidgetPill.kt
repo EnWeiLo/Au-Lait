@@ -19,7 +19,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 /**
@@ -29,8 +28,7 @@ import kotlin.math.roundToInt
  * Its own provider rather than a third size of [MediaWidget]: a different
  * shape with a different picture. It reads the same [MediaWidgetSnapshot],
  * shares the same [MediaWidgetActions], and draws two bitmaps through
- * [MediaWidgetArt] — the round cover, and the capsule's body, which is the cover
- * blurred to colour at the capsule's exact size.
+ * [MediaWidgetArt] — the small cover, and the unlit body with its hairline.
  */
 class MediaWidgetPill : AppWidgetProvider() {
 
@@ -46,10 +44,6 @@ class MediaWidgetPill : AppWidgetProvider() {
         newOptions: Bundle?,
     ) {
         renderAsync(context, intArrayOf(id))
-    }
-
-    override fun onDeleted(context: Context, ids: IntArray) {
-        for (id in ids) lastBody.remove(id)
     }
 
     private fun renderAsync(context: Context, ids: IntArray) {
@@ -95,23 +89,18 @@ class MediaWidgetPill : AppWidgetProvider() {
             for (id in ids) {
                 val widthPx = widthPx(context, manager, id)
                 val cachedDisc = key?.let { MediaWidgetArt.peekCircle(it, discPx) }
-                val cachedBody = key?.let { MediaWidgetArt.peekPill(it, widthPx, heightPx) }
-                if (cachedDisc == null || cachedBody == null) {
+                val body = MediaWidgetArt.pill(context, widthPx, heightPx)
+                if (cachedDisc == null) {
                     // With what this widget last drew, not with nothing: a
                     // RemoteViews replaces the whole tree. See MediaWidget.render.
-                    manager.push(id, views(context, snapshot, cachedDisc ?: lastDisc, cachedBody ?: lastBody[id]))
+                    manager.push(id, views(context, snapshot, lastDisc, body))
                 }
-                val drawn = withTimeoutOrNull(RENDER_TIMEOUT_MS) {
-                    val disc = cachedDisc ?: key?.let {
-                        MediaWidgetArt.circle(context, snapshot.artworkUrl, discPx, it)
-                    }
-                    disc to (cachedBody ?: MediaWidgetArt.pill(context, snapshot.artworkUrl, widthPx, heightPx, key))
-                } ?: continue
-                val (disc, body) = drawn
+                val disc = cachedDisc ?: withTimeoutOrNull(RENDER_TIMEOUT_MS) {
+                    key?.let { MediaWidgetArt.circle(context, snapshot.artworkUrl, discPx, it) }
+                }
                 // A track with no cover, or one that failed, shows the
                 // placeholder disc rather than the previous track's picture.
                 lastDisc = disc
-                lastBody[id] = body
                 manager.push(id, views(context, snapshot, disc, body))
             }
         }
@@ -247,9 +236,6 @@ class MediaWidgetPill : AppWidgetProvider() {
         /** The disc all instances currently show. @see render */
         @Volatile
         private var lastDisc: Bitmap? = null
-
-        /** The body each instance currently shows. @see render */
-        private val lastBody = ConcurrentHashMap<Int, Bitmap>()
 
         /** Four cells by the launcher's 70n − 30 arithmetic, for a host that hasn't said. */
         private const val FALLBACK_WIDTH_DP = 250

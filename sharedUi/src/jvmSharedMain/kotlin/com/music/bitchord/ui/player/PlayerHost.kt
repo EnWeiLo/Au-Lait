@@ -179,6 +179,11 @@ interface PlayerHost {
     /** Offers a lyric card to other apps. */
     suspend fun shareCard(card: androidx.compose.ui.graphics.ImageBitmap): Boolean = false
 
+    /** How the last lyric card was cut and printed, kept from one to the next. */
+    var cardChoices: String
+        get() = ""
+        set(_) {}
+
     /** The moving covers a lyric card could be printed on, by where they come from. */
     suspend fun cardClips(song: Song): Map<com.music.bitchord.data.canvas.CanvasSource, CanvasArtwork> = emptyMap()
 

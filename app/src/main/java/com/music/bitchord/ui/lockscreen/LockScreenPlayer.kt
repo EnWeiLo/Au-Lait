@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.lockscreen
 
+import com.music.bitchord.ui.theme.Ink
+import com.music.bitchord.ui.screens.inkTitle
+import com.music.bitchord.ui.screens.inkRule
 import android.os.Build
 import android.os.Bundle
 import android.text.format.DateFormat
@@ -398,7 +401,7 @@ private fun LockScreenSleeve(
     val canvas = rememberCanvasArtwork(song).takeIf { animatedArtwork }
     // The rendition the main player picks at this width, so the clip it has
     // already cached is the one played here rather than a second download.
-    val clip = remember(canvas, width) { canvas?.lockScreenRendition(width) }
+    val clip = remember(canvas, width) { canvas?.takeUnless { Ink.oled }?.lockScreenRendition(width) }
     val spotify = clip?.source == CanvasSource.SPOTIFY
     var clipAspect by remember(clip?.url) { mutableFloatStateOf(0f) }
     var clipRendered by remember(clip?.url) { mutableStateOf(false) }
@@ -421,6 +424,9 @@ private fun LockScreenSleeve(
     val backdropFrame = liveFrame.takeIf { followClip && clipShowing }
     val statusTop = stableStatusBarInsets().asPaddingValues().calculateTopPadding()
     // Behind the status bar and the clock, and a little past it.
+    // A stamp in the middle of the dark, gone while the words have the page.
+    val inkSleeve = minOf(width * 0.42f, height * 0.24f)
+    val inkSleeveAlpha by animateFloatAsState(if (lyricsOpen) 0f else 1f, tween(380), label = "inkSleeve")
     val topBlurHeight = statusTop + if (largeClock) 168.dp else 96.dp
 
     Box(Modifier.fillMaxSize()) {
@@ -432,7 +438,13 @@ private fun LockScreenSleeve(
                     model = lockScreenCoverRequest(context, remoteArt).build(),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier
+                    modifier = if (Ink.oled) {
+                        Modifier
+                            .offset(x = (width - inkSleeve) / 2, y = artTop(cardTop, height, inkSleeve) + 40.dp)
+                            .size(inkSleeve)
+                            .clip(RoundedCornerShape(3.dp))
+                            .graphicsLayer { alpha = stillAlpha * inkSleeveAlpha }
+                    } else Modifier
                         .offset(y = stillTop)
                         .fillMaxWidth()
                         .height(stillHeight)
@@ -549,6 +561,7 @@ private fun LockScreenSleeve(
  */
 @Composable
 private fun SleeveBackdrop(blur: ImageBitmap?, frame: ImageBitmap?, modifier: Modifier = Modifier) {
+    if (Ink.oled) return Box(modifier.background(Color.Black))
     Box(modifier) {
         FullArtworkBlurBackdrop(blur, Modifier.fillMaxSize())
         val frameAlpha by animateFloatAsState(if (frame != null) 1f else 0f, tween(450), label = "lockLiveBackdrop")
@@ -605,7 +618,7 @@ private fun Modifier.lockGlass(
     haze: HazeState,
     style: HazeStyle,
     block: (HazeEffectScope.() -> Unit)? = null,
-): Modifier = optimizedHazeEffect(haze, style) {
+): Modifier = if (Ink.oled) this else optimizedHazeEffect(haze, style) {
     canDrawArea = { true }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) blurEnabled = true
     block?.invoke(this)
@@ -825,6 +838,13 @@ private fun LockScreenClock(large: Boolean, haze: HazeState?, modifier: Modifier
     val dateFormat = remember(locale, large) {
         DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEMMMd"), locale)
     }
+    if (Ink.oled) {
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(now.format(timeFormat), style = inkTitle(if (large) 84.sp else 56.sp).copy(lineHeight = if (large) 96.sp else 66.sp))
+            Text(now.format(dateFormat), style = MaterialTheme.typography.bodyLarge, color = Ink.Paper.copy(alpha = 0.6f))
+        }
+        return
+    }
     val family = MaterialTheme.typography.titleLarge.fontFamily
     if (large) {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1038,9 +1058,12 @@ private fun MediaCard(
         onToggleLyrics = onToggleLyrics,
         swipe = swipe,
         modifier = modifier
-            .clip(CardShape)
-            .lockGlass(haze, cardGlassStyle)
-            .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.12f))), CardShape)
+            .then(
+                if (Ink.oled) Modifier.inkRule(18.dp) else Modifier
+                    .clip(CardShape)
+                    .lockGlass(haze, cardGlassStyle)
+                    .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.12f))), CardShape),
+            )
             .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 6.dp),
     )
 }
@@ -1062,10 +1085,10 @@ private fun QuickAction(
             .size(QUICK_ACTION_SIZE)
             .clip(CircleShape)
             .then(
-                if (active) Modifier.background(Color.White)
+                if (active) Modifier.background(Ink.White)
                 else Modifier.lockGlass(haze, buttonGlassStyle),
             )
-            .border(0.8.dp, Color.White.copy(alpha = if (active) 0f else 0.18f), CircleShape)
+            .border(0.8.dp, if (Ink.oled) Ink.Line else Color.White.copy(alpha = if (active) 0f else 0.18f), CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(color = if (active) Color.Black else Color.White),
@@ -1078,8 +1101,8 @@ private fun QuickAction(
         Icon(
             painter = icon,
             contentDescription = contentDescription,
-            tint = if (active) Color.Black else VibrantChromeInk,
-            modifier = Modifier.size(iconSize).vibrantChrome(!active),
+            tint = if (active) Color.Black else if (Ink.oled) Ink.Paper else VibrantChromeInk,
+            modifier = Modifier.size(iconSize).then(if (Ink.oled) Modifier else Modifier.vibrantChrome(!active)),
         )
     }
 }
@@ -1090,9 +1113,9 @@ private fun HomeIndicator(modifier: Modifier = Modifier) {
     Box(
         modifier
             .width(140.dp)
-            .height(5.dp)
+            .height(if (Ink.oled) 2.dp else 5.dp)
             .clip(CircleShape)
-            .background(Color.White),
+            .background(if (Ink.oled) Ink.Paper.copy(alpha = 0.45f) else Color.White),
     )
 }
 

@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.screens.InkWord
+import com.music.bitchord.ui.screens.inkRule
 import androidx.compose.ui.layout.ContentScale
 import com.music.bitchord.ui.LocalPullToRefreshEnabled
 import com.music.bitchord.ui.AppUiHost
@@ -161,7 +163,7 @@ val FLOATING_BAR_MAX_WIDTH = 440.dp
  * Sized so a phone-width row shows two cards whole with the edge of a third
  * showing: enough to say the row scrolls without a card being half a card.
  */
-val SHELF_CARD_WIDTH = 150.dp
+val SHELF_CARD_WIDTH = 128.dp
 
 /**
  * A track's thumbnail box at [height]: square for a song, 16:9 at the same
@@ -503,7 +505,7 @@ private fun SongRowContent(
         label = "song row title",
     )
     val activeBackground by animateColorAsState(
-        targetValue = if ((isCurrent && !searchPlayingStyle) || selected) activeTint.copy(alpha = 0.14f) else Color.Transparent,
+        targetValue = if (!Ink.oled && (isCurrent && !searchPlayingStyle) || selected) activeTint.copy(alpha = 0.14f) else Color.Transparent,
         label = "song row background",
     )
     // A Spotify track still being matched to a YouTube Music song, or one that
@@ -558,8 +560,8 @@ private fun SongRowContent(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .matchParentSize()
-                        .clip(RoundedCornerShape(8.dp))
-                        .thumbnailBorder(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(3.dp))
+                        .thumbnailBorder(RoundedCornerShape(3.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
                 if (searchPlayingStyle && isCurrent && isPlaying) {
@@ -760,7 +762,7 @@ fun SearchPlayingBars(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .size(24.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(3.dp))
             .background(Color.Black.copy(alpha = 0.52f)),
         contentAlignment = Alignment.Center,
     ) {
@@ -870,13 +872,12 @@ fun SignInBanner(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(RoundedCornerShape(22.dp))
             .clickable(interactionSource = interaction, indication = null, onClick = onSignIn),
     ) {
         // A card is a few hundred dp the reader is looking straight at, which
         // is the case the mesh lets keep moving — see its `continuous` note.
         if (Ink.oled) {
-            Box(Modifier.matchParentSize().border(1.dp, Ink.Line, RoundedCornerShape(22.dp)))
+            Box(Modifier.matchParentSize().inkRule())
         } else {
             MeshGradientBackground(
                 palette = cyclingMeshPalette(WelcomeMeshPalettes, running = motion),
@@ -888,18 +889,16 @@ fun SignInBanner(
                 colorFadeMillis = MESH_CYCLE_MILLIS,
             )
         }
-        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 18.dp)) {
+        Column(Modifier.padding(horizontal = if (Ink.oled) 0.dp else 20.dp).padding(top = 20.dp, bottom = 18.dp)) {
             Text(
                 text = stringResource(Res.string.sign_in_youtube_music),
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.W800,
                 color = Ink.White,
             )
             Spacer(Modifier.height(16.dp))
             Row(
                 Modifier
-                    .clip(CircleShape)
-                    .background(Ink.White)
+                    .then(if (Ink.oled) Modifier.border(1.dp, Ink.Paper.copy(alpha = 0.5f), RoundedCornerShape(3.dp)) else Modifier.clip(CircleShape).background(Ink.White))
                     .padding(start = 16.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -914,7 +913,7 @@ fun SignInBanner(
                     style = MaterialTheme.typography.titleMedium,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.W700,
-                    color = Color.Black,
+                    color = if (Ink.oled) Ink.Paper else Color.Black,
                 )
             }
         }
@@ -936,13 +935,14 @@ fun MessageState(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
-            text = message,
+            // What went wrong in the machinery is no use to a listener, and fills the page.
+            text = if (message.length > 90 || "Exception" in message) "連不上 YouTube Music，等一下再試試" else message,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         if (actionLabel != null && onAction != null) {
-            Button(onClick = onAction) { Text(actionLabel) }
+            if (Ink.oled) InkWord(actionLabel, true, onAction) else Button(onClick = onAction) { Text(actionLabel) }
         }
     }
 }
@@ -983,7 +983,7 @@ fun PillTextField(
         modifier = modifier
             .fillMaxWidth()
             .height(40.dp)
-            .background(container, RoundedCornerShape(11.dp))
+            .background(container, RoundedCornerShape(3.dp))
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.CenterStart,
     ) {

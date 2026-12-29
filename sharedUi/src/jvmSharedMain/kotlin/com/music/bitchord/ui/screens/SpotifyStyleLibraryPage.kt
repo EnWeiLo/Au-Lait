@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import com.music.bitchord.ui.theme.Ink
 import com.music.bitchord.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -229,7 +230,7 @@ internal fun LibrarySearchField(
         modifier = modifier
             .fillMaxWidth()
             .height(44.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(3.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(horizontal = 12.dp),
     ) {
@@ -292,7 +293,7 @@ private fun LibrarySortViewRow(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(3.dp))
                     .clickable(enabled = onSortChange != null) { menuOpen = true }
                     .padding(vertical = 6.dp, horizontal = 2.dp),
             ) {
@@ -340,7 +341,7 @@ private fun LibrarySortViewRow(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(3.dp))
                 .clickable(role = Role.Button, onClick = onToggleView)
                 .padding(vertical = 6.dp, horizontal = 2.dp),
         ) {
@@ -527,7 +528,7 @@ internal fun LibraryFilterChips(
     if (chips.isEmpty()) return
     LazyRow(
         contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (Ink.oled) 24.dp else 8.dp),
         modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
     ) {
         items(chips, key = { it.title }) { shelf ->
@@ -537,7 +538,7 @@ internal fun LibraryFilterChips(
                 "artists" -> stringResource(Res.string.artists)
                 else -> shelf.title
             }
-            Box(
+            if (Ink.oled) InkWord(label, false, { onOpen(shelf) }) else Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .height(34.dp)

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import com.music.bitchord.ui.theme.Ink
 import com.music.bitchord.ui.components.ShelfRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -45,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.HomeShelf
@@ -282,22 +284,16 @@ private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Un
                 Spacer(Modifier.width(LINK_ICON_GAP))
                 Text(
                     text = link.item.title,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = if (Ink.oled) inkTitle(17.sp) else MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Icon(
-                    imageVector = BitChordIcons.ChevronRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .6f),
-                    modifier = Modifier.size(20.dp),
-                )
             }
             if (index < links.lastIndex) {
                 HorizontalDivider(
-                    modifier = Modifier.padding(start = PAGE_GUTTER + LINK_ICON_SIZE + LINK_ICON_GAP),
+                    modifier = Modifier.padding(horizontal = PAGE_GUTTER),
                     thickness = 0.5.dp,
                     color = MaterialTheme.colorScheme.outline,
                 )
@@ -324,7 +320,19 @@ private fun PlaylistShelf(
     onShowAll: () -> Unit,
     pinnedPlaylists: List<String> = emptyList(),
 ) {
-    val creationCards: @Composable () -> Unit = {
+    val creationCards: @Composable () -> Unit = if (Ink.oled) {
+        {
+            InkShelfRow(stringResource(Res.string.new_playlist), stringResource(Res.string.saved_to_youtube_music), onNewPlaylist, rule = shelf.items.isNotEmpty()) {
+                Icon(BitChordIcons.Plus, null, Modifier.size(20.dp), tint = Ink.Paper)
+            }
+            if (onImportSpotifyPlaylist != null) {
+                InkShelfRow(stringResource(Res.string.import_spotify), stringResource(Res.string.import_spotify_subtitle), onImportSpotifyPlaylist) {
+                    Icon(BitChordIcons.Download, null, Modifier.size(20.dp), tint = Ink.Paper)
+                }
+            }
+        }
+    } else {
+        {
         Row(horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING)) {
             NewShelfCard(
                 icon = BitChordIcons.Plus,
@@ -341,6 +349,7 @@ private fun PlaylistShelf(
                     logo = Res.drawable.spotify_logo,
                 )
             }
+        }
         }
     }
 
@@ -383,6 +392,24 @@ internal fun LibraryGridShelf(
     val extraCount = (if (leadingCard != null) 1 else 0) + (if (trailingCard != null) 1 else 0)
     val visibleItems = shelf.items.take((LIBRARY_ROW_MAX_ITEMS - extraCount).coerceAtLeast(0))
     val cardKeys = remember(visibleItems) { shelfCardKeys(visibleItems) }
+    if (Ink.oled) {
+        val shown = shelf.items.take(LIBRARY_ROW_MAX_ITEMS)
+        Column(Modifier.padding(bottom = 28.dp)) {
+            SectionHeader(shelf.title, onShowAll = onShowAll.takeIf { shelf.items.size > LIBRARY_ROW_MAX_ITEMS })
+            leadingCard?.invoke()
+            shown.forEachIndexed { index, item ->
+                InkShelfRow(
+                    title = item.title,
+                    note = localizeCardSubtitle(item.subtitle),
+                    onClick = { onItemClick(item) },
+                    onLongPress = { onItemLongPress(item) },
+                    rule = index > 0,
+                ) { InkSleeve(item.thumbnailUrl, 46.dp) }
+            }
+            trailingCard?.invoke()
+        }
+        return
+    }
     Column(Modifier.padding(bottom = 26.dp)) {
         SectionHeader(
             title = shelf.title,

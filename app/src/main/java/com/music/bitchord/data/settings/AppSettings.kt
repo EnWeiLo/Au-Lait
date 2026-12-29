@@ -1367,7 +1367,8 @@ object AppSettings {
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
         hideTopPicks.value = prefs.getBoolean(KEY_HIDE_TOP_PICKS, false)
         homeSpeedDial.value = prefs.getBoolean(KEY_HOME_SPEED_DIAL, false)
-        karaokeFeature.value = prefs.getBoolean(KEY_KARAOKE_FEATURE, false)
+        // The page that offered it is gone, and its models are large.
+        karaokeFeature.value = false
         hideHomeChips.value = prefs.getBoolean(KEY_HIDE_HOME_CHIPS, false)
         hideHomeMoods.value = prefs.getBoolean(KEY_HIDE_HOME_MOODS, false)
         homeLayout.value = prefs.getString(KEY_HOME_LAYOUT, null)
@@ -1427,7 +1428,8 @@ object AppSettings {
                 prefs.getString(KEY_LAST_PLAYER_SCREEN, null) ?: LastPlayerScreen.MAIN.name,
             )
         }.getOrDefault(LastPlayerScreen.MAIN)
-        syncedLyrics.value = prefs.getBoolean(KEY_SYNCED_LYRICS, true)
+        // There is no way left to turn the words back on, so they can't be off.
+        syncedLyrics.value = true
         lyricsSources.value = readLyricsSources()
         lyricsSourceOrder.value = readLyricsSourceOrder()
         prioritizeSyllableSync.value = prefs.getBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, false)

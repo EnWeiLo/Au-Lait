@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import com.music.bitchord.ui.theme.Ink
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -455,8 +458,7 @@ private fun AccessoryPill(content: @Composable () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(TOP_CONTROL_SIZE)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .then(if (Ink.oled) Modifier.background(Color.Black).drawBehind { drawLine(Ink.Line, Offset(0f, size.height), Offset(size.width, size.height), 0.8.dp.toPx()) } else Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)),
     ) {
         CompositionLocalProvider(LocalSearchFieldOnSurface provides true, content = content)
     }
@@ -490,6 +492,7 @@ private fun artworkPageSurface(
     shape: CornerBasedShape,
     hazeState: HazeState?,
 ): Modifier {
+    if (Ink.oled) return Modifier.clip(shape).background(Color.Black.copy(alpha = 0.6f))
     val container = MaterialTheme.colorScheme.surface
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val useLiquidGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
@@ -569,8 +572,7 @@ fun TopBarAccountButton(
                 modifier = Modifier
                     .size(AVATAR_SIZE)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .thumbnailBorder(CircleShape),
+                    .then(if (Ink.oled) Modifier.border(1.dp, Ink.Line, CircleShape) else Modifier.background(MaterialTheme.colorScheme.surfaceVariant).thumbnailBorder(CircleShape)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

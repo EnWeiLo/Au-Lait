@@ -391,7 +391,8 @@ private fun HomeChipRow(
     LazyRow(
         modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
         contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-        horizontalArrangement = Arrangement.spacedBy(CHIP_SPACING),
+        horizontalArrangement = Arrangement.spacedBy(if (Ink.oled) 24.dp else CHIP_SPACING),
+        verticalAlignment = Alignment.Bottom,
     ) {
         items(chips) { chip ->
             HomeChipItem(
@@ -410,6 +411,7 @@ private fun HomeChipRow(
 
 @Composable
 private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) {
+    if (Ink.oled) return InkWord(title, selected, onClick)
     val ink = MaterialTheme.colorScheme.onSurface
     val fill by animateColorAsState(if (selected) ink else ink.copy(alpha = CHIP_FILL_ALPHA), label = "chipFill")
     val label by animateColorAsState(if (selected) MaterialTheme.colorScheme.surface else ink, label = "chipLabel")
@@ -489,6 +491,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeRows(
     // reach the lazy list: two items with one key would crash on scroll.
     val shelfByKey = shelves.distinctBy { HomeLayout.keyForShelf(it.title, RECENTS_TITLE) }
         .associateBy { HomeLayout.keyForShelf(it.title, RECENTS_TITLE) }
+    val lead = if (Ink.oled) shelves.inkLead(currentSong, RECENTS_TITLE) else null
+    if (lead != null) {
+        item(key = "ink-lead") {
+            InkLead(lead.second, { onItemClick(lead.second, lead.first.title) }, onItemLongPress?.let { { it(lead.second) } })
+        }
+    }
     layout.arrange(natural).withSpeedDialLeading(speedDialKey, layout).forEach { section ->
         if (Ink.oled) {
             // No wall of pictures to light up: every row of the page is a short list.
@@ -497,13 +505,30 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeRows(
                 if (picks.isNotEmpty()) item(key = "top-picks") { InkPicks(picks, onTopPickClick!!, onTopPickLongPress) }
             } else shelfByKey[section.key]?.let { shelf ->
                 item(key = section.key) {
-                    RecentShelf(
-                        shelf = shelf,
-                        onItemClick = { item -> onItemClick(item, shelf.title) },
-                        onItemLongPress = onItemLongPress,
-                        currentSong = currentSong,
-                        isPlaying = isPlaying,
-                    )
+                    // What was heard is known by its sleeve, a list to pick from by its names.
+                    if (shelf.layout == ShelfLayout.LIST && !shelf.title.equals(RECENTS_TITLE, ignoreCase = true)) {
+                        val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
+                        InkList(
+                            localizeShelfTitle(shelf.title),
+                            shelf.items.map { item ->
+                                InkLine(
+                                    item.title,
+                                    localizeCardSubtitle(item.subtitle),
+                                    isCurrentItem(item),
+                                    { onItemClick(item, shelf.title) },
+                                    onItemLongPress?.let { { it(item) } },
+                                )
+                            },
+                        )
+                    } else {
+                        Shelf(
+                            shelf = if (shelf === lead?.first) shelf.copy(items = shelf.items - lead.second) else shelf,
+                            onItemClick = { item -> onItemClick(item, shelf.title) },
+                            onItemLongPress = onItemLongPress,
+                            currentSong = currentSong,
+                            isPlaying = isPlaying,
+                        )
+                    }
                 }
             }
             return@forEach
@@ -580,30 +605,10 @@ private fun List<HomeSectionPref>.withSpeedDialLeading(key: String?, layout: Hom
 
 @Composable
 private fun InkPicks(picks: List<TopPick>, onClick: (TopPick, String) -> Unit, onLongPress: ((TopPick) -> Unit)?) {
-    Column(Modifier.padding(bottom = 26.dp)) {
-        RecentSectionHeader(title = stringResource(Res.string.top_picks_for_you), subtitle = "")
-        BoxWithConstraints {
-            val columnWidth = trackColumnWidth(maxWidth)
-            ShelfRow(
-                contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(picks.chunked(RECENT_TRACKS_PER_COLUMN)) { column ->
-                    Column(Modifier.width(columnWidth)) {
-                        column.forEach { pick ->
-                            CompactTrackRow(
-                                title = pick.title,
-                                subtitle = pick.subtitle,
-                                thumbnailUrl = pick.images.firstOrNull(),
-                                onClick = { onClick(pick, pick.title) },
-                                onLongPress = onLongPress?.let { { it(pick) } },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
+    InkList(
+        stringResource(Res.string.top_picks_for_you),
+        picks.map { pick -> InkLine(pick.title, pick.subtitle, false, { onClick(pick, pick.title) }, onLongPress?.let { { it(pick) } }) },
+    )
 }
 
 /** The same four-rows-per-page treatment used by an artist's Top songs. */
@@ -644,6 +649,7 @@ private fun RecentShelf(
 
 @Composable
 private fun RecentSectionHeader(title: String, subtitle: String) {
+    if (Ink.oled) return InkSection(title)
     Column(
         modifier = Modifier
             .padding(horizontal = PAGE_GUTTER, vertical = 10.dp)
@@ -720,8 +726,8 @@ fun CompactTrackRow(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(RoundedCornerShape(7.dp))
-                    .thumbnailBorder(RoundedCornerShape(7.dp))
+                    .clip(RoundedCornerShape(3.dp))
+                    .thumbnailBorder(RoundedCornerShape(3.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
@@ -845,6 +851,10 @@ private fun HomeTitle(
                 Spacer(Modifier.width(14.dp))
                 ReplayYearButton(replayYear, height = logoHeight * 0.68f)
             }
+            if (Ink.oled) {
+                Spacer(Modifier.weight(1f))
+                InkDate()
+            }
         }
         // "Listen now" is hidden for now; the wordmark above stays.
         // Text(
@@ -913,6 +923,7 @@ internal fun SectionHeader(
 ) {
     val displayTitle = localizeShelfTitle(title)
     val displaySubtitle = localizeShelfSubtitle(subtitle)
+    if (Ink.oled) return InkSection(displayTitle, onShowAll)
     Row(
         modifier = Modifier
             .padding(horizontal = PAGE_GUTTER, vertical = 10.dp)
@@ -1155,7 +1166,7 @@ internal fun Shelf(
     /** Home's bigger heading; Explore and Mixes keep the smaller one. */
     largeHeader: Boolean = false,
 ) {
-    Column(Modifier.padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = if (Ink.oled) 34.dp else 26.dp)) {
         SectionHeader(shelf.title, shelf.subtitle, large = largeHeader)
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
         ShelfRow(
@@ -1213,8 +1224,8 @@ fun VideoShelfCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(VIDEO_ASPECT)
-                .clip(RoundedCornerShape(12.dp))
-                .thumbnailBorder(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(3.dp))
+                .thumbnailBorder(RoundedCornerShape(3.dp))
                 .background(placeholderColor),
         ) {
             AsyncImage(
@@ -1273,7 +1284,7 @@ internal fun NewShelfCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(3.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
@@ -1325,7 +1336,7 @@ private fun ServiceCard(colors: List<Color>, trackKey: String, icon: ImageVector
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(12.dp)),
+            .clip(RoundedCornerShape(3.dp)),
         contentAlignment = Alignment.Center,
     ) {
         MeshGradientBackground(
@@ -1367,7 +1378,7 @@ internal fun ShelfCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp)),
+                        .clip(RoundedCornerShape(3.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     MeshGradientBackground(
@@ -1409,8 +1420,8 @@ internal fun ShelfCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .thumbnailBorder(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(3.dp))
+                        .thumbnailBorder(RoundedCornerShape(3.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
                     AsyncImage(

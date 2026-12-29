@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppFont
+import com.music.bitchord.ui.player.inkSerif
 
 // Apple Music's signature red. No longer the primary accent, but kept for the
 // spots (Replay's rank badge) that want that specific red regardless of theme.
@@ -189,6 +190,19 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
     labelSmall = labelSmall.copy(fontFamily = family),
 )
 
+/** Names of pages, records and sections in the magazine's serif; everything read small stays as it is. */
+private fun Typography.inHeadlines(serif: FontFamily): Typography {
+    fun TextStyle.set(size: Int) = copy(fontFamily = serif, fontWeight = FontWeight.Light, fontSize = size.sp, lineHeight = (size * 1.38f).sp, letterSpacing = 0.sp)
+    return copy(
+        displayLarge = displayLarge.set(38),
+        headlineLarge = headlineLarge.set(32),
+        headlineMedium = headlineMedium.set(24),
+        headlineSmall = headlineSmall.set(22),
+        titleLarge = titleLarge.set(20),
+        titleMedium = titleMedium.copy(fontWeight = FontWeight.W500),
+    )
+}
+
 @Composable
 fun BitChordTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -202,7 +216,7 @@ fun BitChordTheme(
             isPersian -> VazirmatnTypography
             font == AppFont.LEGACY -> LegacyTypography
             else -> BitChordTypography
-        },
+        }.let { if (Ink.oled) it.inHeadlines(inkSerif()) else it },
         content = content,
     )
 }

@@ -202,7 +202,7 @@ private const val SLEEVE_FRACTION = 0.76f
 /** ...and of its height, so a landscape window still shows the title under it. */
 private const val SLEEVE_MAX_HEIGHT = 0.5f
 
-private val SLEEVE_SHAPE = RoundedCornerShape(12.dp)
+private val SLEEVE_SHAPE = RoundedCornerShape(3.dp)
 private val SLEEVE_SHADOW = 18.dp
 
 /**
@@ -225,7 +225,7 @@ private val RELEASE_ACTION_GAP = 14.dp
 
 /** Past this the Play pill stops growing, so a tablet doesn't get a bar. */
 private val RELEASE_ACTIONS_MAX_WIDTH = 420.dp
-private val PILL_SHAPE = RoundedCornerShape(12.dp)
+private val PILL_SHAPE = RoundedCornerShape(3.dp)
 
 /**
  * Where the search field sits once it is open — directly under the header,
@@ -812,7 +812,7 @@ fun DetailScreen(
                         if (position < matches.lastIndex) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(
-                                    start = if (numbered) NUMBERED_ROW_DIVIDER_INSET else ROW_DIVIDER_INSET,
+                                    horizontal = PAGE_GUTTER,
                                 ),
                                 thickness = 0.5.dp,
                                 color = palette.divider,
@@ -951,6 +951,10 @@ private fun ReleaseHeader(
     // A placeholder is a sleeve or it is nothing, as on the player: blown out
     // to the page's width it would only tint the top of the screen.
     val bleed = !Ink.oled && fullBleed && page.thumbnailUrl != null && !artFailed
+    if (Ink.oled) {
+        InkReleaseHeader(page, credit, meta, palette, canvas, songs, onPlay, onShuffle, onArtistClick, onToggleLibrary, onDownloadAll)
+        return
+    }
 
     Column(
         modifier = Modifier
@@ -1087,7 +1091,7 @@ private fun ReleaseHeader(
                         if (id == null || onArtistClick == null) {
                             m
                         } else {
-                            m.clip(RoundedCornerShape(6.dp))
+                            m.clip(RoundedCornerShape(3.dp))
                                 .clickable { onArtistClick(id, artist.artist) }
                         }
                     },
@@ -1194,6 +1198,85 @@ private fun ReleaseHeader(
                 }
             }
         }
+    }
+}
+
+/** A record's page as a magazine heads it: a small sleeve, the name, and what can be done in words. */
+@Composable
+private fun InkReleaseHeader(
+    page: DetailPage,
+    credit: String,
+    meta: String,
+    palette: ArtworkPalette,
+    canvas: CanvasArtwork?,
+    songs: List<Song>,
+    onPlay: () -> Unit,
+    onShuffle: () -> Unit,
+    onArtistClick: ((String, String) -> Unit)?,
+    onToggleLibrary: (() -> Unit)?,
+    onDownloadAll: (() -> Unit)?,
+) {
+    var artFailed by remember(page.thumbnailUrl) { mutableStateOf(false) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = topBarContentPadding() + 8.dp, bottom = 6.dp),
+    ) {
+        Box(Modifier.size(INK_SLEEVE).clip(INK_COVER).background(palette.elevated)) {
+            if (page.thumbnailUrl == null || artFailed) {
+                CoverPlaceholder(icon = page.placeholderIcon(), base = palette.elevated, tint = palette.onBackgroundVariant, modifier = Modifier.matchParentSize())
+            }
+            AsyncImage(
+                model = page.thumbnailUrl.artworkAt(HEADER_ART_PX),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                onState = { artFailed = it is AsyncImagePainter.State.Error },
+                modifier = Modifier.matchParentSize(),
+            )
+            canvas?.let { CanvasArtworkPlayer(canvas = it, isPlaying = true, modifier = Modifier.matchParentSize()) }
+        }
+        Spacer(Modifier.height(22.dp))
+        Text(page.title, style = inkTitle(if (page.title.length > 16) 28.sp else 36.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+        if (credit.isNotBlank()) {
+            val artist = songs.firstOrNull()
+            val id = artist?.artistId
+            Text(
+                credit,
+                Modifier
+                    .padding(top = 6.dp)
+                    .then(if (id != null && onArtistClick != null) Modifier.clickable { onArtistClick(id, artist.artist) } else Modifier),
+                style = MaterialTheme.typography.bodyLarge,
+                color = Ink.Paper,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (meta.isNotBlank()) {
+            Text(
+                meta,
+                Modifier.padding(top = 3.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (songs.isNotEmpty()) {
+            val haptics = rememberHaptics()
+            Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                InkWord(stringResource(R.string.play), true, { haptics.play(Haptic.Resume); onPlay() })
+                InkWord(stringResource(R.string.shuffle), false, { haptics.play(Haptic.Resume); onShuffle() })
+                page.library?.takeIf { onToggleLibrary != null }?.let { library ->
+                    InkWord(
+                        stringResource(if (library.saved) R.string.remove_from_library else R.string.add_to_library),
+                        false,
+                        { haptics.play(if (library.saved) Haptic.ToggleOff else Haptic.ToggleOn); onToggleLibrary?.invoke() },
+                    )
+                }
+                onDownloadAll?.let { InkWord(stringResource(R.string.download_all), false, it) }
+            }
+        }
+        Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(1.dp).inkRule())
     }
 }
 
@@ -2063,6 +2146,7 @@ private fun SectionHeading(
     onShowAll: (() -> Unit)? = null,
     horizontalPadding: Dp = PAGE_GUTTER,
 ) {
+    if (Ink.oled) return InkSection(title, onShowAll, horizontalPadding)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -2121,8 +2205,8 @@ private fun CompactSongRow(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(RoundedCornerShape(7.dp))
-                    .thumbnailBorder(RoundedCornerShape(7.dp))
+                    .clip(RoundedCornerShape(3.dp))
+                    .thumbnailBorder(RoundedCornerShape(3.dp))
                     .background(palette.elevated),
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
@@ -2185,8 +2269,8 @@ private fun SuggestedSongRow(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(RoundedCornerShape(8.dp))
-                    .thumbnailBorder(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(3.dp))
+                    .thumbnailBorder(RoundedCornerShape(3.dp))
                     .background(palette.elevated),
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
@@ -2428,8 +2512,8 @@ private fun SectionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(10.dp))
-                .thumbnailBorder(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(3.dp))
+                .thumbnailBorder(RoundedCornerShape(3.dp))
                 .background(palette.elevated),
         )
         Spacer(Modifier.height(8.dp))

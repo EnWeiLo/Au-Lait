@@ -465,13 +465,13 @@ enum class SearchFilter(
     val requiresAuth: Boolean = false,
 ) {
     /** YouTube Music's mixed search page: songs, artists, albums and playlists. */
-    ALL("All", null),
-    SONGS("Songs", "EgWKAQIIAWoKEAkQChAFEAMQBA=="),
-    VIDEOS("Videos", "EgWKAQIQAWoKEAkQChAFEAMQBA=="),
-    ALBUMS("Albums", "EgWKAQIYAWoKEAkQChAFEAMQBA=="),
-    ARTISTS("Artists", "EgWKAQIgAWoKEAkQChAFEAMQBA=="),
-    PLAYLISTS("Playlists", "EgWKAQIoAWoKEAkQChAFEAMQBA=="),
-    LIBRARY("Library", "agIYBA==", requiresAuth = true);
+    ALL("全部", null),
+    SONGS("歌曲", "EgWKAQIIAWoKEAkQChAFEAMQBA=="),
+    VIDEOS("影片", "EgWKAQIQAWoKEAkQChAFEAMQBA=="),
+    ALBUMS("專輯", "EgWKAQIYAWoKEAkQChAFEAMQBA=="),
+    ARTISTS("歌手", "EgWKAQIgAWoKEAkQChAFEAMQBA=="),
+    PLAYLISTS("播放清單", "EgWKAQIoAWoKEAkQChAFEAMQBA=="),
+    LIBRARY("資料庫", "agIYBA==", requiresAuth = true);
 }
 
 /** A card in a home-feed carousel: either a track (videoId) or an album/playlist (browseId). */

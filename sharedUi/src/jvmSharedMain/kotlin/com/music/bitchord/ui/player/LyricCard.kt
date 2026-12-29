@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.player
 
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -137,8 +141,12 @@ internal fun LyricCardSheet(card: LyricCardOf, url: String?, onDismiss: () -> Un
     // Of the song it was taken from: the player may have gone on to another.
     val art = remember(card) { url }
     val tone = rememberSleeveTone(art)
-    var shape by rememberSaveable { mutableStateOf(CardShape.STORY) }
-    var paper by rememberSaveable { mutableStateOf(CardPaper.FADE) }
+    // As it was left the last time.
+    val kept = remember { PlayerPlatform.host.cardChoices.split(',') }
+    var shape by rememberSaveable { mutableStateOf(CardShape.entries.firstOrNull { it.name == kept.getOrNull(0) } ?: CardShape.STORY) }
+    var paper by rememberSaveable { mutableStateOf(CardPaper.entries.firstOrNull { it.name == kept.getOrNull(1) } ?: CardPaper.FADE) }
+    var signed by rememberSaveable { mutableStateOf(kept.getOrNull(2) == "1") }
+    LaunchedEffect(shape, paper, signed) { PlayerPlatform.host.cardChoices = "$shape,$paper,${if (signed) 1 else 0}" }
     var at by remember(card) { mutableIntStateOf(card.index) }
     var count by rememberSaveable { mutableIntStateOf(1) }
     var busy by remember { mutableStateOf(false) }
@@ -188,7 +196,7 @@ internal fun LyricCardSheet(card: LyricCardOf, url: String?, onDismiss: () -> Un
                     val ok = runCatching {
                         val moving = clip
                         if (moving == null) to(layer.toImageBitmap()) else {
-                            val key = listOf(moving.url, shape, paper, at, count, card.song.videoId)
+                            val key = listOf(moving.url, shape, paper, at, count, signed, card.song.videoId)
                             // Made once, whether it is then kept, sent on, or both.
                             val file = (made[1] as String?).takeIf { made[0] == key } ?: host.makeCardVideo(moving, layer.toImageBitmap(), fade?.picture ?: 1f) { done = it }
                             made[0] = key
@@ -215,7 +223,7 @@ internal fun LyricCardSheet(card: LyricCardOf, url: String?, onDismiss: () -> Un
                             .drawWithContent {
                                 layer.record { this@drawWithContent.drawContent() }
                                 drawLayer(layer)
-                            }) { Card(words, art, tone, paper, shape, fade, open = clip != null) }
+                            }) { Card(words, art, tone, paper, shape, fade, open = clip != null, signed = signed) }
                     }
                 }
             }
@@ -254,7 +262,14 @@ internal fun LyricCardSheet(card: LyricCardOf, url: String?, onDismiss: () -> Un
                         if (it != null && shape == CardShape.WALL) shape = CardShape.STORY
                     }
                 }
-                Row(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    val said = stringResource(Res.string.ink_card_mark)
+                    Box(
+                        Modifier.size(52.dp).clickable(remember { MutableInteractionSource() }, null, enabled = !busy) { haptics.play(if (signed) Haptic.ToggleOff else Haptic.ToggleOn); signed = !signed }
+                            .drawBehind { if (signed) drawLine(Ink.Paper, Offset(size.width * 0.32f, size.height - 8.dp.toPx()), Offset(size.width * 0.68f, size.height - 8.dp.toPx()), 1.dp.toPx()) }
+                            .semantics { contentDescription = said },
+                        contentAlignment = Alignment.Center,
+                    ) { CardMark(Modifier.size(24.dp), if (signed) 1f else 0.4f) }
                     val act: @Composable (String, () -> Unit) -> Unit = { label, tap ->
                         Box(Modifier.weight(1f).height(52.dp).clickable(remember { MutableInteractionSource() }, null, enabled = !busy, onClick = tap), contentAlignment = Alignment.Center) {
                             Text(label, color = Ink.Paper.copy(alpha = if (busy) 0.4f else 1f), maxLines = 1, style = TextStyle(fontFamily = inkSerif(), fontWeight = FontWeight.SemiBold, fontSize = 17.sp))
@@ -343,7 +358,7 @@ internal fun verse(measurer: TextMeasurer, serif: FontFamily, density: Density, 
 
 /** The card itself, 400 dp across however it is cut. [open] leaves out the picture, for one that moves to stand behind. */
 @Composable
-internal fun Card(card: CardWords, art: String?, tone: SleeveTone, paper: CardPaper, shape: CardShape, fade: CardFade? = null, open: Boolean = false) {
+internal fun Card(card: CardWords, art: String?, tone: SleeveTone, paper: CardPaper, shape: CardShape, fade: CardFade? = null, open: Boolean = false, signed: Boolean = false) {
     val context = LocalPlatformContext.current
     // Readable memory: a picture that lives only on the GPU can't be printed.
     val request = remember(art) { ImageRequest.Builder(context).data(art.artworkAt(1_600)).size(1_600).forPixelAccess().build() }
@@ -401,12 +416,31 @@ internal fun Card(card: CardWords, art: String?, tone: SleeveTone, paper: CardPa
                         AsyncImage(request, null, Modifier.size(52.dp), contentScale = ContentScale.Crop)
                         Spacer(Modifier.width(14.dp))
                     }
-                    Column {
+                    Column(Modifier.weight(1f)) {
                         Text(card.song.title, color = Ink.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = serif, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 24.sp))
                         Text(card.song.artist, color = Ink.Paper.copy(alpha = 0.66f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = serif, fontWeight = FontWeight.Light, fontSize = 13.sp, lineHeight = 19.sp))
                     }
+                    // In the corner where a page says whose it is.
+                    if (signed) {
+                        Spacer(Modifier.width(16.dp))
+                        CardMark(Modifier.size(24.dp))
+                    }
                 }
             }
+        }
+    }
+}
+
+/** The app's mark in one line: the glass, and how far it is poured. */
+@Composable
+internal fun CardMark(modifier: Modifier, alpha: Float = 0.72f) {
+    val glass = remember { PathParser().parsePathString("M73.20,44.99 A10.4,10.4 0 0 1 73.20,63.01 L45.45,79.03 A10.4,10.4 0 0 1 29.85,70.02 L29.85,37.98 A10.4,10.4 0 0 1 45.45,28.97 Z").toPath() }
+    val drink = remember { PathParser().parsePathString("M35.5 54.5 C41 50.5 46 51.2 51 54.8 S60.5 59.6 68.5 55.6").toPath() }
+    Canvas(modifier) {
+        val k = size.minDimension / 58f
+        withTransform({ scale(k, k, Offset.Zero); translate(-25f, -25f) }) {
+            drawPath(glass, Ink.Paper, alpha, Stroke(3.1f, join = StrokeJoin.Round))
+            drawPath(drink, Ink.Paper, alpha, Stroke(2.6f, cap = StrokeCap.Round))
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.screens.inkRule
 import com.music.bitchord.ui.components.trackArtSize
 import androidx.compose.ui.layout.ContentScale
 import com.music.bitchord.sharedui.resources.*
@@ -1065,8 +1066,8 @@ private fun QueueSourceHeading(
                     width = width,
                     // The title's weight at the subtitle's size, so the two read as one block.
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = MaterialTheme.typography.bodyMedium.fontSize,
-                        lineHeight = MaterialTheme.typography.bodyMedium.lineHeight,
+                        fontSize = if (Ink.oled) MaterialTheme.typography.titleLarge.fontSize else MaterialTheme.typography.bodyMedium.fontSize,
+                        lineHeight = if (Ink.oled) MaterialTheme.typography.titleLarge.lineHeight else MaterialTheme.typography.bodyMedium.lineHeight,
                         letterSpacing = MaterialTheme.typography.bodyMedium.letterSpacing,
                     ),
                     color = Ink.White,
@@ -1529,7 +1530,8 @@ private fun InlineQueueRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(3.dp))
+            .then(if (Ink.oled && !lifted) Modifier.inkRule() else Modifier)
             .background(if (lifted || selectionChecked == true) Ink.White.copy(alpha = 0.06f) else Color.Transparent)
             // Disabled rather than ignored: a tap that ripples and then does
             // nothing reads as the app having missed it.
@@ -1538,7 +1540,7 @@ private fun InlineQueueRow(
                 else if (selectionChecked != null) Modifier.clickable(enabled = !locked, onClick = onClick)
                 else Modifier.longPressMenuClickable(enabled = !locked, onClick = onClick, onLongClick = onLongPress),
             )
-            .padding(vertical = 6.dp),
+            .padding(vertical = if (Ink.oled) 9.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (selectionChecked != null) {
@@ -1557,8 +1559,8 @@ private fun InlineQueueRow(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .trackArtSize(44.dp, song.isVideo)
-                .clip(RoundedCornerShape(6.dp))
-                .thumbnailBorder(RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(3.dp))
+                .thumbnailBorder(RoundedCornerShape(3.dp))
                 .background(Ink.White.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(12.dp))

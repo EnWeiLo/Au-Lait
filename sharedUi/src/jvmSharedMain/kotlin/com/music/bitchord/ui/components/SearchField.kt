@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.Ink
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
@@ -81,13 +84,16 @@ fun SearchField(
                     // Fixed height prevents the row from growing when text is entered
                     Modifier
                         .height(46.dp)
-                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(11.dp))
+                        .drawBehind {
+                            val y = size.height - 0.5.dp.toPx()
+                            drawLine(if (query.isEmpty()) Ink.Line else Ink.Paper, Offset(0f, y), Offset(size.width, y), 0.8.dp.toPx())
+                        }
                 },
             )
             // Asymmetric: the magnifier is a button now and wants a real touch
             // target, so it's given the room by pulling the field's own start
             // padding in rather than by pushing the glyph and the text along.
-            .padding(start = 8.dp, end = 12.dp),
+            .padding(start = if (LocalSearchFieldOnSurface.current) 8.dp else 0.dp, end = if (LocalSearchFieldOnSurface.current) 12.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The search button. It reads as one — a magnifier at the head of a

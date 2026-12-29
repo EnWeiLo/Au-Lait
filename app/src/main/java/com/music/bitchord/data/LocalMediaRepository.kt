@@ -93,8 +93,8 @@ object LocalMediaRepository {
                     MediaStore.Audio.Media.DATE_ADDED,
                     MediaStore.Audio.Media.DATE_MODIFIED,
                 )
-                val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?"
-                val selectionArgs = arrayOf("%${DownloadStore.FOLDER}%")
+                val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? OR ${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?"
+                val selectionArgs = arrayOf("%${DownloadStore.FOLDER}%", "%${DownloadStore.OLD_FOLDER}%")
 
                 context.contentResolver.query(
                     MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -126,26 +126,28 @@ object LocalMediaRepository {
                     }
                 }
             } else {
-                val folder = File(
-                    android.os.Environment.getExternalStoragePublicDirectory(
-                        android.os.Environment.DIRECTORY_MUSIC,
-                    ),
-                    DownloadStore.FOLDER,
-                )
-                if (folder.exists() && folder.isDirectory) {
-                    folder.listFiles()?.forEach { file ->
-                        if (file.isFile && isAudioFileName(file.name)) {
-                            val uriStr = Uri.fromFile(file).toString()
-                            if (uriStr !in knownUris) {
-                                val modified = file.lastModified().takeIf { it > 0 }?.div(1_000)
-                                extraSongs.add(
-                                    buildSongFromUri(
-                                        context,
-                                        uriStr,
-                                        file.name,
-                                        ScannedTags(null, null, modified, modified),
-                                    ),
-                                )
+                for (name in listOf(DownloadStore.FOLDER, DownloadStore.OLD_FOLDER)) {
+                    val folder = File(
+                        android.os.Environment.getExternalStoragePublicDirectory(
+                            android.os.Environment.DIRECTORY_MUSIC,
+                        ),
+                        name,
+                    )
+                    if (folder.exists() && folder.isDirectory) {
+                        folder.listFiles()?.forEach { file ->
+                            if (file.isFile && isAudioFileName(file.name)) {
+                                val uriStr = Uri.fromFile(file).toString()
+                                if (uriStr !in knownUris) {
+                                    val modified = file.lastModified().takeIf { it > 0 }?.div(1_000)
+                                    extraSongs.add(
+                                        buildSongFromUri(
+                                            context,
+                                            uriStr,
+                                            file.name,
+                                            ScannedTags(null, null, modified, modified),
+                                        ),
+                                    )
+                                }
                             }
                         }
                     }

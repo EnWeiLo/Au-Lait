@@ -494,7 +494,7 @@ internal fun shareVideoIntent(context: Context, video: File): Intent? = runCatch
 }.getOrNull()
 
 /** Copies [video] into the device's Movies/BitChord, where a gallery will find it. */
-internal suspend fun saveVideoToGallery(context: Context, video: File, label: String, album: String = "BitChord", named: String? = null): Boolean =
+internal suspend fun saveVideoToGallery(context: Context, video: File, label: String, album: String = "Au Lait", named: String? = null): Boolean =
     withContext(Dispatchers.IO) {
         val name = named ?: "bitchord-lyrics-${label.replace(' ', '-').lowercase(Locale.ROOT)}.mp4"
         runCatching {

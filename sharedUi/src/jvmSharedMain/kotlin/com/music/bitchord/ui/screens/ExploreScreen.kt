@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.music.bitchord.data.model.HomeShelf
 import com.music.bitchord.data.model.MoodGenre
@@ -128,13 +130,21 @@ private fun MoodGenreRow(
     onCategoryClick: (MoodGenre) -> Unit,
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(MOOD_SPACING),
+        horizontalArrangement = Arrangement.spacedBy(if (Ink.oled) 24.dp else MOOD_SPACING),
         modifier = Modifier
             .padding(horizontal = PAGE_GUTTER)
-            .padding(bottom = MOOD_SPACING),
+            .padding(bottom = if (Ink.oled) 0.dp else MOOD_SPACING),
     ) {
         row.forEach { item ->
-            MoodGenreCard(
+            if (Ink.oled) {
+                Text(
+                    item.title,
+                    Modifier.weight(1f).clickable { onCategoryClick(item) }.inkRule().padding(vertical = 17.dp),
+                    style = inkTitle(18.sp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else MoodGenreCard(
                 item = item,
                 onClick = { onCategoryClick(item) },
                 modifier = Modifier.weight(1f),
@@ -266,7 +276,7 @@ private fun fallbackMoodColor(title: String): Color = when ((title.hashCode() an
 /** Gap between mood cards, in both directions. */
 private val MOOD_SPACING = 12.dp
 
-private val MOOD_CARD_SHAPE = RoundedCornerShape(18.dp)
+private val MOOD_CARD_SHAPE = RoundedCornerShape(3.dp)
 
 /** Width over height; a two-column phone row lands at about 100dp tall. */
 const val MOOD_CARD_ASPECT = 1.72f
@@ -299,7 +309,7 @@ private fun ExploreSkeletonRows(columns: Int) {
                 modifier = Modifier.padding(bottom = MOOD_SPACING),
             ) {
                 repeat(columns) {
-                    ShimmerBox(Modifier.weight(1f).aspectRatio(MOOD_CARD_ASPECT), MOOD_CARD_SHAPE)
+                    ShimmerBox(Modifier.weight(1f).padding(vertical = 13.dp).height(18.dp), MOOD_CARD_SHAPE)
                 }
             }
         }
