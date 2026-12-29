@@ -246,7 +246,17 @@ internal fun InkPlayer(
 
     val notes = rememberInkNotes(song, durationMs, timed)
     var card by remember { mutableStateOf<LyricCardOf?>(null) }
-    val keep: (LyricLine) -> Unit = { line -> if (!line.isGap) card = LyricCardOf(song, line, timed?.indexOf(line)?.coerceAtLeast(0) ?: 0) }
+    val keep: (LyricLine) -> Unit = { line -> if (!line.isGap) (timed ?: lyrics.orEmpty()).let { all -> card = LyricCardOf(song, all, all.indexOfFirst { it === line }.coerceAtLeast(0)) } }
+
+    // The line being sung, or the first there is; nothing at all where there are no words.
+    val cardButton: @Composable () -> Unit = {
+        val all = timed ?: lyrics.orEmpty()
+        val first = remember(all) { all.firstOrNull { !it.isGap && it.text.isNotBlank() } }
+        if (first != null) InkButton("ink_card", stringResource(Res.string.ink_card_open)) {
+            haptics.play(Haptic.Tap)
+            if (locked) onBlockedControl() else keep(timed?.lastOrNull { it.timeMs <= playhead.positionMs && !it.isGap && it.text.isNotBlank() } ?: first)
+        }
+    }
 
     var page by rememberSaveable { mutableStateOf(InkPage.WORDS) }
     var showOutput by remember { mutableStateOf(false) }
@@ -356,6 +366,7 @@ internal fun InkPlayer(
                 )
             }
             Row(Modifier.graphicsLayer { alpha = lit }) {
+                cardButton()
                 if (signedIn || song.usesDeviceLikes(signedIn)) {
                     val liked = likeStatus == LikeStatus.LIKE
                     InkButton(
@@ -553,7 +564,7 @@ internal fun InkPlayer(
                 onCover = { song.albumId?.let(onOpenAlbum) },
                 onHoldCover = { haptics.play(Haptic.Select); Ink.toggle() },
                 buttons = {
-                    if (film) InkQuality { haptics.play(Haptic.Tap); showQuality = true }
+                    if (film) InkQuality { haptics.play(Haptic.Tap); showQuality = true } else cardButton()
                     if (signedIn || song.usesDeviceLikes(signedIn)) {
                         val liked = likeStatus == LikeStatus.LIKE
                         InkButton(

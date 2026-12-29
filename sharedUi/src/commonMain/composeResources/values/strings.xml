@@ -364,4 +364,17 @@
     <string name="ink_card_set">Set as</string>
     <string name="ink_card_saved">Saved to your pictures</string>
     <string name="ink_card_failed">That didn’t work</string>
+    <string name="ink_card_open">Lyric card</string>
+    <string name="ink_card_fade">Into black</string>
+    <string name="ink_card_lines">%1$d</string>
+    <string name="ink_card_before">Line before</string>
+    <string name="ink_card_after">Line after</string>
+    <string name="ink_card_still">Still</string>
+    <string name="ink_card_canvas">Canvas</string>
+    <string name="ink_card_motion">Moving cover</string>
+    <string name="ink_card_looking">Looking for a moving cover…</string>
+    <string name="ink_card_none">No moving cover for this one</string>
+    <string name="ink_card_save_video">Save video</string>
+    <string name="ink_card_video_saved">Saved to your videos</string>
+    <string name="ink_card_making">Making it… %1$d%%</string>
 </resources>

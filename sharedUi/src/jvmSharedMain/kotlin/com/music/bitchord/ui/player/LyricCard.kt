@@ -1,6 +1,18 @@
 package com.music.bitchord.ui.player
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.InkGlyphs
+import com.music.bitchord.data.canvas.CanvasSource
+import com.music.bitchord.data.canvas.CanvasArtwork
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -73,13 +85,47 @@ import com.music.bitchord.ui.theme.stableStatusBarInsets
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/** One line of a song, to be kept as a picture. [index] is its place, which its setting depends on. */
-internal class LyricCardOf(val song: Song, val line: LyricLine, val index: Int)
+/** Where in a song a card is taken from: [lines] is all of it, [index] the line that was held. */
+internal class LyricCardOf(val song: Song, val lines: List<LyricLine>, val index: Int)
+
+/** What a card says. [index] is the place of the first line, which its setting depends on. */
+internal class CardWords(val song: Song, val lines: List<LyricLine>, val index: Int)
 
 internal enum class CardShape { WALL, STORY, SQUARE }
-internal enum class CardPaper { SLEEVE, BLACK, COVER }
+internal enum class CardPaper { FADE, SLEEVE, BLACK, COVER }
 
 private const val CARD_W = 1_440
+internal const val CARD_LINES = 4
+
+/** Up to [count] lines from [at] on, the silences between them left out. */
+internal fun List<LyricLine>.cardLines(at: Int, count: Int): List<LyricLine> =
+    drop(at).asSequence().filter { !it.isGap && it.text.isNotBlank() }.take(count).toList()
+
+/** The next line with words in it, [by] one way or the other; null at the end. */
+internal fun List<LyricLine>.cardStep(at: Int, by: Int): Int? =
+    generateSequence(at + by) { it + by }.takeWhile { it in indices }.firstOrNull { !this[it].isGap && this[it].text.isNotBlank() }
+
+/**
+ * How a card with a picture going out into the dark is divided, as shares of
+ * its height: the picture is [picture] deep, starts to go at [from] and is
+ * gone by [gone]; the words stand between [top] and [foot].
+ */
+internal class CardFade(val picture: Float, val from: Float, val gone: Float, val top: Float, val foot: Float) {
+    companion object {
+        /** [ratio] is the card's width over its height; [upright] a picture taller than it is wide. */
+        fun of(shape: CardShape, ratio: Float, upright: Boolean): CardFade {
+            if (shape == CardShape.SQUARE) return CardFade(1f, 0.26f, 0.80f, 0.44f, 0.82f)
+            val picture = if (upright) (if (shape == CardShape.WALL) 0.70f else 0.74f) else ratio.coerceAtMost(1f)
+            return CardFade(picture, picture * 0.48f, picture * 0.985f, picture * 0.80f, if (shape == CardShape.WALL) 0.765f else 0.86f)
+        }
+    }
+}
+
+/** Dark coming on without an edge at either end. */
+private fun dusk(from: Float, gone: Float): Array<Pair<Float, Color>> = Array(11) { i ->
+    val t = i / 10f
+    (from + (gone - from) * t) to Color.Black.copy(alpha = t * t * (3 - 2 * t))
+}
 
 /** Holds a line up as a card: which way it is cut, what it is printed on, and where it goes. */
 @Composable
@@ -90,24 +136,32 @@ internal fun LyricCardSheet(card: LyricCardOf, url: String?, onDismiss: () -> Un
     // Of the song it was taken from: the player may have gone on to another.
     val art = remember(card) { url }
     val tone = rememberSleeveTone(art)
-    var shape by rememberSaveable { mutableStateOf(CardShape.WALL) }
-    var paper by rememberSaveable { mutableStateOf(if (Ink.sleeve) CardPaper.SLEEVE else CardPaper.BLACK) }
+    var shape by rememberSaveable { mutableStateOf(CardShape.STORY) }
+    var paper by rememberSaveable { mutableStateOf(CardPaper.FADE) }
+    var at by remember(card) { mutableIntStateOf(card.index) }
+    var count by rememberSaveable { mutableIntStateOf(1) }
     var busy by remember { mutableStateOf(false) }
+    var done by remember { mutableIntStateOf(0) }
     val host = PlayerPlatform.host
-    val saved = stringResource(Res.string.ink_card_saved)
-    val failed = stringResource(Res.string.ink_card_failed)
-    fun send(to: suspend (ImageBitmap) -> Boolean, done: String?) {
-        if (busy) return
-        busy = true
-        haptics.play(Haptic.Tap)
-        scope.launch {
-            val ok = runCatching { to(layer.toImageBitmap()) }.getOrDefault(false)
-            if (!ok) host.showMessage(failed) else if (done != null) host.showMessage(done)
-            busy = false
-        }
-    }
-    PlayerBackHandler(enabled = true, onBack = onDismiss)
 
+    // ---- A cover that moves, if the song has one ----
+    var clips by remember(card) { mutableStateOf<Map<CanvasSource, CanvasArtwork>?>(null) }
+    var source by remember(card) { mutableStateOf<CanvasSource?>(null) }
+    LaunchedEffect(card) { clips = runCatching { host.cardClips(card.song) }.getOrDefault(emptyMap()) }
+    val pictured = paper == CardPaper.FADE || paper == CardPaper.COVER
+    val clip = clips?.get(source)?.takeIf { pictured && shape != CardShape.WALL }?.let {
+        // Filling a tall card, a tall cut of the same clip loses less.
+        if (paper == CardPaper.COVER && shape == CardShape.STORY && it.portraitUrl != null) it.copy(url = it.portraitUrl!!, fallbackUrl = it.url) else it
+    }
+    val words = remember(card, at, count) { CardWords(card.song, card.lines.cardLines(at, count), at) }
+
+    val saved = stringResource(Res.string.ink_card_saved)
+    val videoSaved = stringResource(Res.string.ink_card_video_saved)
+    val failed = stringResource(Res.string.ink_card_failed)
+    val made = remember { arrayOfNulls<Any>(2) }
+
+    // A wallpaper is cut to this screen, stood upright.
+    PlayerBackHandler(enabled = true, onBack = onDismiss)
     BoxWithConstraints(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.97f))
             .clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss)
@@ -115,58 +169,124 @@ internal fun LyricCardSheet(card: LyricCardOf, url: String?, onDismiss: () -> Un
         contentAlignment = Alignment.Center,
     ) {
         val wide = maxWidth > maxHeight
-        // A wallpaper is cut to this screen, stood upright.
         val tall = maxOf(maxWidth, maxHeight) / minOf(maxWidth, maxHeight)
         val px = when (shape) {
             CardShape.WALL -> IntSize(CARD_W, (CARD_W * tall.coerceIn(1.5f, 2.3f)).toInt())
             CardShape.STORY -> IntSize(CARD_W, CARD_W * 16 / 9)
             CardShape.SQUARE -> IntSize(CARD_W, CARD_W)
         }
+        val fade = if (paper == CardPaper.FADE) CardFade.of(shape, px.width / px.height.toFloat(), clip?.source == CanvasSource.SPOTIFY) else null
+
+        fun send(to: suspend (ImageBitmap) -> Boolean, film: suspend (String) -> Boolean, note: String?) {
+            if (busy) return
+            busy = true
+            done = 0
+            haptics.play(Haptic.Tap)
+            scope.launch {
+                try {
+                    val ok = runCatching {
+                        val moving = clip
+                        if (moving == null) to(layer.toImageBitmap()) else {
+                            val key = listOf(moving.url, shape, paper, at, count, card.song.videoId)
+                            // Made once, whether it is then kept, sent on, or both.
+                            val file = (made[1] as String?).takeIf { made[0] == key } ?: host.makeCardVideo(moving, layer.toImageBitmap(), fade?.picture ?: 1f) { done = it }
+                            made[0] = key
+                            made[1] = file
+                            file != null && film(file)
+                        }
+                    }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrDefault(false)
+                    if (!ok) host.showMessage(failed) else if (note != null) host.showMessage(note)
+                } finally { busy = false }
+            }
+        }
+
         val preview: @Composable (Modifier) -> Unit = { m ->
             BoxWithConstraints(m, contentAlignment = Alignment.Center) {
                 val here = LocalDensity.current
                 val k = minOf(constraints.maxWidth / px.width.toFloat(), constraints.maxHeight / px.height.toFloat())
                 val (w, h) = with(here) { (px.width * k).toDp() to (px.height * k).toDp() }
                 // Set at its full size and shown through a reducing glass: what is kept is what is seen.
-                Box(Modifier.size(w, h).clip(RoundedCornerShape(10.dp)).border(0.6.dp, Ink.Line, RoundedCornerShape(10.dp)).clickable(remember { MutableInteractionSource() }, null) {}) {
+                Box(Modifier.size(w, h).clip(RoundedCornerShape(10.dp)).background(Color.Black).border(0.6.dp, Ink.Line, RoundedCornerShape(10.dp)).clickable(remember { MutableInteractionSource() }, null) {}) {
+                    if (clip != null) CanvasArtworkPlayer(clip, isPlaying = true, modifier = Modifier.fillMaxWidth().height(h * (fade?.picture ?: 1f)))
                     CompositionLocalProvider(LocalDensity provides Density(CARD_W / 400f)) {
                         val full = with(LocalDensity.current) { px.width.toDp() to px.height.toDp() }
                         Box(Modifier.requiredSize(full.first, full.second).graphicsLayer { scaleX = k; scaleY = k; transformOrigin = TransformOrigin.Center }
                             .drawWithContent {
                                 layer.record { this@drawWithContent.drawContent() }
                                 drawLayer(layer)
-                            }) { Card(card, art, tone, paper, shape) }
+                            }) { Card(words, art, tone, paper, shape, fade, open = clip != null) }
                     }
                 }
             }
         }
         val options: @Composable (Modifier) -> Unit = { m ->
-            Column(m.widthIn(max = 420.dp).clickable(remember { MutableInteractionSource() }, null) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Choices(listOf(CardShape.WALL to Res.string.ink_card_wall, CardShape.STORY to Res.string.ink_card_story, CardShape.SQUARE to Res.string.ink_card_square).map { (v, r) -> v to stringResource(r) }, shape) { haptics.play(Haptic.Select); shape = it }
-                Choices(listOf(CardPaper.SLEEVE to Res.string.ink_card_sleeve, CardPaper.BLACK to Res.string.ink_card_black, CardPaper.COVER to Res.string.ink_card_cover).map { (v, r) -> v to stringResource(r) }, paper) { haptics.play(Haptic.Select); paper = it }
-                Spacer(Modifier.height(6.dp))
+            Column(m.widthIn(max = 420.dp).clickable(remember { MutableInteractionSource() }, null) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                // Which lines: one way or the other along the song, and how many of them.
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    val before = card.lines.cardStep(at, -1)
+                    val after = card.lines.cardStep(at, 1)
+                    Step("SkipPrevious", stringResource(Res.string.ink_card_before), before != null) { haptics.play(Haptic.Select); before?.let { at = it } }
+                    Box(Modifier.weight(1f)) {
+                        Choices((1..CARD_LINES).map { it to stringResource(Res.string.ink_card_lines, it) }, count) { haptics.play(Haptic.Select); count = it }
+                    }
+                    Step("SkipNext", stringResource(Res.string.ink_card_after), after != null) { haptics.play(Haptic.Select); after?.let { at = it } }
+                }
+                Choices(listOf(CardShape.STORY to Res.string.ink_card_story, CardShape.SQUARE to Res.string.ink_card_square, CardShape.WALL to Res.string.ink_card_wall).map { (v, r) -> v to stringResource(r) }, shape) {
+                    haptics.play(Haptic.Select); shape = it
+                    if (it == CardShape.WALL) source = null
+                }
+                Choices(listOf(CardPaper.FADE to Res.string.ink_card_fade, CardPaper.BLACK to Res.string.ink_card_black, CardPaper.SLEEVE to Res.string.ink_card_sleeve, CardPaper.COVER to Res.string.ink_card_cover).map { (v, r) -> v to stringResource(r) }, paper) { haptics.play(Haptic.Select); paper = it }
+                // Always as tall, so nothing under it jumps.
+                Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.Center) {
+                    val found = clips
+                    if (pictured && found.isNullOrEmpty()) Text(
+                        stringResource(if (found == null) Res.string.ink_card_looking else Res.string.ink_card_none),
+                        color = Ink.Paper.copy(alpha = 0.4f), maxLines = 1, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                    ) else if (pictured && found != null) Choices(
+                        listOf(null to stringResource(Res.string.ink_card_still)) + listOf(CanvasSource.SPOTIFY to Res.string.ink_card_canvas, CanvasSource.APPLE to Res.string.ink_card_motion, CanvasSource.OTHER to Res.string.ink_card_motion)
+                            .filter { it.first in found }.let { all -> if (CanvasSource.APPLE in found) all.filter { it.first != CanvasSource.OTHER } else all }
+                            .map { (v, r) -> v to stringResource(r) },
+                        source.takeIf { shape != CardShape.WALL },
+                    ) {
+                        haptics.play(Haptic.Select); source = it
+                        // A wallpaper can't move; a story can.
+                        if (it != null && shape == CardShape.WALL) shape = CardShape.STORY
+                    }
+                }
                 Row(Modifier.fillMaxWidth()) {
                     val act: @Composable (String, () -> Unit) -> Unit = { label, tap ->
                         Box(Modifier.weight(1f).height(52.dp).clickable(remember { MutableInteractionSource() }, null, enabled = !busy, onClick = tap), contentAlignment = Alignment.Center) {
-                            Text(label, color = Ink.Paper.copy(alpha = if (busy) 0.4f else 1f), style = TextStyle(fontFamily = inkSerif(), fontWeight = FontWeight.SemiBold, fontSize = 17.sp))
+                            Text(label, color = Ink.Paper.copy(alpha = if (busy) 0.4f else 1f), maxLines = 1, style = TextStyle(fontFamily = inkSerif(), fontWeight = FontWeight.SemiBold, fontSize = 17.sp))
                         }
                     }
-                    act(stringResource(Res.string.ink_card_save)) { send({ host.saveCard(it, card.song.title) }, saved) }
-                    act(stringResource(Res.string.ink_card_share)) { send({ host.shareCard(it) }, null) }
-                    if (shape == CardShape.WALL) act(stringResource(Res.string.ink_card_set)) { send({ host.wallpaperCard(it) }, null) }
+                    if (busy && clip != null) Box(Modifier.weight(1f).height(52.dp), contentAlignment = Alignment.Center) {
+                        Text(stringResource(Res.string.ink_card_making, done), color = Ink.Paper.copy(alpha = 0.7f), style = TextStyle(fontFamily = inkSerif(), fontSize = 15.sp))
+                    } else {
+                        act(stringResource(if (clip != null) Res.string.ink_card_save_video else Res.string.ink_card_save)) { send({ host.saveCard(it, card.song.title) }, { host.saveCardVideo(it, card.song.title) }, if (clip != null) videoSaved else saved) }
+                        act(stringResource(Res.string.ink_card_share)) { send({ host.shareCard(it) }, { host.shareCardVideo(it) }, null) }
+                        if (shape == CardShape.WALL) act(stringResource(Res.string.ink_card_set)) { send({ host.wallpaperCard(it) }, { false }, null) }
+                    }
                 }
             }
         }
         if (wide) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             preview(Modifier.weight(1f).fillMaxSize())
             Spacer(Modifier.width(28.dp))
-            options(Modifier.weight(0.8f))
+            options(Modifier.weight(0.9f))
         } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             preview(Modifier.weight(1f).fillMaxWidth())
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
             options(Modifier.fillMaxWidth())
         }
     }
+}
+
+@Composable
+private fun Step(glyph: String, label: String, on: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(44.dp).clickable(remember { MutableInteractionSource() }, null, enabled = on, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Icon(InkGlyphs.named(glyph), null, Modifier.size(18.dp), Ink.Paper.copy(alpha = if (on) 0.8f else 0.2f)) }
 }
 
 @Composable
@@ -183,9 +303,26 @@ private fun <T> Choices(of: List<Pair<T, String>>, picked: T, onPick: (T) -> Uni
     }
 }
 
-/** The card itself, 400 dp across however it is cut. */
+/** Several lines stand as a verse, as large as the room lets them all be at once. */
+internal fun verse(measurer: TextMeasurer, serif: FontFamily, density: Density, lines: List<LyricLine>, room: Size): List<Pair<TextLayoutResult, Float>> {
+    fun at(sp: Int): List<TextLayoutResult> = lines.map {
+        measurer.measure(
+            it.text.trim(), TextStyle(fontFamily = serif, fontWeight = FontWeight.Normal, fontSize = sp.sp, lineHeight = (sp * 1.36f).sp),
+            constraints = Constraints(maxWidth = room.width.toInt()), density = density,
+        )
+    }
+    fun gap(sp: Int) = with(density) { (sp * 0.34f).sp.toPx() }
+    fun tall(set: List<TextLayoutResult>, sp: Int) = set.sumOf { it.size.height } + gap(sp) * (set.size - 1)
+    // Whole on one row each if that can be done at a good size; folded, if it can't.
+    val sp = (40 downTo 21).firstOrNull { s -> at(s).let { set -> set.all { it.lineCount == 1 } && tall(set, s) <= room.height } }
+        ?: (30 downTo 12).firstOrNull { s -> tall(at(s), s) <= room.height } ?: 12
+    var y = 0f
+    return at(sp).map { r -> (r to y).also { y += r.size.height + gap(sp) } }
+}
+
+/** The card itself, 400 dp across however it is cut. [open] leaves out the picture, for one that moves to stand behind. */
 @Composable
-internal fun Card(card: LyricCardOf, art: String?, tone: SleeveTone, paper: CardPaper, shape: CardShape) {
+internal fun Card(card: CardWords, art: String?, tone: SleeveTone, paper: CardPaper, shape: CardShape, fade: CardFade? = null, open: Boolean = false) {
     val context = LocalPlatformContext.current
     // Readable memory: a picture that lives only on the GPU can't be printed.
     val request = remember(art) { ImageRequest.Builder(context).data(art.artworkAt(1_600)).size(1_600).forPixelAccess().build() }
@@ -193,37 +330,55 @@ internal fun Card(card: LyricCardOf, art: String?, tone: SleeveTone, paper: Card
     val measurer = rememberTextMeasurer(cacheSize = 32)
     val density = LocalDensity.current
     val onCover = paper == CardPaper.COVER
-    Box(
+    BoxWithConstraints(
         Modifier.fillMaxSize().drawBehind {
-            if (paper == CardPaper.BLACK) drawRect(Color.Black)
+            if (open) Unit
+            else if (paper == CardPaper.BLACK || paper == CardPaper.FADE) drawRect(Color.Black)
             else drawRect(Brush.radialGradient(0f to tone.glow, 0.45f to tone.base, 1f to tone.deep, center = Offset(size.width * 0.3f, size.height * 0.24f), radius = size.maxDimension))
         },
     ) {
         if (onCover) {
-            AsyncImage(request, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            if (!open) AsyncImage(request, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().drawBehind {
                 drawRect(Color.Black.copy(alpha = 0.34f))
                 drawRect(Brush.verticalGradient(0.5f to tone.deep.copy(alpha = 0f), 1f to tone.deep.copy(alpha = 0.85f)))
             })
         }
+        if (fade != null) {
+            if (!open) AsyncImage(request, null, Modifier.fillMaxWidth().height(maxHeight * fade.picture), contentScale = ContentScale.Crop)
+            Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.verticalGradient(*dusk(fade.from, fade.gone))) })
+        }
         // Clear of a phone's clock above, and of its buttons below.
-        val head = when (shape) { CardShape.WALL -> 0.23f; CardShape.STORY -> 0.12f; CardShape.SQUARE -> 0.05f }
+        val head = fade?.top ?: when (shape) { CardShape.WALL -> 0.23f; CardShape.STORY -> 0.12f; CardShape.SQUARE -> 0.05f }
+        val foot = fade?.foot ?: when (shape) { CardShape.WALL -> 0.76f; CardShape.STORY -> 0.80f; CardShape.SQUARE -> 0.80f }
         Column(Modifier.fillMaxSize()) {
             Spacer(Modifier.weight(head))
-            BoxWithConstraints(Modifier.weight(if (shape == CardShape.WALL) 0.53f else if (shape == CardShape.STORY) 0.68f else 0.75f).fillMaxWidth()) {
+            BoxWithConstraints(Modifier.weight(foot - head).fillMaxWidth()) {
                 val size = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-                val page = remember(card, size, density, onCover) {
-                    MagazineSetter(measurer, serif, density, size, card.song.videoId.hashCode(), firm = onCover, grand = true).set(card.line, card.index, false, null)
-                }
-                val shade = if (onCover) Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 2f), 24f) else null
-                Canvas(Modifier.fillMaxSize()) {
-                    page.rule?.let { (a, b) -> drawLine(Ink.Paper.copy(alpha = 0.55f), a, b, density.density * 0.7f) }
-                    for (g in page.glyphs) drawText(g.layout, Ink.Paper, Offset(g.x, g.y), g.alpha, shade)
+                val lit = onCover || fade != null
+                val shade = if (lit) Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 2f), 24f) else null
+                val one = card.lines.singleOrNull()
+                if (one != null) {
+                    val page = remember(card, size, density, lit) {
+                        MagazineSetter(measurer, serif, density, size, card.song.videoId.hashCode(), firm = lit, grand = true).set(one, card.index, false, null)
+                    }
+                    // In the dark at the foot of a picture the words stand on the floor, not in the light.
+                    val drop = if (fade == null) 0f else (size.height - page.bounds.bottom - with(density) { 10.dp.toPx() }).coerceAtLeast(0f)
+                    Canvas(Modifier.fillMaxSize()) {
+                        page.rule?.let { (a, b) -> drawLine(Ink.Paper.copy(alpha = 0.55f), a + Offset(0f, drop), b + Offset(0f, drop), density.density * 0.7f) }
+                        for (g in page.glyphs) drawText(g.layout, Ink.Paper, Offset(g.x, g.y + drop), g.alpha, shade)
+                    }
+                } else {
+                    val edge = with(density) { 26.dp.toPx() }
+                    val set = remember(card, size, density) { verse(measurer, serif, density, card.lines, Size(size.width - edge * 2, size.height)) }
+                    val tall = set.lastOrNull()?.let { (r, y) -> y + r.size.height } ?: 0f
+                    val top = if (fade == null) (size.height - tall) / 2 else size.height - tall - with(density) { 10.dp.toPx() }
+                    Canvas(Modifier.fillMaxSize()) { for ((r, y) in set) drawText(r, Ink.Paper, Offset(edge, top + y), 0.96f, shade) }
                 }
             }
-            Box(Modifier.weight(if (shape == CardShape.WALL) 0.24f else 0.20f).fillMaxWidth().padding(horizontal = 26.dp), contentAlignment = if (shape == CardShape.WALL) Alignment.TopStart else Alignment.CenterStart) {
+            Box(Modifier.weight(1f - foot).fillMaxWidth().padding(horizontal = 26.dp), contentAlignment = if (shape == CardShape.WALL) Alignment.TopStart else Alignment.CenterStart) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (!onCover) {
+                    if (!onCover && fade == null) {
                         AsyncImage(request, null, Modifier.size(52.dp), contentScale = ContentScale.Crop)
                         Spacer(Modifier.width(14.dp))
                     }

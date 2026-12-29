@@ -179,6 +179,21 @@ interface PlayerHost {
     /** Offers a lyric card to other apps. */
     suspend fun shareCard(card: androidx.compose.ui.graphics.ImageBitmap): Boolean = false
 
+    /** The moving covers a lyric card could be printed on, by where they come from. */
+    suspend fun cardClips(song: Song): Map<com.music.bitchord.data.canvas.CanvasSource, CanvasArtwork> = emptyMap()
+
+    /**
+     * Makes a silent film of [card] over [clip], which fills the top [picture]
+     * of its height; the file it is in, or null if it couldn't be made.
+     */
+    suspend fun makeCardVideo(clip: CanvasArtwork, card: androidx.compose.ui.graphics.ImageBitmap, picture: Float, onProgress: (Int) -> Unit): String? = null
+
+    /** Puts a card's film among the films; false if it couldn't. */
+    suspend fun saveCardVideo(file: String, title: String): Boolean = false
+
+    /** Offers a card's film to other apps. */
+    suspend fun shareCardVideo(file: String): Boolean = false
+
     /** Hands a lyric card to whatever sets wallpapers here. */
     suspend fun wallpaperCard(card: androidx.compose.ui.graphics.ImageBitmap): Boolean = false
 

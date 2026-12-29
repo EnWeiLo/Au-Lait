@@ -329,6 +329,15 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
     override suspend fun shareCard(card: androidx.compose.ui.graphics.ImageBitmap) = LyricCardFiles.send(app, card, wallpaper = false)
 
+    override suspend fun cardClips(song: Song) = CanvasRepository.shareClipsFor(song)
+
+    override suspend fun makeCardVideo(clip: CanvasArtwork, card: androidx.compose.ui.graphics.ImageBitmap, picture: Float, onProgress: (Int) -> Unit) =
+        LyricCardVideo.make(app, clip, card, picture, onProgress)?.path
+
+    override suspend fun saveCardVideo(file: String, title: String) = LyricCardVideo.save(app, java.io.File(file), title)
+
+    override suspend fun shareCardVideo(file: String) = LyricCardVideo.share(app, java.io.File(file))
+
     override suspend fun wallpaperCard(card: androidx.compose.ui.graphics.ImageBitmap) = LyricCardFiles.send(app, card, wallpaper = true)
 
     override fun showMessage(message: String) {

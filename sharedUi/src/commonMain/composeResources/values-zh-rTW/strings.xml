@@ -266,4 +266,17 @@
     <string name="ink_card_set">設成桌布</string>
     <string name="ink_card_saved">已存到相簿</string>
     <string name="ink_card_failed">沒有成功，請再試一次</string>
+    <string name="ink_card_open">歌詞卡片</string>
+    <string name="ink_card_fade">融入黑底</string>
+    <string name="ink_card_lines">%1$d 句</string>
+    <string name="ink_card_before">上一句</string>
+    <string name="ink_card_after">下一句</string>
+    <string name="ink_card_still">靜態</string>
+    <string name="ink_card_canvas">Canvas</string>
+    <string name="ink_card_motion">動態封面</string>
+    <string name="ink_card_looking">正在找動態封面…</string>
+    <string name="ink_card_none">這首沒有動態封面</string>
+    <string name="ink_card_save_video">存影片</string>
+    <string name="ink_card_video_saved">影片已存到相簿</string>
+    <string name="ink_card_making">影片製作中 %1$d%%</string>
 </resources>
