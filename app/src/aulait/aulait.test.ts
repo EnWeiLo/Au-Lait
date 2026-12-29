@@ -1,3 +1,5 @@
+import { cardLines, cardStep, fadeOf, verse } from './cardWords';
+import { covering, filmLength } from './film';
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Track } from '@/data/music/types';
@@ -137,5 +139,33 @@ describe('black bars', () => {
     const b = after(10, frame(23, 23));
     b.see(new Uint8ClampedArray(LOOK_W * LOOK_H * 4));
     expect(b.crop.y).toBeGreaterThan(0);
+  });
+});
+
+describe('lyric card', () => {
+  const song = [line(1000, 'one'), line(2000, 'two'), line(3000, ''), line(9000, 'three'), line(10_000, 'four')];
+  it('takes lines in a row, stepping over the silences', () => {
+    expect(cardLines(song, 1, 3).map((l) => l.text)).toEqual(['two', 'three', 'four']);
+    expect([cardStep(song, 1, 1), cardStep(song, 3, -1), cardStep(song, 0, -1), cardStep(song, 4, 1)]).toEqual([3, 1, null, null]);
+  });
+  it('sets a verse whole and inside its room', () => {
+    const width = (text: string, px: number) => [...text].reduce((n, ch) => n + (ch > '\u2e80' ? 1 : 0.5) * px, 0);
+    const zh = verse(['海面慢慢沉下去', '我還在岸上數著光'], 340, 200, width);
+    expect(zh.rows.map((r) => r.text)).toEqual(['海面慢慢沉下去', '我還在岸上數著光']);
+    expect(zh.px).toBe(40);
+    const long = verse(['We were walking down the long road home that night', 'and nobody said a word about it'], 340, 200, width);
+    expect(long.tall).toBeLessThanOrEqual(200);
+    expect(long.rows.every((r) => width(r.text, long.px) <= 340)).toBe(true);
+    expect(long.rows.map((r) => r.text).join(' ')).toBe('We were walking down the long road home that night and nobody said a word about it');
+  });
+  it('lets the picture go before it ends', () => {
+    for (const shape of ['phone', 'story', 'square'] as const) for (const upright of [true, false]) {
+      const f = fadeOf(shape, shape === 'phone' ? 1440 / 3120 : shape === 'story' ? 9 / 16 : 1, upright);
+      expect(f.from < f.gone && f.gone < f.picture && f.foot - f.top > 0.18).toBe(true);
+    }
+  });
+  it('films whole turns of a short clip and part of a long one', () => {
+    expect([filmLength(3), filmLength(8), filmLength(5), filmLength(28)]).toEqual([9, 8, 10, 15]);
+    expect(covering(720, 1280, 1080, 1420).map(Math.round)).toEqual([0, 167, 720, 947]);
   });
 });

@@ -193,6 +193,8 @@ interface DesktopApi {
     lyrics: FlowApi;
     /** Saves a picture into Pictures/Au Lait; its path. */
     savePicture(name: string, png: Uint8Array): Promise<string | null>;
+    /** Saves a film into Videos/Au Lait; its path. */
+    saveVideo?(name: string, mp4: Uint8Array): Promise<string | null>;
     setWallpaper(png: Uint8Array): Promise<boolean>;
     copyPicture(png: Uint8Array): Promise<boolean>;
     /** Puts the computer to sleep. */

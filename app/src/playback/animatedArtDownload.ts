@@ -193,6 +193,27 @@ async function downloadHlsMotion(playlistUrl: string, signal?: AbortSignal): Pro
   return { bytes, ext: hasMp4Init ? 'mp4' : 'ts' };
 }
 
+/** The moving covers there are for [track], by who has them; each is fetched only when it is asked for. */
+export async function animatedCovers(track: Track, spotify: boolean): Promise<{ canvas?: () => Promise<Uint8Array>; apple?: () => Promise<Uint8Array> }> {
+  const artist = track.artists.map((a) => a.name).join(', ');
+  if (!track.title.trim() || !artist.trim()) return {};
+  const [motion, canvas] = await Promise.all([
+    fetchTrackMotion(track.title, artist, track.album?.name ?? null)
+      .then((found) => found ?? (track.album?.name ? fetchAlbumMotion(track.album.name, artist) : null))
+      .catch((error: unknown) => { console.warn('[card] Apple', error); return null; }),
+    spotify ? fetchCanvas({ videoId: track.videoId, title: track.title, artist, durationSec: track.durationSec ?? 0 }).catch((error: unknown) => { console.warn('[card] Canvas', error); return null; }) : null,
+  ]);
+  return {
+    ...(canvas && { canvas: () => fetchUrlBytes(canvas) }),
+    ...(motion && {
+      apple: async () => {
+        const one = await downloadHlsMotion(motion.url).catch((e: unknown) => { if (!motion.fallbackUrl) throw e; return downloadHlsMotion(motion.fallbackUrl); });
+        return one.bytes;
+      },
+    }),
+  };
+}
+
 /**
  * Fetches animated motion artwork (Apple Music HLS loop or Spotify Canvas MP4)
  * for a downloaded track, returning null cleanly when none is available.

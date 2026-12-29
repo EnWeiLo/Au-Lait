@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld('bitchordDesktop', {
       fetch: (candidate: unknown) => ipcRenderer.invoke('aulait-lyrics:fetch', candidate),
     },
     savePicture: (name: string, png: Uint8Array) => ipcRenderer.invoke('aulait:save-picture', name, png),
+    saveVideo: (name: string, mp4: Uint8Array) => ipcRenderer.invoke('aulait:save-video', name, mp4),
     copyPicture: (png: Uint8Array) => ipcRenderer.invoke('aulait:copy-picture', png),
     setWallpaper: (png: Uint8Array) => ipcRenderer.invoke('aulait:set-wallpaper', png),
     suspend: () => ipcRenderer.invoke('aulait:suspend'),

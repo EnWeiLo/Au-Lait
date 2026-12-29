@@ -22,6 +22,7 @@ import { useUi } from '@/state/ui';
 import { getVideoElement, useHasVideo, useVideo } from '@/state/video';
 import { LIGHT, PAPER_ON } from './aura';
 import { AuraView } from './AuraView';
+import { Btn } from './Btn';
 import { LyricCard, type CardOf } from './Card';
 import { songClock, useMoment } from './clock';
 import { flowQuery, writtenNotes } from './flow';
@@ -95,14 +96,6 @@ function useDusk(): { rest: string | null; dusk: number } {
     return { rest: '播完這首停止', dusk: 0.12 + 0.88 * Math.min(1, Math.max(0, left) / 30_000) };
   }
   return { rest: null, dusk: 1 };
-}
-
-export function Btn({ glyph, label, on, onClick, disabled, size = 22, filled }: { glyph: GlyphName; label: string; on?: boolean; onClick: () => void; disabled?: boolean; size?: number; filled?: boolean }) {
-  return (
-    <button type="button" className="au-btn au-tip" aria-label={label} aria-pressed={on} disabled={disabled} onClick={onClick}>
-      <Glyph name={glyph} size={size} filled={filled} />
-    </button>
-  );
 }
 
 function Seek() {
@@ -368,7 +361,7 @@ export function Stage() {
   if (!nowPlaying) return null;
   const { videoId, title, artist, artworkUrl } = nowPlaying;
   const album = track?.album ?? null;
-  const keep = (i: number) => { const l = lines?.[i]; if (l && !isGap(l)) setCard({ line: l, index: i, track: videoId, title, artist, artworkUrl }); };
+  const keep = (i: number) => { const l = lines?.[i]; if (lines && l && !isGap(l)) setCard({ lines, index: i, track, id: videoId, title, artist, artworkUrl }); };
 
   // ---- Where the cover lives ----
   const wide = W > H * 1.05;

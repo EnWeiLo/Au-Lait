@@ -1,17 +1,34 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Track } from '@/data/music/types';
+import { useSpotifySignedIn } from '@/extension/useSpotifyAuth';
+import { animatedCovers } from '@/playback/animatedArtDownload';
 import { desktop } from '@/desktop';
 import { highestArtwork } from '@/lib/artwork';
 import type { LyricLine } from '@/lyrics/model';
 import { toast } from '@/state/toast';
-import { useLook } from './look';
+import { Btn } from './Btn';
+import { cardLines, cardStep, fadeOf, verse, type Shape } from './cardWords';
+import { covering, film } from './film';
 import { loadFaces, PAPER } from './Magazine';
 import { ASCENT, hash, SERIF, Setter } from './setter';
 import { PLAIN, toneAt, type Tone } from './tone';
 
-/** One line of a song, to be kept as a picture (the phone's LyricCard.kt). */
-export interface CardOf { line: LyricLine; index: number; track: string; title: string; artist: string; artworkUrl: string | null }
-type Shape = 'desk' | 'phone' | 'square';
-type Paper = 'sleeve' | 'black' | 'cover';
+/** Where in a song a card is taken from: all its lines, and the one that was held (the phone's LyricCard.kt). */
+export interface CardOf { lines: LyricLine[]; index: number; track: Track | null; id: string; title: string; artist: string; artworkUrl: string | null }
+/** What a card says. */
+export interface Words { lines: LyricLine[]; index: number; id: string; title: string; artist: string }
+type Paper = 'fade' | 'sleeve' | 'black' | 'cover';
+type Source = 'canvas' | 'apple';
+const COUNTS = [1, 2, 3, 4] as const;
+
+/** Dark coming on along [g] without an edge at either end. */
+function dusk(g: CanvasGradient, from: number, gone: number): CanvasGradient {
+  for (let i = 0; i <= 10; i++) {
+    const t = i / 10;
+    g.addColorStop(from + (gone - from) * t, `rgb(0 0 0 / ${(t * t * (3 - 2 * t)).toFixed(3)})`);
+  }
+  return g;
+}
 
 const picture = async (url: string | null): Promise<HTMLImageElement | null> => {
   if (!url) return null;
@@ -25,34 +42,41 @@ const picture = async (url: string | null): Promise<HTMLImageElement | null> => 
 export function sizeOf(shape: Shape): [number, number] {
   if (shape === 'square') return [1440, 1440];
   if (shape === 'phone') return [1440, 3120];
+  if (shape === 'story') return [1440, 2560];
   const k = window.devicePixelRatio || 1;
   const [w, h] = [Math.round(screen.width * k), Math.round(screen.height * k)];
   return w >= h ? [Math.max(1920, w), Math.round((Math.max(1920, w) * h) / w)] : [w, h];
 }
 
-/** Draws the card, 400 units across an upright one and 800 across one on its side. */
-export function drawCard(c: CanvasRenderingContext2D, card: CardOf, shape: Shape, paper: Paper, tone: Tone, art: HTMLImageElement | null): void {
+/**
+ * Draws the card, 400 units across an upright one and 800 across one on its
+ * side. With a [moving] picture to stand behind, its place is left clear.
+ */
+export function drawCard(c: CanvasRenderingContext2D, card: Words, shape: Shape, paper: Paper, tone: Tone, art: HTMLImageElement | null, moving: { tall: boolean } | null = null): void {
   const [W, H] = [c.canvas.width, c.canvas.height];
   const lying = W > H;
   const u = lying ? W / 800 : W / 400;
   const w = W / u;
   const h = H / u;
   c.setTransform(u, 0, 0, u, 0, 0);
+  c.clearRect(0, 0, w, h);
   c.globalAlpha = 1;
-  if (paper === 'black') c.fillStyle = '#000';
-  else {
-    const g = c.createRadialGradient(w * 0.3, h * 0.24, 0, w * 0.3, h * 0.24, Math.max(w, h));
-    g.addColorStop(0, tone.glow);
-    g.addColorStop(0.45, tone.base);
-    g.addColorStop(1, tone.deep);
-    c.fillStyle = g;
+  c.imageSmoothingQuality = 'high';
+  const over = paper === 'cover' && (!!art || !!moving);
+  const fade = paper === 'fade' ? fadeOf(shape, w / h, !!moving?.tall) : null;
+  if (!moving) {
+    if (paper === 'black' || fade) c.fillStyle = '#000';
+    else {
+      const g = c.createRadialGradient(w * 0.3, h * 0.24, 0, w * 0.3, h * 0.24, Math.max(w, h));
+      g.addColorStop(0, tone.glow);
+      g.addColorStop(0.45, tone.base);
+      g.addColorStop(1, tone.deep);
+      c.fillStyle = g;
+    }
+    c.fillRect(0, 0, w, h);
   }
-  c.fillRect(0, 0, w, h);
-  const over = paper === 'cover' && !!art;
   if (over) {
-    const k = Math.max(w / art.naturalWidth, h / art.naturalHeight);
-    c.imageSmoothingQuality = 'high';
-    c.drawImage(art, (w - art.naturalWidth * k) / 2, (h - art.naturalHeight * k) / 2, art.naturalWidth * k, art.naturalHeight * k);
+    if (!moving && art) c.drawImage(art, ...covering(art.naturalWidth, art.naturalHeight, w, h), 0, 0, w, h);
     c.fillStyle = 'rgb(0 0 0 / 0.36)';
     c.fillRect(0, 0, w, h);
     const g = c.createLinearGradient(0, h * 0.5, 0, h);
@@ -61,43 +85,70 @@ export function drawCard(c: CanvasRenderingContext2D, card: CardOf, shape: Shape
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
   }
+  if (fade && lying) {
+    // On its side the cover stands whole at the right, and goes out towards the words.
+    if (art) c.drawImage(art, w - h, 0, h, h);
+    c.fillStyle = dusk(c.createLinearGradient(w, 0, w - h, 0), 0.42, 0.985);
+    c.fillRect(0, 0, w, h);
+  } else if (fade) {
+    if (!moving && art) c.drawImage(art, ...covering(art.naturalWidth, art.naturalHeight, w, h * fade.picture), 0, 0, w, h * fade.picture);
+    c.fillStyle = dusk(c.createLinearGradient(0, 0, 0, h), fade.from, fade.gone);
+    c.fillRect(0, 0, w, h);
+  }
   // Clear of a phone's clock above; and on a desk, of the icons down its left and the bar along its foot.
-  const [head, body] = shape === 'phone' ? [0.23, 0.53] : shape === 'square' ? [0.05, 0.75] : [0.08, 0.7];
-  const page = new Setter({ w: lying ? w * 0.86 : w, h: h * body, song: hash(card.track), firm: over, grand: true }).set(card.line, card.index, false);
+  const [head, foot] = fade && !lying ? [fade.top, fade.foot] : shape === 'phone' ? [0.23, 0.76] : shape === 'story' ? [0.12, 0.8] : shape === 'square' ? [0.05, 0.8] : [0.08, 0.78];
+  const body = foot - head;
+  const lit = over || !!fade;
   const [ox, oy] = [lying ? w * 0.09 : 0, h * head];
-  c.fillStyle = c.strokeStyle = PAPER;
+  const room = lying ? w * (fade ? 0.56 : 0.86) : w;
   c.textBaseline = 'alphabetic';
-  if (over) { c.shadowColor = 'rgb(0 0 0 / 0.5)'; c.shadowBlur = 24; }
-  if (page.rule) {
-    c.globalAlpha = 0.55;
-    c.lineWidth = 0.7;
-    c.beginPath();
-    c.moveTo(ox + page.rule[0], oy + page.rule[1]);
-    c.lineTo(ox + page.rule[2], oy + page.rule[3]);
-    c.stroke();
+  if (lit) { c.shadowColor = 'rgb(0 0 0 / 0.5)'; c.shadowBlur = 24; }
+  c.fillStyle = c.strokeStyle = PAPER;
+  const [one] = card.lines;
+  if (card.lines.length === 1 && one) {
+    const page = new Setter({ w: room, h: h * body, song: hash(card.id), firm: lit, grand: true }).set(one, card.index, false);
+    // In the dark at the foot of a picture the words stand on the floor, not in the light.
+    const y0 = oy + (fade && !lying ? Math.max(0, h * body - page.box.bottom - 10) : 0);
+    if (page.rule) {
+      c.globalAlpha = 0.55;
+      c.lineWidth = 0.7;
+      c.beginPath();
+      c.moveTo(ox + page.rule[0], y0 + page.rule[1]);
+      c.lineTo(ox + page.rule[2], y0 + page.rule[3]);
+      c.stroke();
+    }
+    for (const g of page.glyphs) {
+      c.globalAlpha = g.alpha;
+      c.font = g.font;
+      c.fillText(g.text, ox + g.x, y0 + g.y + g.px * ASCENT);
+    }
+  } else {
+    const edge = lying ? room * 0.065 : 26;
+    const face = (px: number) => `400 ${px}px ${SERIF}`;
+    const set = verse(card.lines.map((l) => l.text), room - edge * 2, h * body, (text, px) => { c.font = face(px); return c.measureText(text).width; });
+    c.font = face(set.px);
+    c.globalAlpha = 0.96;
+    const y0 = oy + (fade && !lying ? h * body - set.tall - 10 : (h * body - set.tall) / 2);
+    for (const r of set.rows) c.fillText(r.text, ox + edge, y0 + r.y + set.px * 1.02);
   }
-  for (const g of page.glyphs) {
-    c.globalAlpha = g.alpha;
-    c.font = g.font;
-    c.fillText(g.text, ox + g.x, oy + g.y + g.px * ASCENT);
-  }
-  let x = lying ? ox + w * 0.86 * 0.065 : 26;
-  const y = h * (head + body) + (shape === 'phone' ? 26 : (h * (1 - head - body)) / 2 - (lying ? h * 0.03 : 0));
+  let x = lying ? ox + room * 0.065 : 26;
+  const y = h * foot + (shape === 'phone' ? 26 : (h * (1 - foot)) / 2 - (lying ? h * 0.03 : 0));
   c.globalAlpha = 1;
-  if (!over && art) {
+  if (!over && !fade && art) {
     c.drawImage(art, x, y - 26, 52, 52);
     x += 66;
   }
-  const fit = (text: string, room: number) => {
+  const fit = (text: string, space: number) => {
     let t = text;
-    while (t.length > 1 && c.measureText(t).width > room) t = t.slice(0, -2) + '…';
+    while (t.length > 1 && c.measureText(t).width > space) t = t.slice(0, -2) + '…';
     return t;
   };
+  const end = lying && fade ? ox + room : w * 0.9;
   c.font = `600 17px ${SERIF}`;
-  c.fillText(fit(card.title, w * 0.9 - x), x, y - 3);
+  c.fillText(fit(card.title, end - x), x, y - 3);
   c.globalAlpha = 0.66;
   c.font = `300 13px ${SERIF}`;
-  c.fillText(fit(card.artist, w * 0.9 - x), x, y + 18);
+  c.fillText(fit(card.artist, end - x), x, y + 18);
   c.globalAlpha = 1;
   c.shadowBlur = 0;
   c.shadowColor = 'transparent';
@@ -112,51 +163,133 @@ function Choices<T extends string>({ of, picked, onPick, label }: { of: [T, stri
 }
 
 export function LyricCard({ card, onClose }: { card: CardOf; onClose: () => void }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+  // The card at its full size is never on the page; what is shown is drawn again as small as it stands.
+  const [whole] = useState(() => document.createElement('canvas'));
+  const view = useRef<HTMLCanvasElement>(null);
+  const clip = useRef<HTMLVideoElement>(null);
   const [shape, setShape] = useState<Shape>('desk');
-  const [paper, setPaper] = useState<Paper>(useLook.getState().sleeve ? 'sleeve' : 'black');
+  const [paper, setPaper] = useState<Paper>('fade');
+  const [at, setAt] = useState(card.index);
+  const [count, setCount] = useState(1);
   const [art, setArt] = useState<{ image: HTMLImageElement | null; tone: Tone } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<number | null>(null);
+  const stop = useRef(new AbortController());
+  useEffect(() => { const s = (stop.current = new AbortController()); return () => s.abort(); }, []);
   useEffect(() => {
     let live = true;
     void Promise.all([picture(card.artworkUrl), card.artworkUrl ? toneAt(card.artworkUrl).catch(() => PLAIN) : PLAIN, loadFaces()]).then(([image, tone]) => live && setArt({ image, tone }));
     return () => { live = false; };
   }, [card]);
-  const [w, h] = sizeOf(shape);
+
+  // ---- A cover that moves, if the song has one ----
+  const signedIn = useSpotifySignedIn();
+  const [clips, setClips] = useState<Awaited<ReturnType<typeof animatedCovers>> | null>(null);
+  const [source, setSource] = useState<Source | null>(null);
+  const [film0, setFilm0] = useState<{ of: Source; url: string } | null>(null);
   useEffect(() => {
-    const el = canvas.current;
+    let live = true;
+    void (card.track ? animatedCovers(card.track, signedIn) : Promise.resolve({})).catch(() => ({})).then((c) => live && setClips(c));
+    return () => { live = false; };
+  }, [card, signedIn]);
+  useEffect(() => {
+    const get = source && clips?.[source];
+    if (!get) return;
+    let url: string | null = null;
+    let live = true;
+    get().then(
+      (bytes) => { if (live) setFilm0({ of: source, url: (url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'video/mp4' }))) }); },
+      () => { if (live) { toast('這支動態封面抓不下來'); setSource(null); } },
+    );
+    return () => { live = false; setFilm0(null); if (url) URL.revokeObjectURL(url); };
+  }, [clips, source]);
+  const pictured = paper === 'fade' || paper === 'cover';
+  const still = shape === 'desk' || shape === 'phone';
+  const wanted = pictured && !still ? source : null;
+  const moving = wanted && film0?.of === wanted ? film0 : null;
+
+  const [w, h] = sizeOf(shape);
+  const deep = moving && paper === 'fade' ? fadeOf(shape, w / h, moving.of === 'canvas').picture : 1;
+  const words = useMemo<Words>(() => ({ ...card, lines: cardLines(card.lines, at, count), index: at }), [card, at, count]);
+  useEffect(() => {
+    const el = view.current;
     if (!el || !art) return;
-    el.width = w;
-    el.height = h;
-    drawCard(el.getContext('2d')!, card, shape, paper, art.tone, art.image);
-  }, [art, card, shape, paper, w, h]);
-  const send = (to: (png: Uint8Array) => Promise<unknown>, done: string) => {
-    const el = canvas.current;
-    if (!el || busy) return;
+    const small = Math.min(1, (el.clientWidth * devicePixelRatio) / w);
+    for (const [to, k] of [[whole, 1], [el, small]] as const) {
+      to.width = Math.round(w * k);
+      to.height = Math.round(h * k);
+      drawCard(to.getContext('2d')!, words, shape, paper, art.tone, art.image, moving && { tall: moving.of === 'canvas' });
+    }
+  }, [art, words, shape, paper, w, h, moving, whole]);
+
+  const own = desktop?.aulait;
+  const file = `${card.title} - ${words.lines[0]?.text.trim() ?? ''}`.replace(/[\\/:*?"<>|]/g, ' ').slice(0, 80);
+  const send = (to: (png: Uint8Array) => Promise<unknown>, note: string) => {
+    if (busy) return;
     setBusy(true);
-    el.toBlob((blob) => {
+    whole.toBlob((blob) => {
       void (async () => {
         const ok = blob ? await to(new Uint8Array(await blob.arrayBuffer())).catch(() => null) : null;
-        toast(ok ? done : '沒有成功，再試一次看看');
+        toast(ok ? note : '沒有成功，再試一次看看');
         setBusy(false);
       })();
     }, 'image/png');
   };
-  const own = desktop?.aulait;
-  const file = `${card.title} - ${card.line.text.trim()}`.replace(/[\\/:*?"<>|]/g, ' ').slice(0, 80);
+  const shoot = async () => {
+    const [v, off] = [clip.current, stop.current.signal];
+    if (!v || busy) return;
+    setBusy(true);
+    setDone(0);
+    try {
+      const mp4 = await film(v, whole, 1080, Math.round((1080 * h) / w / 2) * 2, deep, (p) => setDone(Math.floor(p * 100)), off);
+      toast((await own?.saveVideo?.(file, mp4)) ? '已存到「影片」裡的 Au Lait 資料夾' : '沒有成功，再試一次看看');
+    } catch (error) {
+      if (!off.aborted) { console.warn('[card] film', error); toast('影片沒有做成，再試一次看看'); }
+    }
+    setBusy(false);
+    setDone(null);
+  };
+  const [before, after] = [cardStep(card.lines, at, -1), cardStep(card.lines, at, 1)];
+  const has = !!clips && (!!clips.canvas || !!clips.apple);
   return (
     <div className="au-over" onClick={onClose} role="dialog" aria-label="歌詞卡片">
-      <div className="flex max-h-full flex-col items-center gap-5 p-8" onClick={(e) => e.stopPropagation()}>
-        <canvas ref={canvas} width={w} height={h} className="rounded-[10px] ring-1 ring-(--au-paper)/20" style={{ aspectRatio: `${w} / ${h}`, width: `min(82vw, ${((68 * w) / h).toFixed(2)}vh)` }} />
-        <div className="flex flex-wrap justify-center gap-x-8">
-          <Choices label="形狀" of={[['desk', '桌布'], ['phone', '手機'], ['square', '方形']]} picked={shape} onPick={setShape} />
-          <Choices label="底色" of={[['sleeve', '封面色'], ['black', '全黑'], ['cover', '封面']]} picked={paper} onPick={setPaper} />
+      <div className="flex max-h-full flex-col items-center gap-3 p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="relative overflow-hidden rounded-[10px] bg-black ring-1 ring-(--au-paper)/20" style={{ aspectRatio: `${w} / ${h}`, width: `min(82vw, ${((58 * w) / h).toFixed(2)}vh)` }}>
+          {moving && <video ref={clip} src={moving.url} autoPlay loop muted playsInline className="absolute inset-x-0 top-0 w-full object-cover" style={{ height: `${deep * 100}%` }} />}
+          <canvas ref={view} className="absolute inset-0 h-full w-full" />
         </div>
+        <fieldset disabled={busy} className="m-0 flex min-w-0 flex-col items-center gap-1 border-0 p-0">
+          <div className="flex items-center">
+            <Btn glyph="previous" label="上一句" size={18} disabled={before === null} onClick={() => before !== null && setAt(before)} />
+            <Choices label="句數" of={COUNTS.map((n) => [String(n), `${n} 句`])} picked={String(count)} onPick={(n) => setCount(Number(n))} />
+            <Btn glyph="next" label="下一句" size={18} disabled={after === null} onClick={() => after !== null && setAt(after)} />
+          </div>
+          <div className="flex flex-wrap justify-center gap-x-8">
+            <Choices label="形狀" of={[['desk', '電腦桌布'], ['phone', '手機桌布'], ['story', '限時動態'], ['square', '方形']]} picked={shape} onPick={setShape} />
+            <Choices label="底色" of={[['fade', '融入黑底'], ['black', '全黑'], ['sleeve', '封面色'], ['cover', '封面滿版']]} picked={paper} onPick={setPaper} />
+          </div>
+          <div className="flex h-11 items-center">
+            {!pictured ? null : !has ? (
+              <span className="text-[13px] opacity-45">{clips ? (signedIn ? '這首沒有動態封面' : '沒找到動態封面，到設定登入 Spotify 可以再找 Canvas') : '正在找動態封面…'}</span>
+            ) : (
+              <Choices label="封面" of={[['', '靜態'], ...(clips.canvas ? [['canvas', 'Canvas'] as [string, string]] : []), ...(clips.apple ? [['apple', '動態封面'] as [string, string]] : [])]}
+                picked={still ? '' : (source ?? '')}
+                // A wallpaper can't move; a story can.
+                onPick={(v) => { setSource((v || null) as Source | null); if (v && still) setShape('story'); }} />
+            )}
+          </div>
+        </fieldset>
         <div className="flex">
-          <button type="button" className="au-act" disabled={busy || !art} onClick={() => send((png) => own?.savePicture(file, png) ?? Promise.resolve(null), '已存到「圖片」裡的 Au Lait 資料夾')}>儲存</button>
-          <button type="button" className="au-act" disabled={busy || !art} onClick={() => send((png) => own?.copyPicture(png) ?? Promise.resolve(null), '已複製，可以直接貼上')}>複製</button>
-          {shape === 'desk' && <button type="button" className="au-act" disabled={busy || !art} onClick={() => send((png) => own?.setWallpaper(png) ?? Promise.resolve(null), '已設成桌布')}>設成桌布</button>}
-          <button type="button" className="au-act opacity-60" onClick={onClose}>關閉</button>
+          {done !== null ? <span className="au-act opacity-70" aria-live="polite">影片製作中 {done}%</span> : wanted ? (
+            <button type="button" className="au-act" disabled={busy || !art || !moving} onClick={() => void shoot()}>{moving ? '存影片' : '載入中…'}</button>
+          ) : (
+            <>
+              <button type="button" className="au-act" disabled={busy || !art} onClick={() => send((png) => own?.savePicture(file, png) ?? Promise.resolve(null), '已存到「圖片」裡的 Au Lait 資料夾')}>存圖</button>
+              <button type="button" className="au-act" disabled={busy || !art} onClick={() => send((png) => own?.copyPicture(png) ?? Promise.resolve(null), '已複製，可以直接貼上')}>複製</button>
+              {shape === 'desk' && <button type="button" className="au-act" disabled={busy || !art} onClick={() => send((png) => own?.setWallpaper(png) ?? Promise.resolve(null), '已設成桌布')}>設成桌布</button>}
+            </>
+          )}
+          <button type="button" className="au-act opacity-60" onClick={onClose}>{done !== null ? '取消' : '關閉'}</button>
         </div>
       </div>
     </div>
