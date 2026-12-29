@@ -34,7 +34,7 @@ const NOISE = new RegExp(
 const TOPIC = /\s*-\s*topic\b/giu;
 const PUNCTUATION = /[^\p{L}\p{N}]+/gu;
 const SPACES = /\s+/g;
-const CREDIT_SEPARATORS = /,|&|·|•|;| feat| ft\.| ft | x | with /;
+const CREDIT_SEPARATORS = /,|&|·|•|;| feat| ft\.| ft | x | with |、| 和 | 與 /;
 
 export const artistLine = (track: Track) => track.artists.map((a) => a.name).join(', ');
 

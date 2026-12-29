@@ -24,7 +24,13 @@ const VARIANTS: [string, RegExp][] = [
 ];
 const PACKAGING = /\bofficial\b|\bmusic\b(?=\s*videos?\b)|\bm\s*\/\s*v\b|\bmv\b|\bvideos?\b|\blyrics?\b|\blyrical\b|\baudio\b|\bvisuali[sz]er\b|\bfull version\b|\b(?:hd|4k|1080p|60fps|hq)\b|\bcolor coded\b|官方版?|完整版|高畫質|高画质|高清|正式版|動態歌詞版?|动态歌词版?|歌詞版?|歌词版?|字幕版?|音檔|音频|音源|首播|原版|公式|뮤직비디오/g;
 const PROMO = /(?:電影|电影|電視劇|电视剧|戲劇|戏剧|影集|韓劇|韩剧|動畫|动画|遊戲|游戏)\s*[「『《〈【][^」』》〉】]*[」』》〉】]\s*(?:主題曲|主题曲|片頭曲|片头曲|片尾曲|插曲)?|[「『《〈【][^」』》〉】]*[」』》〉】]\s*(?:主題曲|主题曲|片頭曲|片头曲|片尾曲|插曲)/g;
-const FEATURING = /[(\[]\s*(?:feat|ft|with)\b\.?[^)\]]*[)\]]|\b(?:feat|ft)\b\.?.*$/g;
+// 合作演出： is what YouTube makes of "feat." for a listener in Taiwan.
+const GUESTS = /[(\[]\s*(?:(?:feat|ft|with)\b|合作演出)[^)\]]*[)\]]/g;
+const FEATURING = new RegExp(`${GUESTS.source}|\\b(?:feat|ft)\\b\\.?.*$|合作演出\\s*:.*$`, 'g');
+const BILLING = /\b(?:feat|ft|with)\b\.?|合作演出/g;
+const GUEST_BREAK = /[,&;:()[\]、和與]|\band\b/;
+/** Where a recording was made or first came out says nothing of which song it is. */
+const ORIGIN = /[(\[]\s*(?:studio (?:recording|version)|(?:album|single|original) version|from)\b[^)\]]*[)\]]/g;
 const QUOTED = /[【《〈「『\[(]([^】》〉」』\])]*)[】》〉」』\])]/g;
 const DASH = /\s+[-–—―]\s+|\s*[–—―]\s*|(?<=[\u3040-\u9fff])\s*-\s*|\s*-\s*(?=[\u3040-\u9fff])/g;
 const OTHER = /[^\p{L}\p{N}]+/gu;
@@ -53,8 +59,10 @@ export function identity(track: Track, other?: Track) {
   const by = names(credit(track));
   if (other) for (const n of names(credit(other))) by.add(n);
   const raw = fold(track.title);
-  const variants = VARIANTS.filter(([, r]) => r.test(raw)).map(([v]) => v).join();
-  let text = raw.replace(FEATURING, ' ').replace(PROMO, ' ');
+  // A guest called DJ someone does not make it a remix.
+  const billed = raw.replace(GUESTS, ' ');
+  const variants = VARIANTS.filter(([, r]) => r.test(billed)).map(([v]) => v).join();
+  let text = raw.replace(ORIGIN, ' ').replace(FEATURING, ' ').replace(PROMO, ' ');
   // 【晴天】 in the middle of a credit is the title; 【官方MV】 is packaging.
   const quoted = [...text.matchAll(QUOTED)].map((m) => unpack(m[1]!)).filter(Boolean);
   const outside = withoutNames(unpack(text.replace(QUOTED, ' ')), by);
@@ -75,9 +83,23 @@ function sameSong(a: ReturnType<typeof identity>, b: ReturnType<typeof identity>
   return !!a.latin && a.latin === b.latin;
 }
 
+/** Who the title says it features. */
+const guests = (t: Track) =>
+  [...fold(t.title).matchAll(FEATURING)].flatMap((m) => m[0].replace(BILLING, ' ').split(GUEST_BREAK)).map((n) => n.replace(OTHER, ' ').trim()).filter((n) => n.length >= 2);
+
+/** One credit all in Chinese, Japanese or Korean and the other with none of it: nothing in them can be compared. */
+function scriptsApart(a: string, b: string): boolean {
+  const only = (cjk: boolean, t: string) => { const l = [...t].filter((c) => /\p{L}/u.test(c)); return l.length > 0 && l.every((c) => isCjk(c) === cjk); };
+  return (only(true, a) && only(false, b)) || (only(false, a) && only(true, b));
+}
+
 function artistsMeet(a: Track, b: Track): boolean {
-  const left = names(credit(a));
-  const right = names(credit(b));
+  // YouTube writes one artist's name in the listener's language on one row and
+  // not on the next (嘻哈鬥牛梗, Pitbull); the channel and the guests don't change.
+  if (a.artists.some((x) => x.id && b.artists.some((y) => y.id === x.id))) return true;
+  if (scriptsApart(credit(a), credit(b)) && a.durationSec && b.durationSec && Math.abs(a.durationSec - b.durationSec) <= 3) return true;
+  const left = new Set([...names(credit(a)), ...guests(a)]);
+  const right = new Set([...names(credit(b)), ...guests(b)]);
   if (!left.size || !right.size || [...left].some((n) => right.has(n))) return true;
   // An upload's artist is often the label's channel, with the singer in the title.
   return [...left].some((n) => n.length >= 2 && mentions(fold(b.title), n)) || [...right].some((n) => n.length >= 2 && mentions(fold(a.title), n));

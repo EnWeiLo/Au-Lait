@@ -31,6 +31,19 @@ describe('songs and their videos', () => {
       [song('Stay (feat. Justin Bieber)', 'The Kid LAROI'), mv('The Kid LAROI, Justin Bieber - STAY (Official Video)', 'The Kid LAROI')],
     ] as [Track, Track][]) expect([a.title, b.title, sameTrack(a, b), sameTrack(b, a)]).toEqual([a.title, b.title, true, true]);
   });
+  it('knows one artist in two languages', () => {
+    const by = (t: Track, id: string) => ({ ...t, artists: t.artists.map((a) => ({ ...a, id })) });
+    for (const [a, b, one] of [
+      [song('Moves Like Jagger (Studio Recording from “The Voice” Performance) (合作演出：Christina Aguilera)', 'Maroon 5', 201), mv('Moves Like Jagger ft. Christina Aguilera (Official Music Video) (合作演出：Christina Aguilera)', 'Maroon 5'), true],
+      [song('Give Me Everything (合作演出：Nayer)', '嘻哈鬥牛梗、Afrojack 和 尼歐', 252), mv('Give Me Everything (合作演出：Ne-Yo、Afrojack和Nayer)', 'Pitbull'), true],
+      [by(song('Right Round (合作演出：凱莎)', '佛羅·里達'), 'UC1'), by(mv('Right Round (feat. Ke$ha) [Official Video]', 'Flo Rida'), 'UC1'), true],
+      [song('This Is What You Came For', '凱文哈里斯 和 蕾哈娜', 222), song('This Is What You Came For', 'Calvin Harris', 223), true],
+      [song("Tonight (I'm Lovin' You) (合作演出：Ludacris和DJ Frank E)", 'Enrique Iglesias'), mv("Enrique Iglesias - Tonight (I'm Lovin' You)", 'Enrique Iglesias'), true],
+      [song('Right Round (合作演出：凱莎)', '佛羅·里達'), mv('Flo Rida x  Rune x Fisboh - Right Round Calabria', 'bees skull'), false],
+      [song('Stay', '蕾哈娜', 240), song('Stay', 'Zedd', 210), false],
+      [song('Hello', 'Adele'), song('Hello (合作演出：Drama)', 'Lionel Richie'), false],
+    ] as [Track, Track, boolean][]) expect([a.title, b.title, sameTrack(a, b), sameTrack(b, a)]).toEqual([a.title, b.title, one, one]);
+  });
   it('keeps another performance apart', () => {
     const s = song('晴天', '周杰倫');
     for (const b of [mv('周杰倫【晴天】Live 演唱會', '周杰倫'), song('晴天 (伴奏)', '周杰倫'), song('晴天 (Remix)', '周杰倫'), song('陰天', '周杰倫'), song('晴天', '孫燕姿')])
