@@ -1,7 +1,7 @@
 import type { SVGProps } from 'react';
 
 /** Every glyph as one thin line in a 24-unit box (the phone's InkGlyphs.kt). */
-const LINES = {
+export const LINES = {
   play: 'M8 5.2 L18.6 12 L8 18.8 Z',
   pause: 'M8.6 5.4 V18.6 M15.4 5.4 V18.6',
   next: 'M5.8 6.2 L15 12 L5.8 17.8 Z M18.2 6.2 V17.8',

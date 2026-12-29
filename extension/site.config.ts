@@ -1,8 +1,8 @@
 /** The web player's production origin. */
-export const PRODUCTION_ORIGIN = 'https://bitchord.in';
+export const PRODUCTION_ORIGIN = 'https://enweilo.github.io';
 
-/** The same site at its Cloudflare Pages address (the production branch's deploy). */
-const PAGES_ORIGIN = 'https://bitchord-8bw.pages.dev';
+/** Its folders there. The origin is shared with everything else its owner hosts, which is not answered. */
+export const SITE_PATHS = ['/BitChord/', '/au-lait/'];
 
 /** The Vite dev server (app/vite.config.ts pins the port). */
 const DEV_ORIGIN = 'http://localhost:5173';
@@ -12,14 +12,13 @@ const DEV_ORIGIN = 'http://localhost:5173';
  * this list, and it becomes externally_connectable (Chromium), the relay's
  * content-script matches (Firefox) and the DNR rules' initiatorDomains.
  *
- * bitchord.in and its pages.dev address always, and the dev server too except in a store build
- * (BITCHORD_STORE_BUILD=1), so a published extension never answers a page on
- * localhost. BITCHORD_SITE_ORIGINS (comma-separated) replaces the list. The
+ * The site always, and the dev server only when asked for (AULAIT_DEV=1), so
+ * a published extension never answers a page on localhost. BITCHORD_SITE_ORIGINS (comma-separated) replaces the list. The
  * first origin is the one the popup and homepage_url link to.
  */
 export const SITE_ORIGINS: string[] = (
   process.env.BITCHORD_SITE_ORIGINS ??
-  [PRODUCTION_ORIGIN, PAGES_ORIGIN, ...(process.env.BITCHORD_STORE_BUILD === '1' ? [] : [DEV_ORIGIN])].join(',')
+  [PRODUCTION_ORIGIN, ...(process.env.AULAIT_DEV === '1' ? [DEV_ORIGIN] : [])].join(',')
 )
   .split(',')
   .map((o) => o.trim().replace(/\/+$/, ''))

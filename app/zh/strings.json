@@ -753,5 +753,6 @@
   "Signed in as {0}": "已登入 {0}",
   "{0} is available on GitHub. You have {1}.": "GitHub 上有新版 {0}，目前是 {1}。",
   "Imported from Spotify with BitChord": "用 Au Lait 從 Spotify 匯入",
-  "A Listen Together party": "一起聽派對"
+  "A Listen Together party": "一起聽派對",
+  "Listen Together uses your YouTube Music account for your name and picture in the party. Sign in on music.youtube.com, then come back.": "一起聽會用你 YouTube Music 帳號的名字和照片。先在 music.youtube.com 登入，再回來這裡。"
 }

@@ -15,3 +15,4 @@ interface ImportMeta {
 
 /** Injected by vite.config.ts from extension/dev-key/extension-id.txt. */
 declare const DEV_EXTENSION_ID: string;
+declare const __AULAIT_VERSION__: string;

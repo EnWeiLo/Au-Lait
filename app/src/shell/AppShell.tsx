@@ -10,9 +10,9 @@ import { startLivePresence } from '@/playback/livePresence';
 import { Outlet, useNavigate } from 'react-router';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { config } from '@/config';
-import { useExtension } from '@/extension/useExtension';
 import { isMobileBrowser } from '@/lib/platform';
 import { useUi } from '@/state/ui';
+import { useExtension } from '@/extension/useExtension';
 import { startConfigSync } from '@/desktopConfigSync';
 import { useDesktopPlaybackSync } from '@/desktopPlaybackSync';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
@@ -65,9 +65,7 @@ export function AppShell() {
   useEffect(() => startConnect(), []);
   // Desktop app: persist & restore last played track + timestamp (local or YouTube account).
   useDesktopPlaybackSync(navigate);
-  const extension = useExtension();
-  const bannerDismissed = useUi((s) => s.installBannerDismissed);
-  const dismissBanner = useUi((s) => s.dismissInstallBanner);
+  useExtension();
   const fullScreen = useUi((s) => s.fullScreen);
   const [fullScreenMounted, setFullScreenMounted] = useState(fullScreen);
   if (fullScreen && !fullScreenMounted) setFullScreenMounted(true);
@@ -109,26 +107,13 @@ export function AppShell() {
   if (mobile) {
     banner = (
       <Banner
-        title="BitChord is better in the app."
-        detail="Phone browsers can’t run the BitChord extension. The Android app has everything."
+        title="手機請用 Au Lait 的 App"
+        detail="手機的瀏覽器裝不了播放要用的擴充功能，App 什麼都有。"
         action={
           <a className={bannerButtonClass} href={config.androidAppUrl} target="_blank" rel="noreferrer">
-            Get the App
+            下載 App
           </a>
         }
-      />
-    );
-  } else if (extension.state === 'missing' && !bannerDismissed) {
-    banner = (
-      <Banner
-        title="Play YouTube Music with the BitChord extension."
-        detail="Playback, YouTube Music sign-in, Spotify and Discord need the extension. Addons and lyrics work without it."
-        action={
-          <PrefetchLink className={bannerButtonClass} to="/extension">
-            Get the Extension
-          </PrefetchLink>
-        }
-        onDismiss={dismissBanner}
       />
     );
   }

@@ -31,6 +31,8 @@ export interface QueueEntry {
   track: Track;
   /** Original videoIds before Prefer Music Only / Convert to Audio/Video swapped the track. */
   aliasVideoIds?: string[];
+  /** The song this row was, while it plays as its video in MV mode. */
+  songCut?: Track;
   tier: QueueTier;
   source: QueueSource | null;
 }

@@ -16,7 +16,7 @@ export const BRIDGE_CHANNEL = 'bitchord-bridge';
 export const EVENTS_PORT = 'bitchord-events';
 
 /** What the installed extension can do; `ping` reports it. */
-export type Capability = 'yt' | 'yt.auth' | 'yt.stats' | 'addon' | 'lyrics' | 'spotify' | 'discord';
+export type Capability = 'yt' | 'yt.auth' | 'yt.stats' | 'addon' | 'lyrics' | 'spotify' | 'discord' | 'aulait.lyrics';
 
 export type BrowserFamily = 'chromium' | 'firefox';
 
@@ -234,6 +234,8 @@ export interface BridgeMethods {
   'addon.saveSources': { params: { sources: unknown[] }; result: Record<string, never> };
   /** A lyric provider the page can't reach itself; refused with `permission` until its host is granted. */
   'lyrics.fetch': { params: HttpRequest; result: HttpResponse };
+  /** Au Lait's lyric sources (desktop/src/aulait/flowCore.ts), searched beside the page: `query` or `candidate` as that file has them. */
+  'aulait.lyrics': { params: { ask: 'find' | 'search' | 'fetch'; about: unknown }; result: { answer: unknown } };
   /** Which of these lyric origins the user has granted. */
   'lyrics.permissions': { params: { origins: string[] }; result: { granted: string[] } };
   /** Opens the extension's page that asks for them (a browser prompt needs a click there). */

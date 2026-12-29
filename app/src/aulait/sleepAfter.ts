@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { desktop } from '@/desktop';
 import { onSlept } from '@/playback/sleepTimer';
+import { computer } from './computer';
 
 /** Whether the computer goes to sleep too once the sleep timer has put the music out. */
 const KEY = 'aulait:suspend';
@@ -15,5 +15,5 @@ export const useSleepAfter = create<{ suspend: boolean; setSuspend: (on: boolean
 export const startSleepAfter = () =>
   onSlept(() => {
     // The fade has to have finished being heard.
-    if (useSleepAfter.getState().suspend) setTimeout(() => void desktop?.aulait?.suspend(), 3000);
+    if (useSleepAfter.getState().suspend) setTimeout(() => void computer.suspend?.(), 3000);
   });

@@ -209,3 +209,26 @@ a.au-set-row:hover, button.au-set-row:hover, label.au-set-row:hover { color: #ff
 :root[data-oled] [role='table'] [data-current] { background: none; }
 :root[data-oled] [role='table'] [data-current] .text-primary { color: #fff6e4; font-weight: 600; }
 :root[data-oled] nav a[aria-current='page'] { background-color: transparent; }
+
+/* ---- Putting the extension in (Extension.tsx) ---- */
+.au-say { margin: 18px 0 0; font: 400 15px/26px var(--font-family); opacity: 0.68; }
+.au-link { color: var(--au-paper); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.au-tabs { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 32px; border-bottom: 1px solid #f1e6d221; }
+.au-tab { position: relative; height: 44px; margin-inline-end: 24px; font-size: 15px; opacity: 0.5; transition: opacity 0.2s; }
+.au-tab:hover { opacity: 0.8; }
+.au-tab[aria-checked='true'] { opacity: 1; }
+.au-tab[aria-checked='true']::after { content: ''; position: absolute; inset: auto 0 -1px; height: 1px; background: var(--au-paper); }
+.au-tab:focus-visible, .au-copy:focus-visible { outline: 1px solid var(--au-paper); outline-offset: 2px; }
+.au-steps { counter-reset: au; list-style: none; margin: 0; padding: 0; }
+.au-steps > li { counter-increment: au; display: flex; align-items: center; gap: 28px; padding: 26px 0; }
+.au-steps > li + li { border-top: 1px solid #f1e6d221; }
+.au-steps > li::before { content: counter(au); flex: none; width: 44px; align-self: flex-start; font: 300 44px/48px var(--au-serif); opacity: 0.85; }
+.au-steps > li > div { flex: 1; min-width: 0; align-self: flex-start; }
+.au-steps p { margin: 0; padding-top: 9px; font: 600 19px/30px var(--au-serif); }
+.au-steps small { display: block; margin-top: 6px; font: 400 14px/24px var(--font-family); opacity: 0.62; }
+.au-pic { flex: none; width: 220px; color: color-mix(in srgb, var(--au-paper) 74%, transparent); font-family: var(--font-family); }
+.au-copy { display: inline-flex; max-width: 100%; align-items: center; gap: 16px; margin-top: 12px; padding: 0 0 6px; border-bottom: 1px solid #f1e6d255; }
+.au-copy code { overflow-wrap: anywhere; text-align: start; font: 400 14px/22px ui-monospace, Consolas, Menlo, monospace; user-select: text; }
+.au-copy span { flex: none; font-size: 13px; opacity: 0.6; }
+.au-copy:hover span { opacity: 1; }
+@media (max-width: 760px) { .au-steps > li { flex-wrap: wrap; gap: 14px 18px; } .au-pic { margin-inline-start: 62px; } }

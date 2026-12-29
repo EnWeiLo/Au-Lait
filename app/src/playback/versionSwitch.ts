@@ -240,6 +240,21 @@ export async function otherVersionOf(track: Track): Promise<{ track: Track; isVi
   return null;
 }
 
+/**
+ * The video [track] plays as in MV mode, or null where it has none. Signed in,
+ * YouTube's own pairing is the whole answer, as on the playing page's button:
+ * nobody is looking when this is asked, so a guess is not worth it. Signed out
+ * it pairs nothing, and the search stands in.
+ */
+export async function videoOf(track: Track): Promise<Track | null> {
+  const info = await versionsOf(track);
+  if (info.isVideo) return null;
+  if (info.official) return { ...info.official.track, video: true };
+  if (ytAuthSnapshot().signedIn) return null;
+  const other = await otherVersionOf(track);
+  return other?.isVideo ? other.track : null;
+}
+
 // ── State the menu reads ─────────────────────────────────────────────────────────────
 
 export const useVersionSwitch = create<{

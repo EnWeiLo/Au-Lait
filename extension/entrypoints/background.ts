@@ -8,16 +8,19 @@ import {
 } from '@bitchord/shared/bridge';
 import * as discord from '../lib/discord';
 import { createCookieWatcher, createDispatcher } from '../lib/dispatch';
+import { flow } from '../lib/flow';
 import { installRules } from '../lib/rules';
 
 declare const __SITE_ORIGINS__: string[];
+/** Where on those origins the site is: other pages at the same address get no answer. */
+declare const __SITE_PATHS__: string[];
 
 /** Exact origins (port included) allowed to talk to the extension: the site's, and the popup's. */
 const ALLOWED_ORIGINS = new Set(__SITE_ORIGINS__);
 const OWN_ORIGIN = new URL(browser.runtime.getURL('/')).origin;
 
 /** Grows as each phase lands its methods; Discord only in builds that include it. */
-const CAPABILITIES: Capability[] = ['yt', 'yt.auth', 'yt.stats', 'lyrics', 'spotify', ...(discord.AVAILABLE ? (['discord'] as const) : [])];
+const CAPABILITIES: Capability[] = ['yt', 'yt.auth', 'yt.stats', 'lyrics', 'aulait.lyrics', 'spotify', ...(discord.AVAILABLE ? (['discord'] as const) : [])];
 
 function originOf(sender: Browser.runtime.MessageSender): string | null {
   if (sender.origin) return sender.origin;
@@ -30,7 +33,8 @@ function originOf(sender: Browser.runtime.MessageSender): string | null {
 
 function allowed(sender: Browser.runtime.MessageSender): boolean {
   const origin = originOf(sender);
-  return !!origin && (ALLOWED_ORIGINS.has(origin) || (origin === OWN_ORIGIN && sender.id === browser.runtime.id));
+  const path = sender.url ? new URL(sender.url).pathname : '/';
+  return !!origin && ((ALLOWED_ORIGINS.has(origin) && __SITE_PATHS__.some((p) => path.startsWith(p))) || (origin === OWN_ORIGIN && sender.id === browser.runtime.id));
 }
 
 const handle = createDispatcher({
@@ -38,6 +42,7 @@ const handle = createDispatcher({
   browser: import.meta.env.FIREFOX ? 'firefox' : 'chromium',
   capabilities: CAPABILITIES,
   broadcast: (event) => broadcast(event),
+  flow,
 });
 
 /**

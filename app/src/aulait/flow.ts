@@ -1,6 +1,7 @@
 // Shapes what 流詞 finds (desktop/src/aulait/flow.ts) into this player's lyrics. From the phone app's FlowLyrics.kt
 // and LyricPairing.kt, which come from Flowrics (AGPL-3.0).
 import { desktop } from '@/desktop';
+import { getBridge, hasCapability } from '@/extension/bridge';
 import { normalizedSyllables, type LyricLine, type LyricWord } from '@/lyrics/model';
 import { artistForLyricsSearch, forLyricsSearch } from '@/lyrics/sources';
 import { chineseReady, isSimplified, toTraditional, traditionalLines } from './chinese';
@@ -15,7 +16,12 @@ export interface FlowApi {
   search(query: FlowQuery): Promise<FlowCandidate[]>;
   fetch(candidate: FlowCandidate): Promise<FlowDoc | null>;
 }
-const api = (): FlowApi | undefined => desktop?.aulait?.lyrics;
+/** Au Lait's extension answers for a web page, which can't ask those sources itself. */
+const overBridge: FlowApi = (() => {
+  const ask = (what: 'find' | 'search' | 'fetch') => async (about: unknown) => (await getBridge()!.call('aulait.lyrics', { ask: what, about })).answer;
+  return { find: ask('find'), search: ask('search'), fetch: ask('fetch') } as FlowApi;
+})();
+const api = (): FlowApi | undefined => desktop?.aulait?.lyrics ?? (hasCapability('aulait.lyrics') ? overBridge : undefined);
 export const flowAvailable = () => !!api();
 
 export const sourceName = (source: string): string =>

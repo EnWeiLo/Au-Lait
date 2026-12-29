@@ -13,15 +13,15 @@ import { usePlayer } from '@/state/player';
 
 /** Settings as a table of contents (the phone's SettingsSheet.kt): what each page is called, what is on it, and what else it answers to. */
 const PAGES = [
-  { to: '/settings/account', name: '帳號', hint: 'YouTube Music、Spotify、Discord', find: 'account google 登入 premium' },
+  { to: '/settings/account', name: '帳號', hint: desktop ? 'YouTube Music、Spotify、Discord' : 'YouTube Music、Spotify', find: 'account google 登入 premium' },
   { to: '/settings/playback', name: '播放', hint: '自動播放、Automix、只播歌曲版', find: 'playback crossfade automix 淡入淡出 mv' },
   { to: '/settings/appearance', name: '畫面與歌詞', hint: '唱片內頁、翻譯、歌詞來源', find: 'appearance lyrics 動畫 簽名 繁體' },
   { to: '/settings/listen-together', name: '一起聽', hint: '和朋友同步聽', find: 'listen together party 派對' },
   { to: '/settings/downloads', name: '下載', hint: '音質、歌詞、動態封面', find: 'downloads' },
-  { to: '/settings/advanced', name: '進階', hint: '附加元件、連接手機、系統匣', find: 'advanced addons connect phone tray desktop 外掛 位元 資訊' },
+  { to: '/settings/advanced', name: '進階', hint: desktop ? '附加元件、連接手機、系統匣' : '擴充功能、音訊資訊', find: 'advanced addons connect phone tray desktop 外掛 位元 資訊' },
   { to: '/settings/about', name: '關於', hint: '檢查更新、原作者', find: 'about update version 版本 授權' },
 ] as const;
-const UNDER: Record<string, string> = { '/settings/discord': '/settings/account', '/settings/addons': '/settings/advanced', '/settings/connect': '/settings/advanced' };
+const UNDER: Record<string, string> = { '/extension': '/settings/advanced', '/settings/discord': '/settings/account', '/settings/addons': '/settings/advanced', '/settings/connect': '/settings/advanced' };
 
 /** The front page: one line to a page. */
 export function SettingsContents({ query }: { query: string }) {
@@ -81,9 +81,10 @@ export function AdvancedSettings({ children }: { children?: ReactNode }) {
       <SettingsHead title="進階" />
       <div className={settingsUi.body}>
         <Group>
-          <Line to="/settings/addons" title="附加元件" detail="外掛的音樂來源" value={!loaded ? null : on ? `開啟 ${on} 個` : '沒有'} />
-          <Line to="/settings/connect" title="連接手機" detail="用同一個網路的手機播放" value={!connect?.enabled ? '關閉' : phones.length ? phones.map((d) => d.name).join('、') : '開啟'} />
+          {desktop && <Line to="/settings/addons" title="附加元件" detail="外掛的音樂來源" value={!loaded ? null : on ? `開啟 ${on} 個` : '沒有'} />}
+          {desktop && <Line to="/settings/connect" title="連接手機" detail="用同一個網路的手機播放" value={!connect?.enabled ? '關閉' : phones.length ? phones.map((d) => d.name).join('、') : '開啟'} />}
           {children}
+          {!desktop && <Line to="/extension" title="瀏覽器擴充功能" detail="安裝教學和更新" />}
           <Toggle label="顯示音訊資訊" detail="在播放頁顯示格式、位元率和取樣率" checked={stats} onChange={usePlayer.getState().setShowNerdStats} />
         </Group>
       </div>
@@ -91,7 +92,7 @@ export function AdvancedSettings({ children }: { children?: ReactNode }) {
   );
 }
 
-const open = (href: string) => () => void desktop?.openExternal?.(href);
+const open = (href: string) => () => void (desktop?.openExternal ? desktop.openExternal(href) : window.open(href, '_blank', 'noopener'));
 export default function AboutSettings() {
   const update = useSoftwareUpdate();
   const [notes, setNotes] = useState(false);
@@ -101,7 +102,8 @@ export default function AboutSettings() {
       <SettingsHead title="關於" />
       <div className={settingsUi.body}>
         <Group>
-          <Line title="目前版本" detail="點一下看這版改了什麼" value={version} onClick={() => version && setNotes(true)} />
+          {desktop ? <Line title="目前版本" detail="點一下看這版改了什麼" value={version} onClick={() => version && setNotes(true)} />
+            : <Line title="網頁版" detail="重新整理就是最新的" value={__AULAIT_VERSION__} onClick={() => location.reload()} />}
           {update?.available && <Line title={`有新版 ${update.available.version}`} detail="點一下更新" onClick={openUpdateDialog} />}
           <Line title="原始碼" detail="Au Lait 的 GitHub，以 GPL-3.0 授權公開" onClick={open('https://github.com/EnWeiLo/BitChord')} />
         </Group>

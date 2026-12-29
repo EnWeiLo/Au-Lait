@@ -1,4 +1,4 @@
-import type { Bridge, DetectedExtension } from '@bitchord/shared/bridge';
+import type { Bridge, Capability, DetectedExtension } from '@bitchord/shared/bridge';
 import { queryClient } from '@/lib/queryClient';
 import { extensionQueryKey } from './useExtension';
 
@@ -6,3 +6,7 @@ import { extensionQueryKey } from './useExtension';
 export function getBridge(): Bridge | null {
   return queryClient.getQueryData<DetectedExtension | null>(extensionQueryKey)?.bridge ?? null;
 }
+
+/** Whether the detected extension can do [capability]. */
+export const hasCapability = (capability: Capability): boolean =>
+  !!queryClient.getQueryData<DetectedExtension | null>(extensionQueryKey)?.info.capabilities.includes(capability);

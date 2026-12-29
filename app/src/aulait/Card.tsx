@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Track } from '@/data/music/types';
 import { useSpotifySignedIn } from '@/extension/useSpotifyAuth';
 import { animatedCovers } from '@/playback/animatedArtDownload';
-import { desktop } from '@/desktop';
 import { highestArtwork } from '@/lib/artwork';
 import type { LyricLine } from '@/lyrics/model';
 import { toast } from '@/state/toast';
+import { computer, PLACE } from './computer';
 import { Btn } from './Btn';
 import { cardLines, cardStep, fadeOf, verse, type Shape } from './cardWords';
 import { covering, film } from './film';
@@ -259,7 +259,7 @@ export function LyricCard({ card, onClose }: { card: CardOf; onClose: () => void
     }
   }, [art, words, shape, paper, w, h, moving, whole, signed]);
 
-  const own = desktop?.aulait;
+  const own = computer;
   const file = `${card.title} - ${words.lines[0]?.text.trim() ?? ''}`.replace(/[\\/:*?"<>|]/g, ' ').slice(0, 80);
   const send = (to: (png: Uint8Array) => Promise<unknown>, note: string) => {
     if (busy) return;
@@ -279,7 +279,7 @@ export function LyricCard({ card, onClose }: { card: CardOf; onClose: () => void
     setDone(0);
     try {
       const mp4 = await film(v, whole, 1080, Math.round((1080 * h) / w / 2) * 2, deep, (p) => setDone(Math.floor(p * 100)), off);
-      toast((await own?.saveVideo?.(file, mp4)) ? '已存到「影片」裡的 Au Lait 資料夾' : '沒有成功，再試一次看看');
+      toast((await own.saveVideo?.(file, mp4)) ? PLACE.film : '沒有成功，再試一次看看');
     } catch (error) {
       if (!off.aborted) { console.warn('[card] film', error); toast('影片沒有做成，再試一次看看'); }
     }
@@ -324,9 +324,9 @@ export function LyricCard({ card, onClose }: { card: CardOf; onClose: () => void
             <button type="button" className="au-act" disabled={busy || !art || !moving} onClick={() => void shoot()}>{moving ? '存影片' : '載入中…'}</button>
           ) : (
             <>
-              <button type="button" className="au-act" disabled={busy || !art} onClick={() => send((png) => own?.savePicture(file, png) ?? Promise.resolve(null), '已存到「圖片」裡的 Au Lait 資料夾')}>存圖</button>
-              <button type="button" className="au-act" disabled={busy || !art} onClick={() => send((png) => own?.copyPicture(png) ?? Promise.resolve(null), '已複製，可以直接貼上')}>複製</button>
-              {shape === 'desk' && <button type="button" className="au-act" disabled={busy || !art} onClick={() => send((png) => own?.setWallpaper(png) ?? Promise.resolve(null), '已設成桌布')}>設成桌布</button>}
+              <button type="button" className="au-act" disabled={busy || !art} onClick={() => send((png) => own.savePicture(file, png), PLACE.picture)}>存圖</button>
+              <button type="button" className="au-act" disabled={busy || !art} onClick={() => send((png) => own.copyPicture(png), '已複製，可以直接貼上')}>複製</button>
+              {shape === 'desk' && own.setWallpaper && <button type="button" className="au-act" disabled={busy || !art} onClick={() => send((png) => own.setWallpaper!(png), '已設成桌布')}>設成桌布</button>}
             </>
           )}
           <button type="button" className="au-act opacity-60" onClick={onClose}>{done !== null ? '取消' : '關閉'}</button>

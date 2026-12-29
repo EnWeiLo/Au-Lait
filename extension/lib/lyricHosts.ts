@@ -28,5 +28,17 @@ export const LYRIC_ORIGINS = [
   'https://amp-api.music.apple.com',
 ] as const;
 
+const BROWSER = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36';
+/** Au Lait's own sources (lib/flow.ts), and the headers each of them looks at. */
+export const FLOW_HOSTS: Record<string, Record<string, string>> = {
+  'music.163.com': { Referer: 'https://music.163.com/', Cookie: 'os=pc; appver=2.10.13' },
+  'u.y.qq.com': { Cookie: 'tmeLoginType=-1;', 'User-Agent': 'okhttp/3.14.9' },
+  'c.y.qq.com': { Referer: 'https://y.qq.com/' },
+  'mobileservice.kugou.com': { 'User-Agent': BROWSER },
+  'lyrics.kugou.com': { 'User-Agent': 'Android14-1070-11070-201-0-Lyric-wifi' },
+  'lrclib.net': {},
+  'amll-ttml-db.stevexmh.net': {},
+};
+
 export const patternOf = (origin: string) => `${origin}/*`;
 

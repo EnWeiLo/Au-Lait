@@ -7,7 +7,7 @@ const SIGN_IN_URL = 'https://accounts.google.com/ServiceLogin?service=youtube&co
 
 // The signed-out capsule matches Android's onboarding primary button (white bg, black text, Google G mark).
 const googlePill =
-  'flex h-9 flex-1 items-center justify-center gap-2 rounded-[4px] border border-(--au-paper)/35 type-callout-emphasized text-primary hover:border-(--au-paper)';
+  'flex h-9 min-h-9 flex-1 items-center justify-center gap-2 rounded-[4px] border border-(--au-paper)/35 type-callout-emphasized text-primary hover:border-(--au-paper)';
 const pill =
   'self-start rounded-pill bg-key px-3.5 py-[5px] type-[600_13px/18px] text-white hover:brightness-[1.08] disabled:opacity-60';
 const avatar = 'inline-grid flex-none place-items-center rounded-full bg-quinary object-cover type-[600_11px/1] text-secondary';

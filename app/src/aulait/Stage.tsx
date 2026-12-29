@@ -26,6 +26,7 @@ import { Btn } from './Btn';
 import { LyricCard, type CardOf } from './Card';
 import { songClock, useMoment } from './clock';
 import { flowQuery, writtenNotes } from './flow';
+import { computer } from './computer';
 import { Glyph, type GlyphName } from './Glyph';
 import { useLook } from './look';
 import { Magazine, useSize } from './Magazine';
@@ -140,6 +141,9 @@ function Transport() {
 function OtherCut({ video, known, videoId }: { video: boolean; known: boolean; videoId: string }) {
   const busy = useVersionSwitch((s) => s.switching !== null);
   const missing = useVersionSwitch((s) => s.missing.includes(videoId));
+  const mode = usePlayer((s) => s.mvMode);
+  // No video of this one, but the songs after it are still to be shown as theirs: the way out stays.
+  if (!video && mode && (!known || missing)) return <Btn glyph="note" label="之後都播歌曲版" onClick={() => usePlayer.getState().setMvMode(false)} />;
   if (!known || missing) return null;
   return <span className={busy ? 'animate-pulse' : undefined}><Btn glyph={video ? 'note' : 'video'} label={busy ? '切換中' : video ? '換成歌曲版' : '看 MV'} disabled={busy} onClick={() => void convertVersion()} /></span>;
 }
@@ -310,8 +314,8 @@ export function Stage() {
   const [bare, setBare] = useState(false);
   useEffect(() => { const t = setTimeout(() => setBare(alone), 280); return () => clearTimeout(t); }, [alone]);
   useEffect(() => {
-    desktop?.aulait?.keepAwake(alone && playing);
-    return () => desktop?.aulait?.keepAwake(false);
+    computer.keepAwake(alone && playing);
+    return () => computer.keepAwake(false);
   }, [alone, playing]);
   // Left alone it sinks to a night light, and never holds quite still: no pixel is asked to burn all night.
   const [deep, setDeep] = useState(false);

@@ -29,8 +29,12 @@ function requirePartyServer(mode: string): void {
 export default defineConfig(({ command, mode }) => {
   if (command === 'build') requirePartyServer(mode);
   return {
+    // The folder it is served from: the desktop app has the root, the site one of its own.
+    base: process.env.AULAIT_BASE ?? '/',
     plugins: [mode !== 'test' && chinese(), react(), tailwindcss()],
     define: {
+      // What the site says it is; the desktop app says so itself.
+      __AULAIT_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL('../desktop/package.json', import.meta.url), 'utf8')).version),
       DEV_EXTENSION_ID: JSON.stringify(devExtensionId()),
     },
     resolve: {

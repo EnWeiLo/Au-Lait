@@ -4,6 +4,7 @@ import { forgetLyrics } from '@/lyrics/repository';
 import { useLyrics } from '@/lyrics/useLyrics';
 import { cancelSleepTimer, sleepAfterThisSong, startSleepTimer, useSleepTimer } from '@/playback/sleepTimer';
 import { usePlayer } from '@/state/player';
+import { computer } from './computer';
 import { candidateLines, choiceOf, choose, flowCandidates, sourceName, type FlowCandidate, type FlowQuery } from './flow';
 import { Glyph } from './Glyph';
 import { useSleepAfter } from './sleepAfter';
@@ -21,9 +22,9 @@ export function SleepSheet({ onClose }: { onClose: () => void }) {
         <p className="mt-2 mb-5 type-[400_13px/20px] opacity-60">畫面會慢慢暗下來，音樂在最後淡出。</p>
         <button type="button" className={row} onClick={pick(sleepAfterThisSong)}>播完這首</button>
         {[15, 30, 45, 60].map((m) => <button key={m} type="button" className={row} onClick={pick(() => startSleepTimer(m))}>{m} 分鐘</button>)}
-        <button type="button" role="switch" aria-checked={suspend} className={`${row} justify-between text-[16px]!`} onClick={() => setSuspend(!suspend)}>
+        {computer.suspend && <button type="button" role="switch" aria-checked={suspend} className={`${row} justify-between text-[16px]!`} onClick={() => setSuspend(!suspend)}>
           時間到，電腦也睡眠<span className="opacity-60">{suspend ? '開' : '關'}</span>
-        </button>
+        </button>}
         {running && <button type="button" className={row} onClick={pick(cancelSleepTimer)}>取消計時</button>}
       </div>
     </div>

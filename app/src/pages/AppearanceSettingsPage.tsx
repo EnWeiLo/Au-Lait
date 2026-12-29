@@ -200,16 +200,6 @@ export default function AppearanceSettingsPage() {
           )}
         </section>
 
-        {!config.desktop && (
-          <section className={`${settingsUi.group} mt-3`}>
-            <div className={settingsUi.integration}>
-              <span className={settingsUi.rowIcon} aria-hidden="true"><ShieldCheck size={18} /></span>
-              <span className={settingsUi.integrationName}>Lyric Sources Access</span>
-              {present ? <LyricSourcesAccess /> : <span className={settingsUi.value}>Needs the extension</span>}
-            </div>
-          </section>
-        )}
-
         <section className={`${settingsUi.group} mt-3`}>
           <ArtistSignatureSettings />
           <button

@@ -19,7 +19,7 @@ const output = fileURLToPath(new URL('../.output/', import.meta.url));
 const target = fileURLToPath(new URL('../../app/public/downloads/', import.meta.url));
 mkdirSync(target, { recursive: true });
 // Each version's zips are named for it; the previous ones go.
-for (const name of readdirSync(target)) if (/^bitchord-extension-.*\.zip$/.test(name)) rmSync(join(target, name));
+for (const name of readdirSync(target)) if (/\.zip$/.test(name)) rmSync(join(target, name));
 
 function filesUnder(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -40,13 +40,13 @@ for (const [browser, folder] of Object.entries(builds)) {
   }
   version = manifest.version;
 
-  // The version in brackets, on the zip and the folder inside it: "bitchord-extension-chrome (0.4.3)".
-  const parent = `bitchord-extension-${browser} (${manifest.version})`;
+  // The folder is called the same in every version, so a new one goes over the old one and a reload is all it takes.
+  const parent = 'Au Lait Extension';
   const entries = {};
   for (const file of filesUnder(root)) {
     entries[`${parent}/${relative(root, file).split(sep).join('/')}`] = readFileSync(file);
   }
-  const name = `${parent}.zip`;
+  const name = `Au-Lait-Extension-${browser === 'chrome' ? 'Chrome' : 'Firefox'}.zip`;
   writeFileSync(join(target, name), zipSync(entries, { level: 9 }));
   files[browser] = name;
   console.log(`${folder} -> app/public/downloads/${name} (${parent}/, v${version})`);

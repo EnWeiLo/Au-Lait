@@ -295,6 +295,12 @@ importers:
       '@bitchord/shared':
         specifier: workspace:*
         version: link:../shared
+      buffer:
+        specifier: ^6.0.3
+        version: 6.0.3
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
     devDependencies:
       '@resvg/resvg-js':
         specifier: ^2.6.2
@@ -302,9 +308,6 @@ importers:
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.5
-      fflate:
-        specifier: 0.8.3
-        version: 0.8.3
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -1299,6 +1302,9 @@ packages:
     resolution: {integrity: sha512-nEh+kZOPY1w+gcCMobZ6ETUp9WfibndnosbpwB1iJk/8Gt5ZF2bhS6+B6bPYz424KtwsR6Rflc3tCz1/ghX2dQ==}
     engines: {node: '>=4.0'}
 
+  buffer@6.0.3:
+    resolution: {integrity: sha512-FTiCpNxtwiZZHEZbcbTIcZjERVICn9yq/pDFkTl95/AxzD1naBctN7YO68riM/gLSDY7sdrMby8hofADYuuqOA==}
+
   builder-util-runtime@9.7.0:
     resolution: {integrity: sha512-g/kR520giAFYkSXTzcmF3kqQq7wi8F6N6SzeDgZrqTBN+VHdmgWOyTdD1yD7AATDId/yXLvuP34CxW46/BwCdw==}
     engines: {node: '>=12.0.0'}
@@ -1827,6 +1833,9 @@ packages:
 
   idb@8.0.4:
     resolution: {integrity: sha512-jd0ITCrN+Zah4J7R/Z2jnR3W7A4BXDAjmo62MwWuSjxCiueUAf7X5rbodEdidWzeknwXHmLpdZkoiiCppNi30Q==}
+
+  ieee754@1.2.1:
+    resolution: {integrity: sha512-dcyqhDvX1C46lXZcVqCpK+FtMRQVdIMN6/Df5js2zouUsqG7I6sFxitIC+7KYK29KdXOLHdu9zL4sFnoVQnqaA==}
 
   inflight@1.0.6:
     resolution: {integrity: sha512-k92I/b08q4wvFscXCLvqfsHCrjrF7yiXsQuIVvVE7N82W3+aqpzuUdBbfhWcy/FZR3/4IgflMgKLOsvPDrGCJA==}
@@ -3689,6 +3698,11 @@ snapshots:
     dependencies:
       '@types/node': 22.20.5
 
+  buffer@6.0.3:
+    dependencies:
+      base64-js: 1.5.1
+      ieee754: 1.2.1
+
   builder-util-runtime@9.7.0(supports-color@7.2.0):
     dependencies:
       debug: 4.4.3(supports-color@7.2.0)
@@ -4320,6 +4334,8 @@ snapshots:
       - supports-color
 
   idb@8.0.4: {}
+
+  ieee754@1.2.1: {}
 
   inflight@1.0.6:
     dependencies:

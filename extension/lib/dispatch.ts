@@ -27,6 +27,8 @@ export interface DispatchHost {
   capabilities: Capability[];
   /** Pushes an event to every open page. */
   broadcast(event: BridgeEvent): void;
+  /** Au Lait's lyric sources, where the host has them. */
+  flow?(ask: string, about: unknown): Promise<unknown>;
 }
 
 function failure(id: string, error: unknown): BridgeResponse {
@@ -81,6 +83,11 @@ export function createDispatcher(host: DispatchHost): (request: BridgeRequest) =
         }
         case 'lyrics.fetch':
           return okResponse<'lyrics.fetch'>(request.id, await lyricsFetch((request as BridgeRequest<'lyrics.fetch'>).params));
+        case 'aulait.lyrics': {
+          if (!host.flow) return errorResponse(request.id, 'unsupported', 'No lyric sources here.');
+          const { ask, about } = (request as BridgeRequest<'aulait.lyrics'>).params;
+          return okResponse<'aulait.lyrics'>(request.id, { answer: (await host.flow(ask, about)) ?? null });
+        }
         case 'lyrics.permissions':
           return okResponse<'lyrics.permissions'>(request.id, {
             granted: await grantedOrigins((request as BridgeRequest<'lyrics.permissions'>).params.origins ?? []),

@@ -1,3 +1,4 @@
+import { Navigate, useLocation } from 'react-router';
 import { PrefetchLink } from '@/components/PrefetchLink';
 
 /** A page-sized message, centred: also the Spotify page's sign-in invitation. */
@@ -10,14 +11,15 @@ export const stateStyles = {
 
 /** In place of a YouTube page when the extension isn't installed (prompt §1): an invitation, not an error. */
 export function NeedsExtension({ what = 'YouTube Music' }: { what?: string }) {
+  const { pathname } = useLocation();
+  // The first thing a new listener opens is the front page, which has nothing to show yet: straight to how.
+  if (pathname === '/home') return <Navigate to="/extension" replace />;
   return (
     <div className={stateStyles.state}>
-      <p className={stateStyles.title}>Browse {what} with the BitChord extension</p>
-      <p className={stateStyles.detail}>
-        The extension lets this page reach YouTube Music from your own browser. Addons and lyrics work without it.
-      </p>
+      <p className={stateStyles.title}>要先裝擴充功能，才看得到 {what}</p>
+      <p className={stateStyles.detail}>大約兩分鐘，照著圖做就好，只要裝一次。</p>
       <PrefetchLink to="/extension" className={stateStyles.button}>
-        Get the Extension
+        看怎麼安裝
       </PrefetchLink>
     </div>
   );

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <title>Au Lait</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <section id="cover" aria-label="Au Lait">
+        <h1>Au Lait</h1>
+        <canvas id="opening" aria-hidden="true"></canvas>
+        <a class="down" href="#words" aria-label="往下看"><i></i></a>
+      </section>
+
+      <section id="words" aria-label="歌詞">
+        <canvas data-magazine="0" data-grand role="img" aria-label="一行一行排版的歌詞"></canvas>
+        <p class="foot"><img src="covers/night.jpg" alt="" width="64" height="64" /><span><b>路燈都睡了</b>夜間部</span></p>
+      </section>
+
+      <section id="screens" aria-label="手機、平板和電腦">
+        <div class="hold">
+          <div class="shows"></div>
+          <ol class="which"><li>手機</li><li>平板</li><li>電腦</li></ol>
+        </div>
+      </section>
+
+      <section id="cards" aria-labelledby="cards-name">
+        <h2 id="cards-name">歌詞卡片</h2>
+        <div class="cards"></div>
+      </section>
+
+      <section id="get" aria-labelledby="get-name">
+        <h2 id="get-name">下載</h2>
+        <div class="gets">
+          <a id="apk" href="https://github.com/EnWeiLo/BitChord/tree/olei-update"><b>Android</b><span>手機和平板</span><em></em></a>
+          <button id="exe" type="button"><b>Windows</b><span>電腦</span><em></em></button>
+          <a href="play/"><b>在瀏覽器打開</b><span>Windows 和 Mac，要先裝擴充功能</span><em></em></a>
+        </div>
+        <p class="aside"><a href="play/extension">擴充功能怎麼裝</a></p>
+      </section>
+
+      <footer>
+        <p>Au Lait 是從 <a href="https://github.com/TeamBitChord/BitChord-PC">BitChord</a> 改的，原作者 Kushagra Singh 和貢獻者，GPL-3.0。</p>
+        <p>歌詞來源取自 <a href="https://github.com/EnWeiLo/folia-controller">Flowrics</a>，AGPL-3.0。簡轉繁用 <a href="https://github.com/BYVoid/OpenCC">OpenCC</a>，Apache-2.0。字體是 <a href="https://fonts.google.com/noto/specimen/Noto+Serif+TC">思源宋體</a>，SIL OFL。</p>
+        <p>個人做的播放器，和 YouTube、Google 沒有關係。這一頁的封面和歌詞都是自己畫、自己寫的。</p>
+        <p><a href="https://github.com/EnWeiLo/BitChord">原始碼</a></p>
+      </footer>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
