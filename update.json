@@ -1,0 +1,13 @@
+{
+  "version": "1.12.20",
+  "notes": "- 左邊選單多了「喜歡的音樂」，放在媒體庫的第一個：按過星星的歌都在這裡，可以直接播放或隨機播放",
+  "name": "Au-Lait-1.12.20-win-x64.exe",
+  "size": 146946397,
+  "sha256": "399bed8c584872fcb40b583b5f235d00dc9b3beb9937cf370b5b15ede520fbad",
+  "parts": [
+    "Au-Lait-1.12.20-win-x64.exe.001",
+    "Au-Lait-1.12.20-win-x64.exe.002",
+    "Au-Lait-1.12.20-win-x64.exe.003",
+    "Au-Lait-1.12.20-win-x64.exe.004"
+  ]
+}
