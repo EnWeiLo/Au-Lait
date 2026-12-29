@@ -92,8 +92,10 @@ object SongRepeats {
     internal fun identity(song: Song, other: Song? = null): Identity {
         val names = names(song.artist) + other?.let { names(it.artist) }.orEmpty()
         val raw = fold(song.title)
-        val variants = VARIANTS.filterValues { it.containsMatchIn(raw) }.keys
-        var text = PROMO.replace(FEATURING.replace(raw, " "), " ")
+        // A guest called DJ someone does not make it a remix.
+        val billed = GUESTS.replace(raw, " ")
+        val variants = VARIANTS.filterValues { it.containsMatchIn(billed) }.keys
+        var text = PROMO.replace(FEATURING.replace(ORIGIN.replace(raw, " "), " "), " ")
         // 【晴天】 in the middle of a credit is the title; 【官方MV】 is packaging.
         val quoted = QUOTED.findAll(text).map { it.groupValues[1] }.map(::unpack).filter { it.isNotBlank() }.toList()
         val outside = withoutNames(unpack(QUOTED.replace(text, " ")), names)
@@ -116,14 +118,39 @@ object SongRepeats {
     }
 
     private fun artistsMeet(a: Song, b: Song): Boolean {
-        val left = names(a.artist)
-        val right = names(b.artist)
+        // YouTube writes one artist's name in the listener's language on one row and
+        // not on the next (嘻哈鬥牛梗, Pitbull); the channel and the guests don't change.
+        if (channels(a).any { it in channels(b) }) return true
+        val left = names(a.artist) + guests(a)
+        val right = names(b.artist) + guests(b)
         if (left.isEmpty() || right.isEmpty() || left.any { it in right }) return true
         // An upload's artist is often the label's channel, with the singer in the title.
         val leftTitle = fold(a.title)
         val rightTitle = fold(b.title)
         return left.any { it.length >= 2 && mentions(rightTitle, it) } ||
-            right.any { it.length >= 2 && mentions(leftTitle, it) }
+            right.any { it.length >= 2 && mentions(leftTitle, it) } ||
+            (scriptsApart(a.artist, b.artist) && sameLength(a, b))
+    }
+
+    private fun channels(song: Song): Set<String> =
+        (song.artists.map { it.browseId } + song.artistId).filterNotNull().filterTo(HashSet()) { it.isNotBlank() }
+
+    /** Who the title says it features. */
+    private fun guests(song: Song): Set<String> = FEATURING.findAll(fold(song.title))
+        .flatMap { it.value.replace(BILLING, " ").split(GUEST_BREAK).asSequence() }
+        .map { it.replace(OTHER, " ").trim() }
+        .filterTo(HashSet()) { it.length >= 2 }
+
+    /** One credit all in Chinese, Japanese or Korean and the other with none of it: nothing in them can be compared. */
+    private fun scriptsApart(a: String, b: String): Boolean {
+        fun only(cjk: Boolean, text: String) = text.filter(Char::isLetter).let { it.isNotEmpty() && it.all { c -> isCjk(c) == cjk } }
+        return (only(true, a) && only(false, b)) || (only(false, a) && only(true, b))
+    }
+
+    private fun sameLength(a: Song, b: Song): Boolean {
+        val left = seconds(a.durationText) ?: return false
+        val right = seconds(b.durationText) ?: return false
+        return kotlin.math.abs(left - right) <= 3
     }
 
     /** Every name in a credit, and the two halves of a bilingual one: 周杰倫 Jay Chou. */
@@ -185,7 +212,13 @@ object SongRepeats {
         """(?:電影|电影|電視劇|电视剧|戲劇|戏剧|影集|韓劇|韩剧|動畫|动画|遊戲|游戏)\s*[「『《〈【][^」』》〉】]*[」』》〉】]\s*(?:主題曲|主题曲|片頭曲|片头曲|片尾曲|插曲)?""" +
             """|[「『《〈【][^」』》〉】]*[」』》〉】]\s*(?:主題曲|主题曲|片頭曲|片头曲|片尾曲|插曲)""",
     )
-    private val FEATURING = Regex("""[(\[]\s*(?:feat|ft|with)\b\.?[^)\]]*[)\]]|\b(?:feat|ft)\b\.?.*$""")
+    /** 合作演出： is what YouTube makes of "feat." for a listener in Taiwan. */
+    private val GUESTS = Regex("""[(\[]\s*(?:(?:feat|ft|with)\b|合作演出)[^)\]]*[)\]]""")
+    private val FEATURING = Regex("""${GUESTS.pattern}|\b(?:feat|ft)\b\.?.*$|合作演出\s*:.*$""")
+    private val BILLING = Regex("""\b(?:feat|ft|with)\b\.?|合作演出""")
+    private val GUEST_BREAK = Regex("""[,&;:()\[\]、和與]|\band\b""")
+    /** Where a recording was made or first came out says nothing of which song it is. */
+    private val ORIGIN = Regex("""[(\[]\s*(?:studio (?:recording|version)|(?:album|single|original) version|from)\b[^)\]]*[)\]]""")
     private val QUOTED = Regex("""[【《〈「『\[(]([^】》〉」』\])]*)[】》〉」』\])]""")
     private val DASH = Regex("""\s+[-–—―]\s+|\s*[–—―]\s*|(?<=[\u3040-\u9fff])\s*-\s*|\s*-\s*(?=[\u3040-\u9fff])""")
     private val OTHER = Regex("""[^\p{L}\p{N}]+""")

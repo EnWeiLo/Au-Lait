@@ -31,6 +31,21 @@ class SongRepeatsTest {
         same(song("Stay (feat. Justin Bieber)", "The Kid LAROI"), mv("The Kid LAROI, Justin Bieber - STAY (Official Video)", "The Kid LAROI"))
     }
 
+    @Test fun `credits in two languages are one artist`() {
+        same(
+            song("Moves Like Jagger (Studio Recording from “The Voice” Performance) (合作演出：Christina Aguilera)", "Maroon 5", "3:21"),
+            mv("Moves Like Jagger ft. Christina Aguilera (Official Music Video) (合作演出：Christina Aguilera)", "Maroon 5", "4:39"),
+        )
+        val pitbull = song("Give Me Everything (合作演出：Nayer)", "嘻哈鬥牛梗、Afrojack 和 尼歐", "4:12")
+        same(pitbull, mv("Give Me Everything (合作演出：Ne-Yo、Afrojack和Nayer)", "Pitbull", "4:17"))
+        same(song("Right Round (合作演出：凱莎)", "佛羅·里達").copy(artistId = "UC1"), mv("Right Round (feat. Ke${'$'}ha) [Official Video]", "Flo Rida").copy(artistId = "UC1"))
+        same(song("This Is What You Came For", "凱文哈里斯 和 蕾哈娜", "3:42"), song("This Is What You Came For", "Calvin Harris", "3:43"))
+        same(song("Tonight (I'm Lovin' You) (合作演出：Ludacris和DJ Frank E)", "Enrique Iglesias"), mv("Enrique Iglesias - Tonight (I'm Lovin' You)", "Enrique Iglesias"))
+        differ(song("Right Round (合作演出：凱莎)", "佛羅·里達"), mv("Flo Rida x  Rune x Fisboh - Right Round Calabria", "bees skull"))
+        differ(song("Stay", "蕾哈娜", "4:00"), song("Stay", "Zedd", "3:30"))
+        differ(song("Hello", "Adele"), song("Hello (合作演出：Drama)", "Lionel Richie"))
+    }
+
     @Test fun `another performance is another song`() {
         val s = song("晴天", "周杰倫")
         differ(s, mv("周杰倫【晴天】Live 演唱會", "周杰倫"))
