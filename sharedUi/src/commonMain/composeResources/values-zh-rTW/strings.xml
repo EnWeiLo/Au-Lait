@@ -278,5 +278,5 @@
     <string name="ink_card_none">這首沒有動態封面</string>
     <string name="ink_card_save_video">存影片</string>
     <string name="ink_card_video_saved">影片已存到相簿</string>
-    <string name="ink_card_making">影片製作中 %1$d%%</string>
+    <string name="ink_card_making">影片製作中 %1$d%</string>
 </resources>
