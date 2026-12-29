@@ -70,6 +70,17 @@ export function useSpotifySignedIn(): boolean {
   return status.state === 'ready' && status.auth.signedIn;
 }
 
+/**
+ * What there is to ask of someone who could use a Canvas: to sign in, or to do
+ * it again because Spotify no longer knows the session. Not when Spotify only
+ * didn't answer, nor when it was disconnected on purpose.
+ */
+export function spotifyAsks(status: SpotifyAuthStatus): 'in' | 'again' | null {
+  if (status.state !== 'ready' || status.auth.signedIn || !status.auth.connected) return null;
+  if (!status.auth.browserSignedIn) return 'in';
+  return /expired|not signed in/i.test(status.auth.problem ?? '') ? 'again' : null;
+}
+
 export function useSetSpotifyConnected() {
   return useMutation({
     mutationFn: async (connected: boolean) => {
@@ -85,6 +96,24 @@ export function useRefreshSpotifyAuth() {
   return useMutation({ mutationFn: () => readAuth(true) });
 }
 
+/**
+ * Opens Spotify's sign-in. The extension's word that it was done can fail to
+ * come (cookies.onChanged isn't dependable), so coming back here asks too.
+ */
 export function openSpotifySignIn(): void {
   void detected()?.bridge.call('spotify.signIn', {});
+  stopAsking?.();
+  let left = 20;
+  const ask = () => {
+    if (document.visibilityState === 'hidden') return;
+    void readAuth(true).then((state) => { if (state.signedIn || --left <= 0) stopAsking?.(); }, () => {});
+  };
+  window.addEventListener('focus', ask);
+  document.addEventListener('visibilitychange', ask);
+  stopAsking = () => {
+    window.removeEventListener('focus', ask);
+    document.removeEventListener('visibilitychange', ask);
+    stopAsking = null;
+  };
 }
+let stopAsking: (() => void) | null = null;

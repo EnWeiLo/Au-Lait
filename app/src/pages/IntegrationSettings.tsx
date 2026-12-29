@@ -16,6 +16,7 @@ import {
 } from '@/extension/useDiscord';
 import {
   openSpotifySignIn,
+  spotifyAsks,
   useRefreshSpotifyAuth,
   useSetSpotifyConnected,
   useSpotifyAuth,
@@ -85,7 +86,7 @@ export function SpotifyIntegration() {
   const retry = useRefreshSpotifyAuth();
   if (auth.state !== 'ready') return <span className={settingsUi.value}>{spotifyText(auth)}</span>;
   const { browserSignedIn, connected, signedIn } = auth.auth;
-  const action = !browserSignedIn
+  const action = !browserSignedIn || spotifyAsks(auth) === 'again'
     ? { label: 'Sign In', run: openSpotifySignIn }
     : !connected
       ? { label: 'Connect', run: () => connect.mutate(true) }
@@ -108,6 +109,7 @@ function spotifyText(auth: SpotifyAuthStatus): string {
   const { browserSignedIn, connected, signedIn, user } = auth.auth;
   if (!browserSignedIn) return 'Not signed in in this browser';
   if (!connected) return 'Disconnected';
+  if (spotifyAsks(auth) === 'again') return 'Your sign-in has expired';
   return signedIn ? `Signed in as ${user?.name ?? 'your account'}` : 'Couldn’t read your account';
 }
 

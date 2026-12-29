@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Track } from '@/data/music/types';
-import { useSpotifySignedIn } from '@/extension/useSpotifyAuth';
+import { openSpotifySignIn, spotifyAsks, useSpotifyAuth } from '@/extension/useSpotifyAuth';
 import { animatedCovers } from '@/playback/animatedArtDownload';
 import { highestArtwork } from '@/lib/artwork';
 import type { LyricLine } from '@/lyrics/model';
@@ -24,6 +24,27 @@ const GLASS_LINE = 'M73.20,44.99 A10.4,10.4 0 0 1 73.20,63.01 L45.45,79.03 A10.4
 const DRINK_LINE = 'M35.5 54.5 C41 50.5 46 51.2 51 54.8 S60.5 59.6 68.5 55.6';
 const GLASS = () => new Path2D(GLASS_LINE);
 const DRINK = () => new Path2D(DRINK_LINE);
+
+const NO_HINT = 'au-no-spotify-hint';
+
+/** Offers the sign-in that finds more moving covers, where they are looked for; once told no, it stays away. */
+function SpotifyHint({ asks, signedIn }: { asks: 'in' | 'again' | null; signedIn: boolean }) {
+  const [off, setOff] = useState(() => { try { return localStorage.getItem(NO_HINT) === '1'; } catch { return false; } });
+  // Signed in after all: should that run out one day, it is worth saying.
+  useEffect(() => { if (signedIn) { setOff(false); try { localStorage.removeItem(NO_HINT); } catch { /* only a convenience */ } } }, [signedIn]);
+  if (!asks || off) return null;
+  return (
+    <div className="flex flex-col items-center pb-1 text-[13px]">
+      <div className="flex items-center gap-5">
+        <button type="button" className="h-9 cursor-pointer border-0 bg-transparent p-0 text-inherit underline decoration-(--au-paper)/35 underline-offset-[5px]" onClick={openSpotifySignIn}>
+          {asks === 'again' ? 'Spotify 登入過期了，重新登入' : '登入 Spotify，找更多動態封面'}
+        </button>
+        <button type="button" className="h-9 cursor-pointer border-0 bg-transparent p-0 text-inherit opacity-50" onClick={() => { setOff(true); try { localStorage.setItem(NO_HINT, '1'); } catch { /* only a convenience */ } }}>不用了</button>
+      </div>
+      <span className="text-[12px] opacity-40">登入資料只留在這台裝置。這不是 Spotify 官方開放的用法。</span>
+    </div>
+  );
+}
 
 /** How the last card was set, for the next one. */
 interface Kept { shape: Shape; paper: Paper; signed: boolean }
@@ -220,7 +241,8 @@ export function LyricCard({ card, onClose }: { card: CardOf; onClose: () => void
   }, [card]);
 
   // ---- A cover that moves, if the song has one ----
-  const signedIn = useSpotifySignedIn();
+  const spotify = useSpotifyAuth();
+  const signedIn = spotify.state === 'ready' && spotify.auth.signedIn;
   const [clips, setClips] = useState<Awaited<ReturnType<typeof animatedCovers>> | null>(null);
   const [source, setSource] = useState<Source | null>(null);
   const [film0, setFilm0] = useState<{ of: Source; url: string } | null>(null);
@@ -307,7 +329,7 @@ export function LyricCard({ card, onClose }: { card: CardOf; onClose: () => void
           </div>
           <div className="flex h-11 items-center">
             {!pictured ? null : !has ? (
-              <span className="text-[13px] opacity-45">{clips ? (signedIn ? '這首沒有動態封面' : '沒找到動態封面，到設定登入 Spotify 可以再找 Canvas') : '正在找動態封面…'}</span>
+              <span className="text-[13px] opacity-45">{clips ? '這首沒有動態封面' : '正在找動態封面…'}</span>
             ) : (
               <Choices label="封面" of={[['', '靜態'], ...(clips.canvas ? [['canvas', 'Canvas'] as [string, string]] : []), ...(clips.apple ? [['apple', '動態封面'] as [string, string]] : [])]}
                 picked={still ? '' : (source ?? '')}
@@ -315,6 +337,7 @@ export function LyricCard({ card, onClose }: { card: CardOf; onClose: () => void
                 onPick={(v) => { setSource((v || null) as Source | null); if (v && still) setShape('story'); }} />
             )}
           </div>
+          {pictured && <SpotifyHint asks={spotifyAsks(spotify)} signedIn={signedIn} />}
         </fieldset>
         <div className="flex">
           <button type="button" role="switch" aria-checked={signed} aria-label="卡片右下角放 Au Lait 圖示" title="卡片右下角放 Au Lait 圖示" disabled={busy} className={`au-act ${signed ? '' : 'opacity-40!'}`} onClick={() => setSigned(!signed)}>

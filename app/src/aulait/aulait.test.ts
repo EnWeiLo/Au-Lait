@@ -1,3 +1,4 @@
+import { spotifyAsks } from '@/extension/useSpotifyAuth';
 import { cardLines, cardStep, fadeOf, verse } from './cardWords';
 import { covering, filmLength } from './film';
 import { readFileSync } from 'node:fs';
@@ -180,5 +181,18 @@ describe('lyric card', () => {
   it('films whole turns of a short clip and part of a long one', () => {
     expect([filmLength(3), filmLength(8), filmLength(5), filmLength(28)]).toEqual([9, 8, 10, 15]);
     expect(covering(720, 1280, 1080, 1420).map(Math.round)).toEqual([0, 167, 720, 947]);
+  });
+});
+
+describe('the Spotify sign-in on a card', () => {
+  const auth = (a: object) => ({ state: 'ready' as const, auth: { browserSignedIn: true, connected: true, signedIn: false, user: null, problem: null, ...a } });
+  it('is offered only where it would help', () => {
+    expect(spotifyAsks(auth({ browserSignedIn: false }))).toBe('in');
+    expect(spotifyAsks(auth({ problem: 'Your Spotify session has expired. Sign in again at open.spotify.com.' }))).toBe('again');
+    expect(spotifyAsks(auth({ problem: 'Not signed in to Spotify in this browser' }))).toBe('again');
+    expect(spotifyAsks(auth({ problem: 'Spotify would not mint a token' }))).toBe(null);
+    expect(spotifyAsks(auth({ connected: false }))).toBe(null);
+    expect(spotifyAsks(auth({ signedIn: true }))).toBe(null);
+    expect(spotifyAsks({ state: 'unavailable' })).toBe(null);
   });
 });
