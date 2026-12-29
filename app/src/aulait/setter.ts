@@ -400,3 +400,18 @@ function times(line: LyricLine): Sung {
     return word.startMs + ((word.endMs - word.startMs) * into) / Math.max(1, word.text.length);
   };
 }
+
+/**
+ * One line's page for a card, made to stay inside its room (LyricCard.kt's
+ * cardPage): how small it has to be drawn, and how far down. On the [floor]
+ * the words stand as low as they can, for there is a picture above them.
+ */
+export function cardPage(line: LyricLine, index: number, paper: Paper, floor: boolean): { page: Page; k: number; drop: number } {
+  for (let k = 1; ; k *= 0.93) {
+    const page = new Setter({ ...paper, w: paper.w / k }).set(line, index, false);
+    if ((page.box.bottom - page.box.top) * k <= paper.h - 10 || k < 0.4) {
+      const lowest = paper.h - 10 - page.box.bottom * k;
+      return { page, k, drop: floor ? lowest : Math.min(Math.max(0, -page.box.top * k), lowest) };
+    }
+  }
+}

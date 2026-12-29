@@ -10,7 +10,7 @@ import { Btn } from './Btn';
 import { cardLines, cardStep, fadeOf, verse, type Shape } from './cardWords';
 import { covering, film } from './film';
 import { loadFaces, PAPER } from './Magazine';
-import { ASCENT, hash, SERIF, Setter } from './setter';
+import { ASCENT, cardPage, hash, SERIF } from './setter';
 import { PLAIN, toneAt, type Tone } from './tone';
 
 /** Where in a song a card is taken from: all its lines, and the one that was held (the phone's LyricCard.kt). */
@@ -106,29 +106,31 @@ export function drawCard(c: CanvasRenderingContext2D, card: Words, shape: Shape,
   c.fillStyle = c.strokeStyle = PAPER;
   const [one] = card.lines;
   if (card.lines.length === 1 && one) {
-    const page = new Setter({ w: room, h: h * body, song: hash(card.id), firm: lit, grand: true }).set(one, card.index, false);
-    // In the dark at the foot of a picture the words stand on the floor, not in the light.
-    const y0 = oy + (fade && !lying ? Math.max(0, h * body - page.box.bottom - 10) : 0);
+    const { page, k, drop } = cardPage(one, card.index, { w: room, h: h * body, song: hash(card.id), firm: lit, grand: true }, !!fade && !lying);
+    c.save();
+    c.translate(ox, oy + drop);
+    c.scale(k, k);
     if (page.rule) {
       c.globalAlpha = 0.55;
-      c.lineWidth = 0.7;
+      c.lineWidth = 0.7 / k;
       c.beginPath();
-      c.moveTo(ox + page.rule[0], y0 + page.rule[1]);
-      c.lineTo(ox + page.rule[2], y0 + page.rule[3]);
+      c.moveTo(page.rule[0], page.rule[1]);
+      c.lineTo(page.rule[2], page.rule[3]);
       c.stroke();
     }
     for (const g of page.glyphs) {
       c.globalAlpha = g.alpha;
       c.font = g.font;
-      c.fillText(g.text, ox + g.x, y0 + g.y + g.px * ASCENT);
+      c.fillText(g.text, g.x, g.y + g.px * ASCENT);
     }
+    c.restore();
   } else {
     const edge = lying ? room * 0.065 : 26;
     const face = (px: number) => `400 ${px}px ${SERIF}`;
     const set = verse(card.lines.map((l) => l.text), room - edge * 2, h * body, (text, px) => { c.font = face(px); return c.measureText(text).width; });
     c.font = face(set.px);
     c.globalAlpha = 0.96;
-    const y0 = oy + (fade && !lying ? h * body - set.tall - 10 : (h * body - set.tall) / 2);
+    const y0 = oy + Math.min(h * body - set.tall - 10, fade && !lying ? Infinity : (h * body - set.tall) / 2);
     for (const r of set.rows) c.fillText(r.text, ox + edge, y0 + r.y + set.px * 1.02);
   }
   let x = lying ? ox + room * 0.065 : 26;
