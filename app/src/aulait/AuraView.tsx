@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { Aura, EYE_H, EYE_W, type AuraManner } from './aura';
+import type { Crop } from './bars';
 
 const TICK_MS = 70;
 /** Drawn this much past the page on every side: a blur is thin at its own edge. */
@@ -25,9 +26,11 @@ function grainUrl(): string {
  * put in. [picture] is asked for as it goes along: a film changes, a cover is
  * read once and only stirs.
  */
-export function AuraView({ host, picture, live, still, manner, mark, shown }: {
+export function AuraView({ host, picture, crop, live, still, manner, mark, shown }: {
   host: RefObject<HTMLElement | null>;
   picture: () => CanvasImageSource | null;
+  /** What of a film to leave out at each side. */
+  crop?: Crop;
   /** Read again and again, as a film has to be. */
   live: boolean;
   /** The film is stopped: the light goes down to its embers. */
@@ -38,8 +41,8 @@ export function AuraView({ host, picture, live, still, manner, mark, shown }: {
   shown: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const now = useRef({ picture, still, manner });
-  now.current = { picture, still, manner };
+  const now = useRef({ picture, crop, still, manner });
+  now.current = { picture, crop, still, manner };
   useEffect(() => {
     const el = canvas.current;
     const page = el?.parentElement;
@@ -77,7 +80,11 @@ export function AuraView({ host, picture, live, still, manner, mark, shown }: {
       const source = now.current.picture();
       if (source && (live || !read)) {
         try {
-          see.drawImage(source, 0, 0, EYE_W, EYE_H);
+          const cut = now.current.crop;
+          if (cut && source instanceof HTMLVideoElement) {
+            const [w, h] = [source.videoWidth, source.videoHeight];
+            see.drawImage(source, w * cut.x, h * cut.y, w * (1 - cut.x * 2), h * (1 - cut.y * 2), 0, 0, EYE_W, EYE_H);
+          } else see.drawImage(source, 0, 0, EYE_W, EYE_H);
           aura.look(see.getImageData(0, 0, EYE_W, EYE_H).data);
           read = true;
         } catch { /* a frame that isn't there yet */ }

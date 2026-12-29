@@ -110,6 +110,11 @@ canvas.au-aura { filter: blur(12px); }
 .au-btn:hover { color: var(--au-paper); background: color-mix(in srgb, var(--au-paper) 8%, transparent); }
 .au-btn[aria-pressed='true'] { color: var(--au-paper); }
 .au-btn[aria-pressed='true']::after { content: ''; position: absolute; bottom: 3px; width: 3.6px; height: 3.6px; border-radius: 50%; background: currentColor; }
+/* A film's quality is written, not boxed: one more line among the icons. */
+.au-quality > button { height: 40px; min-width: 40px; padding-inline: 10px; border-radius: 20px; background: none; backdrop-filter: none; }
+.au-quality > button:hover { background: color-mix(in srgb, var(--au-paper) 8%, transparent); }
+.au-quality > button > span { color: color-mix(in srgb, var(--au-paper) 70%, transparent); mix-blend-mode: normal; font-size: 13px; font-weight: 500; line-height: 1; letter-spacing: 0.02em; }
+.au-quality > button:hover > span { color: var(--au-paper); }
 .au-btn:disabled { opacity: 0.3; pointer-events: none; }
 .au-btn:focus-visible, .au-row:focus-visible, .au-choice:focus-visible { box-shadow: 0 0 0 1px color-mix(in srgb, var(--au-paper) 60%, transparent); }
 .au-tip::before { content: attr(aria-label); position: absolute; bottom: 100%; left: 50%; translate: -50% 0; white-space: nowrap; font: 400 12px/1.6 var(--font-family); padding: 0 6px; opacity: 0; pointer-events: none; transition: opacity 0.15s; color: var(--au-paper); }

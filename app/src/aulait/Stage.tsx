@@ -29,6 +29,7 @@ import { Glyph, type GlyphName } from './Glyph';
 import { useLook } from './look';
 import { Magazine, useSize } from './Magazine';
 import { LyricChooser, SleepSheet } from './Sheets';
+import { useBars } from './useBars';
 import { useStageLyrics, useVersions } from './mv';
 import { useSmallCover, useTone } from './tone';
 
@@ -241,7 +242,10 @@ export function Stage() {
   const setLook = useLook((s) => s.set);
   const [root, W, H] = useSize<HTMLDivElement>();
   const film = useHasVideo(nowPlaying?.videoId);
-  const shape = useVideo((s) => Math.min(2.6, Math.max(0.5, s.aspect || 16 / 9)));
+  const crop = useBars(film, nowPlaying?.videoId ?? '');
+  const framed = useVideo((s) => s.aspect || 16 / 9);
+  // The shape of what is on it, without the black it may have come in.
+  const shape = Math.min(2.8, Math.max(0.5, (framed * (1 - crop.x * 2)) / (1 - crop.y * 2)));
   const oled = !sleeve || film;
   const plate = useRef<HTMLDivElement>(null);
   // Twice on a film and it has the whole screen to itself.
@@ -396,7 +400,7 @@ export function Stage() {
   } else if (alone) home = { x: margin, y: H - 24 - small, w: small, h: small };
   else if (wide) home = { x: columnX, y: columnY, w: plateW, h: plateH };
   else home = { x: margin, y: 64, w: 72, h: 72 };
-  const cover = filled ? { x: 0, y: 0, w: W, h: H } : full ? whole : open ? centre : home;
+  const cover = filled ? { x: (W - Math.min(W, H * shape)) / 2, y: (H - Math.min(H, W / shape)) / 2, w: Math.min(W, H * shape), h: Math.min(H, W / shape) } : full ? whole : open ? centre : home;
   // Coming up from the foot of the page it passes where the controls go, so they wait for it.
   const rising = oled && wide && !alone && !filled;
   const move = open ? '1.9s var(--au-glide) 0.35s' : film ? (awake ? '0.8s var(--au-glide)' : '1.5s var(--au-glide)') : rising ? '0.8s var(--au-glide)' : '1.2s var(--au-glide)';
@@ -461,7 +465,7 @@ export function Stage() {
 
         {/* ---- Colour, let out of whichever picture has the page ---- */}
         {W > 0 && !oled && <AuraView host={plate} picture={() => paper.current} live={false} still={false} manner={ground} mark={artworkUrl ?? ''} shown={full} />}
-        {W > 0 && film && <AuraView host={plate} picture={() => { const v = getVideoElement(); return v.readyState >= 2 && v.videoWidth ? v : null; }} live still={!playing} manner={LIGHT} mark={videoId} shown={!filled} />}
+        {W > 0 && film && <AuraView host={plate} picture={() => { const v = getVideoElement(); return v.readyState >= 2 && v.videoWidth ? v : null; }} crop={crop} live still={!playing} manner={LIGHT} mark={videoId} shown={!filled} />}
 
         {W > 0 && (
           <div className="au-fade absolute" style={{ ...wordsAt, opacity: open || filled || bare !== alone ? 0 : 1, pointerEvents: open ? 'none' : undefined, '--au-t': open ? '0.6s' : bare !== alone ? '0.26s' : '0.8s', '--au-d': open || bare !== alone ? '0s' : '0.2s' } as Style}
@@ -485,7 +489,11 @@ export function Stage() {
             <div className={`absolute inset-0${open && !full && playing ? ' au-breath' : ''}`}>
               <Art url={artworkUrl} onSharp={setSharp} />
             </div>
-            {film && <VideoSurface fit={filled ? 'contain' : 'cover'} className="absolute inset-0 animate-fade-in bg-black" />}
+            {film && (
+              <div className="absolute" style={{ margin: -1, inset: `${(-crop.y / (1 - crop.y * 2)) * 100}% ${(-crop.x / (1 - crop.x * 2)) * 100}%`, transition: `inset ${move}` }}>
+                <VideoSurface fit="cover" className="absolute inset-0 animate-fade-in bg-black" />
+              </div>
+            )}
           </div>
         )}
 
@@ -550,7 +558,7 @@ export function Stage() {
           <button type="button" className="au-btn" aria-label="收起" onClick={() => setFullScreen(false)}><Glyph name="down" /></button>
           <div className="flex pr-1" style={{ WebkitAppRegion: 'no-drag' } as Style}>
             {film
-              ? <span className="mr-1 flex items-center"><VideoQuality /></span>
+              ? <span className="au-quality"><VideoQuality /></span>
               : <button type="button" className="au-btn" title={sleeve ? '換成純黑' : '換成唱片內頁'} aria-label={sleeve ? '換成純黑' : '換成唱片內頁'} onClick={() => setLook({ sleeve: !sleeve })}><Glyph name="sleeve" /></button>}
             <button type="button" className="au-btn" title={windowFull ? '離開全螢幕' : '全螢幕'} aria-label={windowFull ? '離開全螢幕' : '全螢幕'} onClick={() => fillScreen(!windowFull)}><Glyph name={windowFull ? 'shrink' : 'expand'} /></button>
           </div>

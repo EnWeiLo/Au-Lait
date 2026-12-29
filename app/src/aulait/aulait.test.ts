@@ -5,6 +5,7 @@ import { line } from '@/lyrics/model';
 import { readTables, texts, toTraditional, traditionalLines } from './chinese';
 import { flowQuery, foreign, pair } from './flow';
 import { Aura, EYE_H, EYE_W, LIGHT } from './aura';
+import { Bars, LOOK_H, LOOK_W } from './bars';
 import { inVideo } from './mvTime';
 import { keyWord } from './setter';
 import { repeats, sameTrack } from './repeats';
@@ -101,5 +102,40 @@ describe('music videos', () => {
     const out = new Uint8ClampedArray(96 * 54 * 4);
     aura.draw(out, 0);
     expect(out[(12 * 96 + 48) * 4 + 1]!).toBeGreaterThan(60);
+  });
+});
+
+describe('black bars', () => {
+  /** [top] and [foot] lines of black round a lit picture, which [spoil] may write on. */
+  const frame = (top: number, foot: number, spoil?: (x: number, y: number) => number | undefined) => {
+    const px = new Uint8ClampedArray(LOOK_W * LOOK_H * 4);
+    for (let y = 0; y < LOOK_H; y++) for (let x = 0; x < LOOK_W; x++) {
+      const v = spoil?.(x, y) ?? (y < top || y >= LOOK_H - foot ? 3 : 90 + ((x * 7 + y * 3) % 60));
+      px.set([v, v, v, 255], (y * LOOK_W + x) * 4);
+    }
+    return px;
+  };
+  const after = (n: number, px: Uint8ClampedArray) => { const b = new Bars(); for (let i = 0; i < n; i++) b.see(px); return b; };
+  it('are found once they have been looked at a while', () => {
+    expect(after(3, frame(23, 23)).crop.y).toBe(0);
+    const { x, y } = after(10, frame(23, 24)).crop;
+    expect(x).toBe(0);
+    expect(y).toBeGreaterThanOrEqual(24 / LOOK_H);
+    expect(y).toBeLessThan(28 / LOOK_H);
+  });
+  it('are not a night sky, which has no straight edge and no match below', () => {
+    expect(after(20, frame(30, 0)).crop.y).toBe(0);
+    expect(after(20, frame(0, 0, (x, y) => { const e = 20 + Math.abs(x - 96) * 0.4; return y < e || y > LOOK_H - e ? 4 : 120; })).crop.y).toBe(0);
+  });
+  it('are given up the moment something shows in one', () => {
+    const b = after(10, frame(23, 23));
+    expect(b.crop.y).toBeGreaterThan(0);
+    b.see(frame(23, 23, (x, y) => (y > LOOK_H - 12 && y < LOOK_H - 6 && x > 60 && x < 130 ? 220 : undefined)));
+    expect(b.crop.y).toBe(0);
+  });
+  it('are left as they were by a fade to black', () => {
+    const b = after(10, frame(23, 23));
+    b.see(new Uint8ClampedArray(LOOK_W * LOOK_H * 4));
+    expect(b.crop.y).toBeGreaterThan(0);
   });
 });
