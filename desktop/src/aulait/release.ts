@@ -10,7 +10,7 @@ const from = (repo: string) => `https://raw.githubusercontent.com/EnWeiLo/${repo
 export const UPDATE_BASE = from('BitChord');
 /** The repository's name, and the one it had: whichever answers is where the update is. */
 export const UPDATE_BASES = [from('Au-Lait'), UPDATE_BASE];
-export const PAGE = 'https://github.com/EnWeiLo/BitChord/tree/olei-pc-update';
+export const PAGE = 'https://github.com/EnWeiLo/Au-Lait/tree/olei-pc-update';
 
 export interface OwnRelease { version: string; notes: string | null; name: string; size: number; sha256: string; parts: string[]; /** Where it was read from. */ base?: string }
 

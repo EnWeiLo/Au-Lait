@@ -20,7 +20,7 @@ const head = Buffer.alloc(22);
 head.writeUInt16LE(1, 2); head.writeUInt16LE(1, 4); head.writeUInt16LE(1, 10); head.writeUInt16LE(32, 12); head.writeUInt32LE(png.length, 14); head.writeUInt32LE(22, 18);
 writeFileSync(`${root}release/icon.ico`, Buffer.concat([head, png]));
 
-const name = `AuLait-${version}-win-x64.exe`;
+const name = `Au-Lait-${version}-win-x64.exe`;
 run('makensis', ['-V2', '-INPUTCHARSET', 'UTF8', `-DVERSION=${version}`, `-DDIR=${root}release/win-unpacked`, `-DICON=${root}release/icon.ico`, `-DOUT=${root}release/${name}`, 'installer/aulait.nsi']);
 
 // A file on GitHub stops at 100 MB.

@@ -30,11 +30,11 @@ function curve(...p: number[]): [number, number][] {
 const FOAM = curve(28, 50, 36, 44.5, 42, 45.5, 50, 51, 58, 56.5, 66, 57.5, 82, 50);
 const COFFEE = curve(28, 55, 36, 49.5, 42, 50.5, 50, 56, 58, 61.5, 66, 62, 82, 54.5);
 
-/** The surface [d] behind the first drop: it rises, swings, and lies still as the mark has it. */
-function pour(points: [number, number][], t: number, d: number): Path2D | null {
+/** The surface [d] behind the first drop: it rises, swings, and lies still as the mark has it; [gone] of it drunk since. */
+function pour(points: [number, number][], t: number, d: number, gone: number): Path2D | null {
   const q = t - 0.34 - d;
   if (q <= 0) return null;
-  const low = (1 - out(seg(t, 0.34 + d, 0.86 + d))) * 36;
+  const low = (1 - out(seg(t, 0.34 + d, 0.86 + d))) * 36 + gone * 31;
   const a = 6.2 * Math.exp(-3.6 * q);
   const path = new Path2D();
   for (const [x, y0] of points) {
@@ -47,7 +47,7 @@ function pour(points: [number, number][], t: number, d: number): Path2D | null {
   return path;
 }
 
-export function drawOpening(c: CanvasRenderingContext2D, w: number, h: number, t: number, home: DOMRect | null): void {
+export function drawOpening(c: CanvasRenderingContext2D, w: number, h: number, t: number, home: DOMRect | null, drunk = 0): void {
   c.clearRect(0, 0, w, h);
   c.fillStyle = `rgb(0 0 0 / ${1 - seg(t, 1.4, 1.88)})`;
   c.fillRect(0, 0, w, h);
@@ -66,9 +66,9 @@ export function drawOpening(c: CanvasRenderingContext2D, w: number, h: number, t
     c.translate(-54.1, -54);
     c.save();
     c.clip(new Path2D(BOWL));
-    const foam = pour(FOAM, t, 0);
+    const foam = pour(FOAM, t, 0, drunk);
     if (foam) { c.fillStyle = '#f1e6d2'; c.fill(foam); }
-    const coffee = pour(COFFEE, t, 0.035);
+    const coffee = pour(COFFEE, t, 0.035, drunk);
     if (coffee) {
       const g = c.createLinearGradient(0, 50, 0, 84);
       g.addColorStop(0, '#ebcfa9');

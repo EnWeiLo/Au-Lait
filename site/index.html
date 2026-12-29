@@ -15,18 +15,19 @@
       <section id="cover" aria-label="Au Lait">
         <h1>Au Lait</h1>
         <canvas id="opening" aria-hidden="true"></canvas>
-        <a class="down" href="#words" aria-label="往下看"><i></i></a>
+        <a class="down" href="#screens" aria-label="往下看"><i></i></a>
+        <svg class="pour" aria-hidden="true"><defs><linearGradient id="coffee" gradientUnits="userSpaceOnUse" x1="0" x2="0"><stop stop-color="#8f5b38" /><stop offset=".55" stop-color="#d8ab7c" /><stop offset="1" stop-color="#f1e6d2" /></linearGradient></defs><path stroke="url(#coffee)" /></svg>
       </section>
 
-      <section id="words" aria-label="歌詞">
-        <canvas data-magazine="0" data-grand role="img" aria-label="一行一行排版的歌詞"></canvas>
-        <p class="foot"><img src="covers/night.jpg" alt="" width="64" height="64" /><span><b>路燈都睡了</b>夜間部</span></p>
-      </section>
-
-      <section id="screens" aria-label="手機、平板和電腦">
+      <section id="screens" aria-label="手機、平板和電腦上的歌詞和 MV">
         <div class="hold">
-          <div class="shows"></div>
-          <ol class="which"><li>手機</li><li>平板</li><li>電腦</li></ol>
+          <div class="glow"></div>
+          <div class="frame">
+            <canvas class="aura"></canvas>
+            <div class="plate"><img src="covers/sugar.jpg" alt="" /><canvas class="film"></canvas></div>
+            <canvas class="words" role="img" aria-label="一行一行排版的歌詞"></canvas>
+          </div>
+          <div class="where"><ol><li>手機</li><li>平板</li><li>電腦</li></ol><p><span>歌詞</span><span>MV</span></p></div>
         </div>
       </section>
 
@@ -38,7 +39,7 @@
       <section id="get" aria-labelledby="get-name">
         <h2 id="get-name">下載</h2>
         <div class="gets">
-          <a id="apk" href="https://github.com/EnWeiLo/BitChord/tree/olei-update"><b>Android</b><span>手機和平板</span><em></em></a>
+          <a id="apk" href="https://github.com/EnWeiLo/Au-Lait/tree/olei-update"><b>Android</b><span>手機和平板</span><em></em></a>
           <button id="exe" type="button"><b>Windows</b><span>電腦</span><em></em></button>
           <a href="play/"><b>在瀏覽器打開</b><span>Windows 和 Mac，要先裝擴充功能</span><em></em></a>
         </div>
@@ -49,7 +50,7 @@
         <p>Au Lait 是從 <a href="https://github.com/TeamBitChord/BitChord-PC">BitChord</a> 改的，原作者 Kushagra Singh 和貢獻者，GPL-3.0。</p>
         <p>歌詞來源取自 <a href="https://github.com/EnWeiLo/folia-controller">Flowrics</a>，AGPL-3.0。簡轉繁用 <a href="https://github.com/BYVoid/OpenCC">OpenCC</a>，Apache-2.0。字體是 <a href="https://fonts.google.com/noto/specimen/Noto+Serif+TC">思源宋體</a>，SIL OFL。</p>
         <p>個人做的播放器，和 YouTube、Google 沒有關係。這一頁的封面和歌詞都是自己畫、自己寫的。</p>
-        <p><a href="https://github.com/EnWeiLo/BitChord">原始碼</a></p>
+        <p><a href="https://github.com/EnWeiLo/Au-Lait">原始碼</a></p>
       </footer>
     </main>
     <script type="module" src="./main.ts"></script>
