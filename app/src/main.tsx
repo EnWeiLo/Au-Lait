@@ -5,6 +5,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router';
 import { ROOT } from '@/config';
 import { queryClient } from '@/lib/queryClient';
 import { routes } from '@/routes';
+import '@/assets/fonts/faces.css';
 import '@/styles/global.css';
 import '@/aulait/aulait.css';
 import { Opening } from '@/aulait/Opening';

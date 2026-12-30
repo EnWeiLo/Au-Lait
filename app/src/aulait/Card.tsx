@@ -236,7 +236,7 @@ export function LyricCard({ card, onClose }: { card: CardOf; onClose: () => void
   useEffect(() => { const s = (stop.current = new AbortController()); return () => s.abort(); }, []);
   useEffect(() => {
     let live = true;
-    void Promise.all([picture(card.artworkUrl), card.artworkUrl ? toneAt(card.artworkUrl).catch(() => PLAIN) : PLAIN, loadFaces()]).then(([image, tone]) => live && setArt({ image, tone }));
+    void Promise.all([picture(card.artworkUrl), card.artworkUrl ? toneAt(card.artworkUrl).catch(() => PLAIN) : PLAIN, loadFaces([card.title, card.artist, ...card.lines.map((l) => l.text)].join(''))]).then(([image, tone]) => live && setArt({ image, tone }));
     return () => { live = false; };
   }, [card]);
 

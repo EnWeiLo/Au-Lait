@@ -112,7 +112,7 @@ export default function AboutSettings() {
           <Line title="Flowrics" detail="歌詞來源，AGPL-3.0" onClick={open('https://github.com/EnWeiLo/folia-controller')} />
           <Line title="AutoMix" detail="David Finnegan 的混音方法，AGPL-3.0" onClick={open('https://github.com/TeamBitChord/BitChord-PC')} />
           <Line title="OpenCC" detail="簡體轉繁體，Apache-2.0" onClick={open('https://github.com/BYVoid/OpenCC')} />
-          <Line title="思源宋體" detail="Noto Serif TC，SIL OFL" onClick={open('https://fonts.google.com/noto/specimen/Noto+Serif+TC')} />
+          <Line title="思源宋體、思源黑體" detail="Noto CJK、Source Serif、Source Sans，SIL OFL" onClick={open('https://fonts.google.com/noto')} />
         </Group>
       </div>
       {notes && version && <VersionNotesDialog version={version} onClose={() => setNotes(false)} />}

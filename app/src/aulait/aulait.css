@@ -2,8 +2,6 @@
  * Au Lait. The serif the lyrics are set in, the OLED look over the app's own
  * tokens, and the playing page.
  */
-@font-face { font-family: 'Au Lait Serif'; src: url('../assets/fonts/noto-serif-tc-light.woff2') format('woff2'); font-weight: 300; font-display: block; }
-@font-face { font-family: 'Au Lait Serif'; src: url('../assets/fonts/noto-serif-tc-semi.woff2') format('woff2'); font-weight: 600; font-display: block; }
 
 @property --au-base { syntax: '<color>'; inherits: true; initial-value: #1d1712; }
 @property --au-glow { syntax: '<color>'; inherits: true; initial-value: #32281f; }

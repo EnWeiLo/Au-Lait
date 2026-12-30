@@ -57,8 +57,7 @@ const HIDE_FOOTER = '.lyrics-footer { visibility: hidden !important; pointer-eve
 const HIDE_HEADER =
   '.lyrics-header { visibility: hidden !important; pointer-events: none !important; }';
 
-/** The phone's lyric typeface (@font-face in styles/global.css), then the app's. */
-const LYRIC_FONT = "'BitChord SF Pro Display', 'DM Sans', system-ui, sans-serif";
+const LYRIC_FONT = "'Au Lait Sans', system-ui, sans-serif";
 
 let lyricFont: Promise<void> | null = null;
 let lyricFontLoaded = false;
@@ -69,7 +68,7 @@ const NO_BLUR = ':host([no-blur]) .lyrics-line { filter: none !important; }';
 
 /**
  * Devanagari and Gurmukhi upper/lower marks (rasso, dirga, reph, chandrabindu, ukar)
- * extend past SF Pro Display / DM Sans's 1.17–1.2 line box, where `background-clip: text`
+ * extend past Au Lait Sans's 1.22 line box, where `background-clip: text`
  * on inline-block syllables clips them flat. Vertical padding with matching negative
  * margin widens the paint area without altering layout, and 1.28 line-height keeps
  * wrapped Indic lines from colliding.

@@ -6,15 +6,24 @@ import { ASCENT, chorusOf, forgetWidths, hash, LINE, SERIF, Setter, type Page } 
 
 export const PAPER = '#f1e6d2';
 
-let faces: Promise<unknown> | null = null;
-/** The type has to be here before a line can be measured with it. */
-export function loadFaces(): Promise<unknown> {
-  faces ??= Promise.all([document.fonts.load(`300 40px ${SERIF}`, '夜a'), document.fonts.load(`600 40px ${SERIF}`, '夜a')]).then(forgetWidths, () => undefined);
-  return faces;
+/**
+ * The serif, in as much of it as [text] is written with: it comes in parts by
+ * script, and a canvas, unlike a page, has to be told to fetch them.
+ */
+export function loadFaces(text = ''): Promise<unknown> {
+  const letters = [...new Set('夜a' + text)].join('');
+  return Promise.all([300, 600].map((weight) => document.fonts.load(`${weight} 40px ${SERIF}`, letters))).then(forgetWidths, () => undefined);
 }
-export function useFaces(): boolean {
-  const [ready, setReady] = useState(false);
-  useEffect(() => { void loadFaces().then(() => setReady(true)); }, []);
+/** True once [text] can be set; a slow line gets the system's letters meanwhile, and is set again. */
+export function useFaces(text = ''): number {
+  const [ready, setReady] = useState(0);
+  useEffect(() => {
+    let live = true;
+    const show = () => live && setReady((n) => n + 1);
+    const wait = setTimeout(show, 2500);
+    void loadFaces(text).then(() => { clearTimeout(wait); show(); });
+    return () => { live = false; clearTimeout(wait); };
+  }, [text]);
   return ready;
 }
 
@@ -140,7 +149,7 @@ export function Magazine({ lines, notes, track, grand, still, centred, strip }: 
 }) {
   const [box, w, h] = useSize<HTMLDivElement>();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const ready = useFaces();
+  const ready = useFaces(useMemo(() => [...new Set([...lines.map((l) => l.text), ...(notes ?? [])].join(''))].join(''), [lines, notes]));
   const timed = useMoment((ms) => lines.findLastIndex((l) => l.timeMs <= ms), [lines]);
   const index = still ? 0 : timed;
   const chorus = useMemo(() => chorusOf(lines), [lines]);

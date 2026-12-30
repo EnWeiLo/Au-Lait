@@ -5,7 +5,7 @@
 //   node scripts/build.mjs              main + preload only
 //   node scripts/build.mjs --with-app   the site too (needs VITE_PARTY_SERVER_URL, as app's build does)
 
-import { cpSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
@@ -79,6 +79,10 @@ await build({
 });
 
 cpSync(`${root}src/tray.html`, `${root}out/tray.html`);
+// The tray's own page is set in the site's small type, from the site's own files.
+const made = existsSync(`${root}renderer/assets`) ? readdirSync(`${root}renderer/assets`) : [];
+writeFileSync(`${root}out/tray-faces.css`, readFileSync(`${appDir}src/assets/fonts/faces.css`, 'utf8').split('\n').filter((rule) => rule.includes("'Au Lait Sans'")).map((rule) =>
+  rule.replace(/url\('\.\/([\w-]+)\.woff2'\)/, (_, name) => `url('../renderer/assets/${made.find((f) => f.startsWith(`${name}-`) && f.endsWith('.woff2'))}')`)).join('\n'));
 
 buildNativeAudio();
 
