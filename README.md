@@ -51,6 +51,6 @@
 - [BitChord](https://github.com/TeamBitChord/BitChord) 和 [BitChord for PC](https://github.com/TeamBitChord/BitChord-PC)：整個 App 的基礎，GPL-3.0。原本的說明和貢獻者名單請看他們的頁面
 - [Flowrics](https://github.com/EnWeiLo/folia-controller)（流詞）：歌詞搜尋，AGPL-3.0
 - [OpenCC](https://github.com/BYVoid/OpenCC)：簡轉繁對照表，Apache-2.0
-- Noto Serif TC：字型，OFL
+- 字體：思源宋體、思源黑體（Noto CJK）、Source Serif、Source Sans 和 Noto，OFL
 
 全文在 `olei` 和 `olei-pc` 分支的 `licenses` 資料夾和 [LICENSE](LICENSE)。介紹圖裡的歌名、歌詞和封面都是為了展示而自己做的。
