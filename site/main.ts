@@ -3,6 +3,7 @@ import { loadFaces } from '@/aulait/Magazine';
 import { toneOf } from '@/aulait/tone';
 import { line } from '@/lyrics/model';
 import { beat, calm, $, whileSeen, type Song } from './shared';
+import { glide } from './glide';
 import { show } from './show';
 
 /**
@@ -153,7 +154,7 @@ async function downloads(): Promise<void> {
 }
 
 void Promise.all([loadFaces(), ...covers.map((c) => c.decode().catch(() => undefined))]).then(() => {
-  show(SONGS[3]);
+  glide(show(SONGS[3]));
   cards();
   requestAnimationFrame(beat);
 });

@@ -1,3 +1,4 @@
+import type { Stop } from './glide';
 import { Aura, EYE_H, EYE_W, LIGHT } from '@/aulait/aura';
 import { LINES, type GlyphName } from '@/aulait/Glyph';
 import { drawPage } from '@/aulait/Magazine';
@@ -51,7 +52,10 @@ const STAGES: Stage[] = [
 const between = (a: Rect, b: Rect, t: number): Rect => ({ x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), w: mix(a.w, b.w, t), h: mix(a.h, b.h, t) });
 const times = (r: Rect, k: number): Rect => ({ x: r.x * k, y: r.y * k, w: r.w * k, h: r.h * k });
 
-export function show(song: Song): void {
+/** The way from one stop to the next: how much is added at the ends, and when in it the frame leaves and has arrived. */
+const [LEAD, SPARE, LEAVES, ARRIVES] = [0.12, 0.55, 0.26, 0.9];
+
+export function show(song: Song): () => Stop[] {
   const cover = $<HTMLElement>('#cover');
   const outer = $<HTMLElement>('#screens');
   const hold = $<HTMLElement>('.hold');
@@ -152,9 +156,9 @@ export function show(song: Song): void {
     const ms = calm ? 2600 : began ? (now - began) % song.length : 0;
     // A stop, a way, a stop: each stop is stood at for a while.
     const n = STAGES.length;
-    const far = clamp(top / (outer.offsetHeight - H)) * (n + 0.55) - 0.12;
+    const far = clamp(top / (outer.offsetHeight - H)) * (n + SPARE) - LEAD;
     const step = Math.min(n - 1, Math.max(0, Math.floor(far)));
-    const t = ease(far - step, 0.26, 0.9);
+    const t = ease(far - step, LEAVES, ARRIVES);
     const q = step + t;
 
     const room = H - 72;
@@ -253,4 +257,16 @@ export function show(song: Song): void {
       glow.style.background = `radial-gradient(60% 70% at 18% 42%, ${of(1)} / 0.42), transparent), radial-gradient(60% 70% at 82% 46%, ${of(EYE_W - 2)} / 0.42), transparent)`;
     }
   });
+
+  // ---- Where the page may rest: the cover, the open page, and every screen ----
+  return () => {
+    const y0 = scrollY + outer.getBoundingClientRect().top;
+    const long = outer.offsetHeight - hold.clientHeight;
+    const at = (far: number) => y0 + clamp((far + LEAD) / (STAGES.length + SPARE)) * long;
+    return [
+      { from: 0, at: 0, to: 0 },
+      { from: y0, at: at(0.08), to: at(LEAVES) },
+      ...STAGES.map((_, i) => ({ from: at(i + ARRIVES), at: at(i + 1 + 0.08), to: at(i + 1 + LEAVES) })),
+    ];
+  };
 }
