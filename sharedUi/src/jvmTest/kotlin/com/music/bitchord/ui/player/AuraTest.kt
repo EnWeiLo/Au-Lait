@@ -37,4 +37,10 @@ class AuraTest {
         assertEquals(listOf("一" to 13_000L, "二" to 32_000L, "四" to 75_000L), got.map { it.text to it.timeMs })
         assertEquals(32_000L, got[1].words[0].startMs)
     }
+
+    @Test
+    fun wordsTooFarFromTheVideoAreKeptWithoutTheirTimes() {
+        val got = with(MvLyrics) { listOf(LyricLine(1_000, "一"), LyricLine(9_000, ""), LyricLine(20_000, "二")).unTimed() }
+        assertEquals(listOf("一" to 0L, "二" to 0L), got.map { it.text to it.timeMs })
+    }
 }

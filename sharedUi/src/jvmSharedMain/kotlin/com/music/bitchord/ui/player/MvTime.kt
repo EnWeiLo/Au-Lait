@@ -15,6 +15,11 @@ object MvLyrics {
         map.segments.firstOrNull { at >= it.fromStartMs && at < it.fromStartMs + it.durationMs }?.let { line.later(it.toStartMs - it.fromStartMs) }
     }.sortedBy { it.timeMs }
 
+    /** These words with nothing said of when: for a video too far from the song to go by its times. Read by hand, not followed. */
+    fun List<LyricLine>.unTimed(): List<LyricLine> = filter { !it.isGap }.map { line ->
+        LyricLine(timeMs = 0L, text = line.text, alignment = line.alignment, background = line.background?.let { LyricLine(timeMs = 0L, text = it.text) })
+    }
+
     private fun LyricLine.later(by: Long): LyricLine = copy(
         timeMs = timeMs + by,
         words = words.map { w ->

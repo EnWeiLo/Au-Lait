@@ -497,13 +497,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (song != null) {
                     val map = YtMusicRepository.versionTimeMap(song.videoId, videoId)
                     val length = song.durationMillis()
-                    // Too far apart to go by, and nothing to say how: better none than words that wander.
+                    // Too far apart to go by, and nothing to say how: the words to read, rather than words that wander.
                     val near = length > 0L && kotlin.math.abs(length - durationMs) <= com.music.bitchord.ui.player.LOOSE_MS
-                    val hit = if (map == null && !near) null else LyricsRepository.lyrics(
+                    val hit = LyricsRepository.lyrics(
                         song.videoId, song.title, song.artist, length.takeIf { it > 0L } ?: durationMs, song.albumName, sources,
                         AppSettings.lyricsSourceOrder.value, AppSettings.prioritizeSyllableSync.value,
                     )
-                    val lines = hit?.lines?.let { if (map == null) it else with(com.music.bitchord.ui.player.MvLyrics) { it.inVideo(map) } }
+                    val lines = hit?.lines?.let { with(com.music.bitchord.ui.player.MvLyrics) { if (map != null) it.inVideo(map) else if (near) it else it.unTimed() } }
                     if (hit != null && !lines.isNullOrEmpty()) showLyricsResult(hit.copy(lines = lines)) else _lyricsChecked.value = true
                     return@launch
                 }
