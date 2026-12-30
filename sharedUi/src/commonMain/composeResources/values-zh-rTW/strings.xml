@@ -269,6 +269,10 @@
     <string name="ink_card_open">歌詞卡片</string>
     <string name="ink_card_fade">融入黑底</string>
     <string name="ink_card_lines">%1$d 句</string>
+    <string name="ink_card_choose">選歌詞</string>
+    <string name="ink_card_and">等 %1$d 句</string>
+    <string name="ink_card_most">最多連續 4 句</string>
+    <string name="ink_card_chosen">好</string>
     <string name="ink_card_before">上一句</string>
     <string name="ink_card_after">下一句</string>
     <string name="ink_card_still">靜態</string>

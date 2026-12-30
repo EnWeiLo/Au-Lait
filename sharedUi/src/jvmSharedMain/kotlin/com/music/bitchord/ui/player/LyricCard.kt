@@ -7,6 +7,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import com.music.bitchord.ui.icons.InkGlyphs
 import com.music.bitchord.data.canvas.CanvasSource
@@ -112,6 +120,31 @@ internal fun List<LyricLine>.cardStep(at: Int, by: Int): Int? =
     generateSequence(at + by) { it + by }.takeWhile { it in indices }.firstOrNull { !this[it].isGap && this[it].text.isNotBlank() }
 
 /**
+ * What a touch on line [on] of the song makes of the [count] lines from [at]
+ * (first line, how many): the first touch takes that line alone, the next one
+ * near it all the way there. At an end of what is taken it lets go of that
+ * line; further off it starts again.
+ */
+internal fun List<LyricLine>.cardPick(at: Int, count: Int, on: Int, fresh: Boolean): Pair<Int, Int> {
+    val sung = indices.filter { !this[it].isGap && this[it].text.isNotBlank() }
+    val t = sung.indexOf(on)
+    if (t < 0) return at to count
+    val a = sung.indexOfFirst { it >= at }
+    fun take(from: Int, to: Int) = sung[from] to to - from + 1
+    if (fresh || a < 0) return take(t, t)
+    val b = minOf(sung.size, a + count) - 1
+    if (t in a..b) return when {
+        a == b -> take(a, b)
+        t == a -> take(a + 1, b)
+        t == b -> take(a, b - 1)
+        else -> take(t, t)
+    }
+    val (from, to) = minOf(a, t) to maxOf(b, t)
+    val near = a == b || to - from == b - a + 1
+    return if (near && to - from < CARD_LINES) take(from, to) else take(t, t)
+}
+
+/**
  * How a card with a picture going out into the dark is divided, as shares of
  * its height: the picture is [picture] deep, starts to go at [from] and is
  * gone by [gone]; the words stand between [top] and [foot].
@@ -153,6 +186,14 @@ internal fun LyricCardSheet(card: LyricCardOf, url: String?, onDismiss: () -> Un
     var busy by remember { mutableStateOf(false) }
     var done by remember { mutableIntStateOf(0) }
     val host = PlayerPlatform.host
+    var choosing by remember(card) { mutableStateOf(false) }
+    // Until a line has been touched, what is taken is only where the song happened to be.
+    var fresh by remember(card) { mutableStateOf(true) }
+    val pick: (Int) -> Unit = { on ->
+        haptics.play(Haptic.Select)
+        card.lines.cardPick(at, count, on, fresh).let { (first, many) -> at = first; count = many }
+        fresh = false
+    }
 
     // ---- A cover that moves, if the song has one ----
     var clips by remember(card) { mutableStateOf<Map<CanvasSource, CanvasArtwork>?>(null) }
@@ -187,6 +228,8 @@ internal fun LyricCardSheet(card: LyricCardOf, url: String?, onDismiss: () -> Un
         contentAlignment = Alignment.Center,
     ) {
         val wide = maxWidth > maxHeight
+        // Room for the song beside the card and what can be done with it.
+        val roomy = maxWidth >= 860.dp && maxHeight >= 480.dp && wide
         val tall = maxOf(maxWidth, maxHeight) / minOf(maxWidth, maxHeight)
         val px = when (shape) {
             CardShape.WALL -> IntSize(CARD_W, (CARD_W * tall.coerceIn(1.5f, 2.3f)).toInt())
@@ -243,11 +286,21 @@ internal fun LyricCardSheet(card: LyricCardOf, url: String?, onDismiss: () -> Un
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     val before = card.lines.cardStep(at, -1)
                     val after = card.lines.cardStep(at, 1)
-                    Step("SkipPrevious", stringResource(Res.string.ink_card_before), before != null) { haptics.play(Haptic.Select); before?.let { at = it } }
-                    Box(Modifier.weight(1f)) {
-                        Choices((1..CARD_LINES).map { it to stringResource(Res.string.ink_card_lines, it) }, count) { haptics.play(Haptic.Select); count = it }
+                    Step("SkipPrevious", stringResource(Res.string.ink_card_before), before != null) { haptics.play(Haptic.Select); before?.let { fresh = true; at = it } }
+                    if (roomy) Box(Modifier.weight(1f)) {
+                        Choices((1..CARD_LINES).map { it to stringResource(Res.string.ink_card_lines, it) }, words.lines.size) { haptics.play(Haptic.Select); count = it }
+                    } else Row(
+                        Modifier.weight(1f).height(44.dp).clickable(remember { MutableInteractionSource() }, null, enabled = !busy) { haptics.play(Haptic.Tap); fresh = true; choosing = true }
+                            .drawBehind { drawLine(Ink.Paper.copy(alpha = 0.3f), Offset(0f, size.height - 4.dp.toPx()), Offset(size.width, size.height - 4.dp.toPx()), 0.8.dp.toPx()) }.padding(horizontal = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(words.lines.firstOrNull()?.text.orEmpty().trim(), Modifier.weight(1f, fill = false), color = Ink.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = inkSerif(), fontWeight = FontWeight.Light, fontSize = 17.sp))
+                        Text(
+                            if (words.lines.size > 1) stringResource(Res.string.ink_card_and, words.lines.size) else stringResource(Res.string.ink_card_choose),
+                            color = Ink.Paper.copy(alpha = 0.55f), maxLines = 1, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                        )
                     }
-                    Step("SkipNext", stringResource(Res.string.ink_card_after), after != null) { haptics.play(Haptic.Select); after?.let { at = it } }
+                    Step("SkipNext", stringResource(Res.string.ink_card_after), after != null) { haptics.play(Haptic.Select); after?.let { fresh = true; at = it } }
                 }
                 Choices(listOf(CardShape.STORY to Res.string.ink_card_story, CardShape.SQUARE to Res.string.ink_card_square, CardShape.WALL to Res.string.ink_card_wall).map { (v, r) -> v to stringResource(r) }, shape) {
                     haptics.play(Haptic.Select); shape = it
@@ -308,11 +361,64 @@ internal fun LyricCardSheet(card: LyricCardOf, url: String?, onDismiss: () -> Un
         if (wide) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             preview(Modifier.weight(1f).fillMaxSize())
             Spacer(Modifier.width(28.dp))
+            if (roomy) {
+                SongToChoose(card.lines, at, words.lines, enabled = !busy, pick, Modifier.weight(0.85f).fillMaxSize())
+                Spacer(Modifier.width(28.dp))
+            }
             options(Modifier.weight(0.9f))
         } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             preview(Modifier.weight(1f).fillMaxWidth())
             Spacer(Modifier.height(12.dp))
             options(Modifier.fillMaxWidth())
+        }
+        if (choosing && !roomy) {
+            PlayerBackHandler(enabled = true) { choosing = false }
+            Column(Modifier.fillMaxSize().background(Color.Black).clickable(remember { MutableInteractionSource() }, null) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                SongToChoose(card.lines, at, words.lines, enabled = true, pick, Modifier.weight(1f).widthIn(max = 560.dp).fillMaxWidth())
+                Row(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(Res.string.ink_card_most), Modifier.weight(1f), color = Ink.Paper.copy(alpha = 0.45f), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp))
+                    Box(Modifier.height(52.dp).clickable(remember { MutableInteractionSource() }, null) { haptics.play(Haptic.Tap); choosing = false }.padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
+                        Text(stringResource(Res.string.ink_card_chosen), color = Ink.Paper, style = TextStyle(fontFamily = inkSerif(), fontWeight = FontWeight.SemiBold, fontSize = 17.sp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** All of the song to choose from; what is chosen is lit, with a rule down its side. */
+@Composable
+private fun SongToChoose(lines: List<LyricLine>, at: Int, chosen: List<LyricLine>, enabled: Boolean, onPick: (Int) -> Unit, modifier: Modifier) {
+    val sung = remember(lines) { lines.indices.filter { !lines[it].isGap && lines[it].text.isNotBlank() } }
+    val first = sung.indexOfFirst { it >= at }.coerceAtLeast(0)
+    val serif = inkSerif()
+    BoxWithConstraints(modifier) {
+        val high = constraints.maxHeight
+        val list = rememberLazyListState(first, -(high * 0.24f).toInt())
+        LaunchedEffect(first) {
+            // Brought into sight if it isn't, and left alone if it is.
+            val seen = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == first }
+            if (seen == null || seen.offset + list.layoutInfo.beforeContentPadding !in (high * 0.1f).toInt()..(high * 0.8f).toInt()) list.animateScrollToItem(first, -(high * 0.24f).toInt())
+        }
+        LazyColumn(
+            Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+                drawContent()
+                drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.12f to Color.Black, 0.88f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+            },
+            state = list, contentPadding = PaddingValues(vertical = maxHeight * 0.14f),
+        ) {
+            itemsIndexed(sung) { i, index ->
+                val on = i in first until first + chosen.size
+                val lit by animateFloatAsState(if (on) 1f else 0f)
+                Text(
+                    lines[index].text.trim(),
+                    Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null, enabled = enabled) { onPick(index) }
+                        .semantics { selected = on }
+                        .drawBehind { if (lit > 0f) drawLine(Ink.Paper.copy(alpha = lit), Offset(0.5.dp.toPx(), 0f), Offset(0.5.dp.toPx(), size.height), 1.dp.toPx()) }
+                        .graphicsLayer { alpha = 0.42f + 0.58f * lit }.padding(start = 20.dp, top = 9.dp, bottom = 9.dp),
+                    color = Ink.Paper, style = TextStyle(fontFamily = serif, fontWeight = FontWeight.Light, fontSize = 19.sp, lineHeight = 28.sp),
+                )
+            }
         }
     }
 }

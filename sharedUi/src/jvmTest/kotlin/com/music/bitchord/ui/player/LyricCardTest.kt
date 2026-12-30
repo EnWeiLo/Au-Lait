@@ -34,4 +34,18 @@ class LyricCardTest {
             if (!upright) assertEquals(ratio, f.picture, 0.001f)
         }
     }
+
+    @Test fun `a touch takes a line, the next one all the way there`() {
+        val eight = listOf("one", "", "two", "three", "four", "five", "six", "seven").mapIndexed { i, t -> LyricLine(i * 1000L, t) }
+        assertEquals(4 to 1, eight.cardPick(0, 1, 4, true))
+        assertEquals(3 to 4, eight.cardPick(3, 1, 6, false))
+        assertEquals(0 to 4, eight.cardPick(4, 1, 0, false))
+        assertEquals(7 to 1, eight.cardPick(3, 1, 7, false))
+        assertEquals(3 to 3, eight.cardPick(3, 2, 5, false))
+        assertEquals(6 to 1, eight.cardPick(3, 2, 6, false))
+        assertEquals(4 to 2, eight.cardPick(3, 3, 3, false))
+        assertEquals(3 to 2, eight.cardPick(3, 3, 5, false))
+        assertEquals(4 to 1, eight.cardPick(3, 3, 4, false))
+        assertEquals(3 to 1, eight.cardPick(3, 1, 1, false))
+    }
 }

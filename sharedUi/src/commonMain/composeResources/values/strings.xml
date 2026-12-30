@@ -367,6 +367,10 @@
     <string name="ink_card_open">Lyric card</string>
     <string name="ink_card_fade">Into black</string>
     <string name="ink_card_lines">%1$d</string>
+    <string name="ink_card_choose">Choose lines</string>
+    <string name="ink_card_and">%1$d lines</string>
+    <string name="ink_card_most">Up to 4 lines in a row</string>
+    <string name="ink_card_chosen">Done</string>
     <string name="ink_card_before">Line before</string>
     <string name="ink_card_after">Line after</string>
     <string name="ink_card_still">Still</string>

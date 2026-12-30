@@ -444,8 +444,9 @@ internal class MagazineSetter(
         softWrap = false, maxLines = 1, constraints = Constraints(),
     )
 
+    /** Small type set heavier takes more room, too. */
     private fun advance(u: Slug, px: Float): Float =
-        (if (isCjk(u.text[0])) px * 1.02f * u.text.length else measure(u.text, 100f, false).size.width * px / 100f) + if (u.space) px * 0.26f else 0f
+        (if (isCjk(u.text[0])) px * 1.02f * u.text.length else measure(u.text, 100f, firm && px == smallPx).size.width * px / 100f) + if (u.space) px * 0.26f else 0f
 
     private fun widthOf(units: List<Slug>, px: Float) = units.fold(0f) { sum, u -> sum + advance(u, px) }.coerceAtLeast(0.01f)
 
