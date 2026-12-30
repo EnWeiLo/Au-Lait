@@ -1,155 +1,66 @@
-# Au Lait 電腦版
+<p align="center"><a href="https://enweilo.github.io/Au-Lait/"><img src="docs/aulait/cover.jpg" alt="Au Lait" width="100%"></a></p>
 
-（唸起來就是 OLED。）改自 [BitChord for PC](https://github.com/TeamBitChord/BitChord-PC)，GPL-3.0，個人使用。手機版在同一個專案的 [`olei`](https://github.com/EnWeiLo/BitChord/tree/olei) 分支。
+# Au Lait 電腦版、網頁版
 
-**多了什麼**
+黑底、暖白字的 YouTube Music 播放器，把歌詞當成雜誌來排版。名字唸起來就是 OLED。
 
-- 雜誌排版歌詞、整頁歌詞；間奏時封面滿版（一般）或浮到中間（OLED）
-- 整個 App 的 OLED 模式：純黑底、暖白線條，固定的地方會變暗，畫面會慢慢移動
-- 「流詞」歌詞來源（網易雲、QQ、酷狗、LRCLIB、AMLL）、手動挑歌詞、簡體轉繁體、有人寫好的翻譯
-- 歌詞卡片：存圖、複製、設成桌布
-- 睡前模式、開啟動畫、隨機播放不重複同一首的 MV、繁體中文介面
-- 自己的自動更新（`olei-pc-update` 分支）
+**[介紹網站和下載](https://enweilo.github.io/Au-Lait/)**　·　[網頁版](https://enweilo.github.io/Au-Lait/play/)
 
-自己加的程式在 `app/src/aulait`、`desktop/src/aulait`、`app/zh`、`desktop/installer`。
+個人自用的作品，改自開源的 [BitChord](https://github.com/TeamBitChord/BitChord)。跟 BitChord 團隊、Google、YouTube 都沒有關係，使用上的問題請不要回報給他們。
 
-**打包 Windows 版**：`pnpm install`，然後在 `desktop` 執行 `node installer/pack.mjs "更新內容"`（需要 `makensis`）。
+## 畫面
 
-**授權**：BitChord 為 GPL-3.0；「流詞」的部分來自 [Flowrics](https://github.com/EnWeiLo/folia-controller)，AGPL-3.0；字型 Noto Serif TC 為 OFL；簡繁轉換表來自 OpenCC，Apache-2.0。全文在 `licenses/`。
+| 歌詞 | MV |
+| :---: | :---: |
+| ![一句一句排版的歌詞](docs/aulait/lyrics.jpg) | ![MV 的顏色延伸到四周，底下有歌詞](docs/aulait/mv.jpg) |
 
----
+![歌詞卡片](docs/aulait/cards.jpg)
 
-<div align="center">
+## 有什麼
 
-<br/>
-<br/>
+- **雜誌排版歌詞**：每一句各自排版，跟著歌一句一句出現
+- **OLED 黑底**：純黑背景、細線條，封面是畫面上主要的顏色
+- **手機、平板、電腦各有版面**：平板橫放直放都可以
+- **MV 模式**：顏色延伸到四周，底下一樣有歌詞，換下一首也會維持
+- **歌詞卡片**：選幾句做成圖片或影片，存起來或分享
+- **歌詞來源**：網易雲、QQ 音樂、酷狗、LRCLIB、AMLL，可以手動挑，也會簡轉繁、顯示翻譯
+- **隨機播放不重複**：同一首歌的音樂版和 MV 不會接著各播一次
+- **睡前模式、Automix、一起聽、從 Spotify 匯入**
 
-<img src="Logo.png" alt="BitChord app icon" width="200" />
+## 安裝
 
-# BitChord for PC
+到[介紹網站](https://enweilo.github.io/Au-Lait/)下載。
 
-### Aesthetic YouTube Music Client for Windows, macOS and Linux
+- **Android 手機、平板**：下載 APK 安裝
+- **Windows**：下載安裝檔
+- **網頁版**（Windows、Mac）：要先裝擴充功能，網站上有步驟
 
-<br/>
+手機和電腦版有新版時，App 會自己提示更新。
 
-[![Latest release](https://img.shields.io/github/v/release/TeamBitChord/BitChord-PC?style=for-the-badge&labelColor=0d1117)](https://github.com/TeamBitChord/BitChord-PC/releases)
-[![License](https://img.shields.io/github/license/TeamBitChord/BitChord-PC?style=for-the-badge&labelColor=0d1117)](https://github.com/TeamBitChord/BitChord-PC/blob/main/LICENSE)
-[![Downloads](https://img.shields.io/github/downloads/TeamBitChord/BitChord-PC/total?style=for-the-badge&labelColor=0d1117)](https://github.com/TeamBitChord/BitChord-PC/releases)
-[![Listening now](https://api.bitchord.kushagrasingh.in/api/stats/live/badge.svg)](https://api.bitchord.kushagrasingh.in/api/stats/live)
+## 原始碼
 
-<br/>
+| 分支 | 內容 |
+| --- | --- |
+| [`olei`](https://github.com/EnWeiLo/Au-Lait/tree/olei) | 手機、平板版 |
+| [`olei-pc`](https://github.com/EnWeiLo/Au-Lait/tree/olei-pc) | 電腦版、網頁版、擴充功能、介紹網站 |
+| [`olei-update`](https://github.com/EnWeiLo/Au-Lait/tree/olei-update)、[`olei-pc-update`](https://github.com/EnWeiLo/Au-Lait/tree/olei-pc-update) | 更新檔 |
+| `main` | BitChord 原版的程式，只換了這份說明 |
 
-[**Features**](#features) · [**Contributing**](#contributing) · [**Support**](#support) · [**Disclaimer**](#disclaimer)
+## 打包
 
-<br/>
+自己加的程式在 `app/src/aulait`、`desktop/src/aulait`、`app/zh`、`desktop/installer`、`site`。
 
-Looking for the phone, TV or watch app? It lives in **[kushagrasinghx/BitChord](https://github.com/kushagrasinghx/BitChord)**.
+```sh
+pnpm install
+node build-web.mjs                                  # 網頁版、擴充功能、介紹網站
+cd desktop && node installer/pack.mjs "更新內容"      # Windows 安裝檔，需要 makensis
+```
 
-</div>
+## 來源與授權
 
-> [!IMPORTANT]
-> BitChord is not affiliated with, endorsed by, or connected to YouTube or Google in any way. Use it at your own discretion.
+- [BitChord](https://github.com/TeamBitChord/BitChord) 和 [BitChord for PC](https://github.com/TeamBitChord/BitChord-PC)：整個 App 的基礎，GPL-3.0。原本的說明和貢獻者名單請看他們的頁面
+- [Flowrics](https://github.com/EnWeiLo/folia-controller)（流詞）：歌詞搜尋，AGPL-3.0
+- [OpenCC](https://github.com/BYVoid/OpenCC)：簡轉繁對照表，Apache-2.0
+- Noto Serif TC：字型，OFL
 
----
-
-<div align="center">
-
-<h1><a id="features"></a>Features</h1>
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-
-#### Playback
-- **Search, browse and play** anything on YouTube Music: Home, New, artists, albums, playlists and your Library.
-- **Bit-Perfect output** — lossless tracks go to your DAC unchanged, at each track's own rate and bit depth (Windows).
-- **Equal-power crossfade**, adjustable, or **Automix** — DJ-style transitions on the beat, with tempo and key analysis.
-- **Karaoke** — turn the vocals down with a slider, using the same engine as the Android app.
-- **Offline downloads** — a downloads library with embedded tags and artwork.
-- **Sleep timer**, version switching and a quality badge for Lossless, Hi-Res and Dolby.
-
-#### Connectivity & Accounts
-- **Sign in with your Google account** for your library, mixes and recommendations.
-- **Spotify integration** — play your Spotify playlists and Liked Songs.
-- **Discord Rich Presence** — track, artist, album and progress.
-- **Listen Together** — host or join a party and listen in sync with friends, on PC or phone.
-- **BitChord Connect** — find phones running BitChord on your network and hand playback between phone and computer.
-
-    </td>
-    <td width="50%" valign="top">
-
-#### Experience
-- **Apple Music-inspired design** — frosted sidebar, liquid-glass controls and artist-tinted pages.
-- **Word-synced lyrics** in a side panel or over the full-screen player, with a per-song offset.
-- **Animated artwork** and full-screen music videos.
-- **Artist signatures** and Apple TV-style artist backdrops.
-- **Light and dark themes**, dark by default.
-
-#### Desktop
-- **System tray / menu bar player** with its own popup.
-- **Windows taskbar controls** — play, pause, skip, shuffle and repeat from the thumbnail.
-- **Keyboard shortcuts** and media keys.
-- **Resumes where you left off**, and lets go of memory while minimised.
-
-    </td>
-  </tr>
-</table>
-
-</div>
-
----
-
-<div align="center">
-
-<h1><a id="contributing"></a>Contributing</h1>
-
-We welcome contributions to BitChord! Please review the [Contributing Guide](https://github.com/kushagrasinghx/BitChord/blob/main/CONTRIBUTING.md) and [Code of Conduct](https://github.com/kushagrasinghx/BitChord/blob/main/CODE_OF_CONDUCT.md) before submitting a Pull Request.
-
-### Thanks to all contributors ❤
-
-<a href="https://github.com/TeamBitChord/BitChord-PC/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=TeamBitChord/BitChord-PC" />
-</a>
-
-</div>
-
----
-
-<div align="center">
-
-<h1><a id="support"></a>Support</h1>
-
-BitChord is free and always will be — if it's earned a spot in your rotation, you can chip in here:
-
-<a href="https://ko-fi.com/kushagrasinghx" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/donate/kofi-singular-alt/cozy.svg" alt="Support me on Ko-fi" height="55"/></a>
-<a href="https://paypal.me/kuxhagrasingh" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/donate/paypal-plural/cozy.svg" alt="Support us on PayPal" height="55"/></a>
-
-<br/>
-<img src="upi_support.jpg" alt="UPI Support" width="250" />
-
-</div>
-
----
-
-<div align="center">
-
-<h1><a id="disclaimer"></a>Disclaimer & Legal Notice</h1>
-
-BitChord is an independent, community-driven third-party audio player and client. It is **not** associated with Google LLC, YouTube Music, Spotify, Discord, Apple, or any of their parent companies.
-
-* **No Media Hosting:** BitChord does not host, upload, or store copyrighted music files. It operates strictly as an interface to stream media directly from public, public-facing, or user-authenticated APIs, or to play files you have downloaded.
-* **Fair Use & API Usage:** This software is created solely for personal research, educational, and fair-use purposes. The user is entirely responsible for ensuring their usage aligns with their local copyright laws and YouTube Terms of Service.
-* **No Ad-Blocking Guarantee:** While BitChord focuses on providing a clean listening environment, it does not guarantee permanent bypasses or modifications to commercial third-party platform conditions.
-* **Copyleft:** BitChord is free software under the GPLv3. The license does not let anyone forbid others from selling or redistributing copies, but any distribution must come with the Corresponding Source under the same license.
-
-</div>
-
----
-
-<div align="center">
-
-<h1><a id="license"></a>License</h1>
-
-This project is licensed under the **GNU General Public License v3.0 (GPLv3)**. See the [LICENSE](LICENSE) file for details.
-
-</div>
+全文在 `olei` 和 `olei-pc` 分支的 `licenses` 資料夾和 [LICENSE](LICENSE)。介紹圖裡的歌名、歌詞和封面都是為了展示而自己做的。
