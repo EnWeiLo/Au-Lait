@@ -29,16 +29,18 @@ export const pageLink = 'cursor-pointer text-start hover:underline focus-visible
 interface PageLinkProps {
   href: string | null;
   resolve: () => Promise<string>;
+  /** Shown whole on hover, where it is cut short. */
+  title?: string;
   className: string;
   children: ReactNode;
 }
 
-export function PageLink({ href, resolve, className, children }: PageLinkProps) {
+export function PageLink({ href, resolve, className, title, children }: PageLinkProps) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   if (href) {
     return (
-      <PrefetchLink to={href} className={className}>
+      <PrefetchLink to={href} className={className} title={title}>
         {children}
       </PrefetchLink>
     );
@@ -46,6 +48,7 @@ export function PageLink({ href, resolve, className, children }: PageLinkProps) 
   return (
     <button
       className={className}
+      title={title}
       aria-busy={busy || undefined}
       onClick={() => {
         if (busy) return;

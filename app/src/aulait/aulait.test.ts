@@ -11,7 +11,7 @@ import { readTables, texts, toTraditional, traditionalLines } from './chinese';
 import { flowQuery, foreign, pair } from './flow';
 import { Aura, EYE_H, EYE_W, LIGHT } from './aura';
 import { Bars, LOOK_H, LOOK_W } from './bars';
-import { inVideo } from './mvTime';
+import { inVideo, unTimed } from './mvTime';
 import { keyWord } from './setter';
 import { repeats, sameTrack } from './repeats';
 
@@ -94,6 +94,9 @@ describe('music videos', () => {
     const got = inVideo(lines, [{ fromStartMs: 0, toStartMs: 12_000, durationMs: 40_000 }, { fromStartMs: 85_000, toStartMs: 70_000, durationMs: 30_000 }]);
     expect(got.map((l) => [l.text, l.timeMs])).toEqual([['一', 13_000], ['二', 32_000], ['四', 75_000]]);
     expect(got[1]!.words[0]!.startMs).toBe(32_000);
+  });
+  it('keeps the words, without their times, where the video is too far from the song', () => {
+    expect(unTimed([line(1000, '一'), line(9000, ''), line(20_000, '二', { words: [{ startMs: 20_000, endMs: 20_500, text: '二', syllables: [] }] })]).map((l) => [l.text, l.timeMs, l.words.length])).toEqual([['一', 0, 0], ['二', 0, 0]]);
   });
   it('lights each side of the page by that side of the picture, and nothing at its far edge', () => {
     const px = new Uint8ClampedArray(EYE_W * EYE_H * 4);

@@ -510,7 +510,7 @@ export function Stage() {
         >
           {film && alone ? <div className="flex min-w-0 items-baseline gap-3"><span className="au-serif truncate text-[16px] font-semibold">{title}</span><span className="truncate text-[13px] opacity-70">{artist}</span></div> : oled && alone ? <div className="min-w-0"><div className="au-serif truncate font-semibold" style={{ fontSize: caption, lineHeight: 1.36 }}>{title}</div><div className="truncate opacity-70" style={{ fontSize: caption * 0.68, lineHeight: 1.5 }}>{artist}</div></div> : (
             <div className="min-w-0 flex-1">
-              <PageLink className="au-serif block truncate text-[23px] leading-[1.4] font-semibold hover:underline" href={albumHref(album?.id ?? null)} resolve={() => albumPageFor(videoId, album, [title, artist].filter(Boolean).join(' '))}>{title}</PageLink>
+              <PageLink title={title} className="au-serif block max-w-full truncate text-[23px] leading-[1.4] font-semibold hover:underline" href={albumHref(album?.id ?? null)} resolve={() => albumPageFor(videoId, album, [title, artist].filter(Boolean).join(' '))}>{title}</PageLink>
               <div className="truncate type-[400_15px/22px] opacity-66"><Credits videoId={videoId} line={artist} artists={track?.artists ?? []} className="hover:underline" /></div>
             </div>
           )}
@@ -547,7 +547,7 @@ export function Stage() {
               <Btn glyph="lyrics" label="整頁歌詞" on={view === 'lines'} disabled={!lines} onClick={() => setView(view === 'lines' ? 'words' : 'lines')} />
               <Btn glyph="queue" label="待播清單" on={view === 'queue'} onClick={() => setView(view === 'queue' ? 'words' : 'queue')} />
               <Btn glyph="swap" label="挑選歌詞" onClick={() => setSheet('choose')} />
-              <Btn glyph="card" label="歌詞卡片" disabled={!staged} onClick={() => lines && keep(Math.max(lines.findIndex((l) => !isGap(l)), lines.findLastIndex((l) => l.timeMs <= songClock.ms && !isGap(l))))} />
+              <Btn glyph="card" label="歌詞卡片" disabled={!lines} onClick={() => lines && keep(Math.max(lines.findIndex((l) => !isGap(l)), timed ? lines.findLastIndex((l) => l.timeMs <= songClock.ms && !isGap(l)) : 0))} />
               <Btn glyph="moon" label="睡前模式" on={rest !== null} onClick={() => setSheet('sleep')} />
             </div>
           </div>

@@ -1,4 +1,4 @@
-import type { LyricLine } from '@/lyrics/model';
+import { isGap, line, type LyricLine } from '@/lyrics/model';
 import type { Segment } from '@/playback/versionSwitch';
 
 const shift = (l: LyricLine, by: number): LyricLine => ({
@@ -19,3 +19,7 @@ export function inVideo(lines: LyricLine[], segments: Segment[]): LyricLine[] {
     })
     .sort((a, b) => a.timeMs - b.timeMs);
 }
+
+/** A song's words with nothing said of when: for a video too far from the song to go by its times. Read by hand, not followed. */
+export const unTimed = (lines: LyricLine[]): LyricLine[] =>
+  lines.filter((l) => !isGap(l)).map((l) => line(0, l.text, { alignment: l.alignment, background: l.background && line(0, l.background.text) }));
