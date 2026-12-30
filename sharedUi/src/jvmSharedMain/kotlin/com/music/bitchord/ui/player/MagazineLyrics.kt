@@ -41,8 +41,8 @@ import coil3.request.SuccessResult
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.sharedui.resources.Res
-import com.music.bitchord.sharedui.resources.noto_serif_tc_light
-import com.music.bitchord.sharedui.resources.noto_serif_tc_semi
+import com.music.bitchord.sharedui.resources.au_lait_serif_light
+import com.music.bitchord.sharedui.resources.au_lait_serif_semi
 import com.music.bitchord.ui.graphics.forPixelAccess
 import com.music.bitchord.ui.graphics.toImageBitmap
 import com.music.bitchord.ui.theme.Ink
@@ -87,8 +87,8 @@ internal fun MagazineLyrics(
     val chorus = remember(lines) { MagazineSetter.chorusOf(lines) }
     val index by remember(lines, clock) { derivedStateOf { lines.indexOfLast { it.timeMs <= clock.longValue } } }
     val serif = FontFamily(
-        Font(Res.font.noto_serif_tc_light, FontWeight.Light),
-        Font(Res.font.noto_serif_tc_semi, FontWeight.SemiBold),
+        Font(Res.font.au_lait_serif_light, FontWeight.Light),
+        Font(Res.font.au_lait_serif_semi, FontWeight.SemiBold),
     )
     val measurer = rememberTextMeasurer(cacheSize = 96)
     val density = LocalDensity.current

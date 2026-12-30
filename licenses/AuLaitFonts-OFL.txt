@@ -1,4 +1,14 @@
-Copyright 2012 Google Inc. All Rights Reserved.
+Au Lait Serif and Au Lait Sans are put together from the fonts below (fonts/build.py on the olei-pc branch).
+
+(c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+(c) 2017-2024 Adobe (http://www.adobe.com/).
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/hebrew)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/thai)
+Copyright 2024 The Noto Project Authors (https://github.com/notofonts/hebrew)
+© 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name ‘Source’.
+© 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’
 
 This Font Software is licensed under the SIL Open Font License,
 Version 1.1.

@@ -105,7 +105,6 @@ class LockScreenActivity : ComponentActivity() {
         }
 
         setContent {
-            val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
             val enabled by AppSettings.lockScreenPlayer.collectAsStateWithLifecycle()
             val keepAwake by AppSettings.lockScreenKeepAwake.collectAsStateWithLifecycle()
             val quickActions by AppSettings.lockScreenQuickActions.collectAsStateWithLifecycle()
@@ -115,7 +114,7 @@ class LockScreenActivity : ComponentActivity() {
                 onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
             }
             BackHandler { dismissToSystemLockScreen() }
-            BitChordTheme(darkTheme = true, font = appFont) {
+            BitChordTheme(darkTheme = true) {
                 LockScreenPlayer(
                     unlockCancels = unlockCancels,
                     onUnlock = ::requestUnlock,

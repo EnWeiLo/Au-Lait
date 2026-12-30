@@ -312,12 +312,8 @@ private fun CoverWall(year: ReplayYear, start: Long, modifier: Modifier) {
     }
 }
 
-/**
- * SF Pro's Heavy cut, for the year alone. The app's own family stops at Bold
- * (its W900 falls back to that), which is too light for the one word the
- * story opens on.
- */
-private val YearDigits = FontFamily(Font(R.font.sf_pro_display_heavy, FontWeight.W900))
+/** The year alone, in the heaviest cut there is. */
+private val YearDigits = FontFamily(Font(R.font.au_lait_sans_semi, FontWeight.W900))
 
 private val WALL_COVER = 96.dp
 private val WALL_GAP = 10.dp

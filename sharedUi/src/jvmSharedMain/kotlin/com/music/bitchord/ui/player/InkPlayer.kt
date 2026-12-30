@@ -666,8 +666,8 @@ private val DRIFT = listOf(0f to 0f, 2f to 1.5f, -1.5f to 2.5f, -2.5f to -1f, 1f
 
 @Composable
 fun inkSerif(): FontFamily = FontFamily(
-    Font(Res.font.noto_serif_tc_light, FontWeight.Light),
-    Font(Res.font.noto_serif_tc_semi, FontWeight.SemiBold),
+    Font(Res.font.au_lait_serif_light, FontWeight.Light),
+    Font(Res.font.au_lait_serif_semi, FontWeight.SemiBold),
 )
 
 /**

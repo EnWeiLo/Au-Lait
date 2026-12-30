@@ -1475,12 +1475,6 @@
     <string name="download_addon_needs_lossless_output">%1$s 僅在連接有線、USB 或 LDAC 等級耳機時提供音樂。在連接此類耳機前，下載會略過它，因此你的歌曲將從其他來源儲存。</string>
     <string name="show_listen_together_button">顯示「一起聽」按鈕</string>
     <string name="show_listen_together_button_subtitle">關閉後，播放器在歌詞和待播清單之間只顯示音訊輸出按鈕</string>
-    <string name="font">字型</string>
-    <string name="font_default">預設</string>
-    <string name="font_legacy">舊版</string>
-    <string name="font_default_subtitle">SF Pro Display</string>
-    <string name="font_legacy_subtitle">SF Pro Display · 比較粗</string>
-    <string name="font_footer">歌名、標題和歌詞用的是思源宋體，不受這裡影響。</string>
     <string name="bit_perfect_output">位元完美輸出</string>
     <string name="bit_perfect_bypassed_footer">位元完美輸出啟用中，變暗的設定暫時不會作用。</string>
     <string name="bit_perfect_sheet_warning">聲音原封不動送到 DAC。均衡器、音量一致、淡入淡出、Automix、播放速度和 Au Lait 的音量都不會作用。</string>
@@ -1769,7 +1763,7 @@
     <string name="set_other">其他</string>
     <string name="set_playback_hint">音質、Automix、均衡器</string>
     <string name="set_look">畫面</string>
-    <string name="set_look_hint">播放頁、字型、鎖定畫面</string>
+    <string name="set_look_hint">播放頁、鎖定畫面</string>
     <string name="set_lyrics">歌詞</string>
     <string name="set_lyrics_hint">來源、翻譯、Canvas</string>
     <string name="set_storage">下載與空間</string>
@@ -1786,5 +1780,5 @@
     <string name="about_bitchord_subtitle">原作 Kushagra Singh 與貢獻者，GPL-3.0。一起聽也用他們的伺服器</string>
     <string name="about_flowrics_subtitle">歌詞來源，AGPL-3.0</string>
     <string name="about_opencc_subtitle">簡體轉繁體，Apache-2.0</string>
-    <string name="about_noto_subtitle">思源宋體，SIL OFL</string>
+    <string name="about_noto_subtitle">思源宋體、思源黑體，SIL OFL</string>
 </resources>

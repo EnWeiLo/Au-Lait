@@ -363,12 +363,6 @@
     <string name="show_listen_together_button">Show Listen Together button</string>
     <string name="show_listen_together_button_subtitle">Off, the player shows only the audio output button between lyrics and the queue</string>
     <string name="theme">Theme</string>
-    <string name="font">Font</string>
-    <string name="font_default">Default</string>
-    <string name="font_legacy">Legacy</string>
-    <string name="font_default_subtitle">SF Pro Display · Apple Music weights</string>
-    <string name="font_legacy_subtitle">SF Pro Display · Original heavy weights</string>
-    <string name="font_footer">Legacy brings back the heavier, tighter type the app used before it was matched to Apple Music.</string>
     <string name="reduce_animation">Reduce animation</string>
     <string name="reduce_animation_subtitle">Freezes the main player\'s gradient instead of drifting</string>
     <string name="reduce_dynamic_blur">Reduce dynamic blur</string>
@@ -1657,7 +1651,7 @@
     <string name="set_other">Other</string>
     <string name="set_playback_hint">Quality, Automix, equalizer</string>
     <string name="set_look">Look</string>
-    <string name="set_look_hint">Player, font, lock screen</string>
+    <string name="set_look_hint">Player, lock screen</string>
     <string name="set_lyrics">Lyrics</string>
     <string name="set_lyrics_hint">Sources, translation, Canvas</string>
     <string name="set_storage">Downloads and storage</string>
@@ -1674,5 +1668,5 @@
     <string name="about_bitchord_subtitle">by Kushagra Singh and contributors, GPL-3.0. Listen Together runs on their server</string>
     <string name="about_flowrics_subtitle">Lyric sources, AGPL-3.0</string>
     <string name="about_opencc_subtitle">Simplified to Traditional Chinese, Apache-2.0</string>
-    <string name="about_noto_subtitle">The serif, SIL OFL</string>
+    <string name="about_noto_subtitle">The serif and the sans, SIL OFL</string>
 </resources>
