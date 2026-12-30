@@ -44,3 +44,26 @@ export function verse(lines: string[], w: number, h: number, width: (text: strin
   for (let px = 30; px >= 12; px--) { const set = at(px); if (set.tall <= h) return set; }
   return at(12);
 }
+
+/** The most lines a card holds. */
+export const CARD_LINES = 4;
+
+/**
+ * What a touch on line [on] of the song makes of the [count] lines from [at]:
+ * the first touch takes that line alone, the next one near it all the way
+ * there. At an end of what is taken it lets go of that line; further off it
+ * starts again.
+ */
+export function cardPick(lines: LyricLine[], at: number, count: number, on: number, fresh: boolean): { at: number; count: number } {
+  const sung = lines.flatMap((l, i) => (isGap(l) || !l.text.trim() ? [] : [i]));
+  const t = sung.indexOf(on);
+  const a = sung.findIndex((i) => i >= at);
+  if (t < 0) return { at, count };
+  const b = Math.min(sung.length, a + count) - 1;
+  const take = (from: number, to: number) => ({ at: sung[from]!, count: to - from + 1 });
+  if (fresh || a < 0) return take(t, t);
+  if (t >= a && t <= b) return a === b ? take(a, b) : t === a ? take(a + 1, b) : t === b ? take(a, b - 1) : take(t, t);
+  const [from, to] = [Math.min(a, t), Math.max(b, t)];
+  const near = a === b || to - from === b - a + 1;
+  return near && to - from < CARD_LINES ? take(from, to) : take(t, t);
+}

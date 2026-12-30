@@ -3,11 +3,11 @@ import type { Track } from '@/data/music/types';
 import { openSpotifySignIn, spotifyAsks, useSpotifyAuth } from '@/extension/useSpotifyAuth';
 import { animatedCovers } from '@/playback/animatedArtDownload';
 import { highestArtwork } from '@/lib/artwork';
-import type { LyricLine } from '@/lyrics/model';
+import { isGap, type LyricLine } from '@/lyrics/model';
 import { toast } from '@/state/toast';
 import { computer, PLACE } from './computer';
 import { Btn } from './Btn';
-import { cardLines, cardStep, fadeOf, verse, type Shape } from './cardWords';
+import { cardLines, cardPick, cardStep, fadeOf, verse, type Shape } from './cardWords';
 import { covering, film } from './film';
 import { loadFaces, PAPER } from './Magazine';
 import { ASCENT, cardPage, hash, SERIF } from './setter';
@@ -218,6 +218,41 @@ function Choices<T extends string>({ of, picked, onPick, label }: { of: [T, stri
   );
 }
 
+/** All of the song to choose from; what is chosen is lit, with a rule down its side. */
+function Song({ lines, from, to, onPick }: { lines: LyricLine[]; from: number; to: number; onPick: (i: number) => void }) {
+  const list = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  useEffect(() => {
+    const el = list.current;
+    const row = el?.querySelector<HTMLElement>(`[data-line="${from}"]`);
+    if (!el || !row) return;
+    // Brought into sight if it isn't, and left alone if it is.
+    const top = row.offsetTop - el.scrollTop;
+    if (first.current || top < el.clientHeight * 0.12 || top > el.clientHeight * 0.8) el.scrollTo({ top: row.offsetTop - el.clientHeight * 0.38, behavior: first.current ? 'instant' : 'smooth' });
+    first.current = false;
+  }, [from]);
+  return (
+    <div ref={list} className="au-song au-serif" role="group" aria-label="選歌詞">
+      {lines.map((l, i) => (isGap(l) || !l.text.trim() ? null : (
+        <button key={i} type="button" data-line={i} aria-pressed={i >= from && i <= to} onClick={() => onPick(i)}>{l.text}</button>
+      )))}
+    </div>
+  );
+}
+
+const ROOMY = '(min-width: 900px)';
+/** Whether there is room for the song beside the card. */
+function useRoomy(): boolean {
+  const [roomy, setRoomy] = useState(() => matchMedia(ROOMY).matches);
+  useEffect(() => {
+    const m = matchMedia(ROOMY);
+    const on = () => setRoomy(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return roomy;
+}
+
 export function LyricCard({ card, onClose }: { card: CardOf; onClose: () => void }) {
   // The card at its full size is never on the page; what is shown is drawn again as small as it stands.
   const [whole] = useState(() => document.createElement('canvas'));
@@ -229,6 +264,17 @@ export function LyricCard({ card, onClose }: { card: CardOf; onClose: () => void
   useEffect(() => { try { localStorage.setItem(KEPT, JSON.stringify({ shape, paper, signed })); } catch { /* only a convenience */ } }, [shape, paper, signed]);
   const [at, setAt] = useState(card.index);
   const [count, setCount] = useState(1);
+  const roomy = useRoomy();
+  const [open, setOpen] = useState(false);
+  // Until a line has been touched, what is taken is only where the song happened to be.
+  const fresh = useRef(true);
+  const pick = (on: number) => {
+    const next = cardPick(card.lines, at, count, on, fresh.current);
+    fresh.current = false;
+    setAt(next.at);
+    setCount(next.count);
+  };
+  const go = (to: number | null) => { if (to !== null) { fresh.current = true; setAt(to); } };
   const [art, setArt] = useState<{ image: HTMLImageElement | null; tone: Tone } | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<number | null>(null);
@@ -310,18 +356,25 @@ export function LyricCard({ card, onClose }: { card: CardOf; onClose: () => void
   };
   const [before, after] = [cardStep(card.lines, at, -1), cardStep(card.lines, at, 1)];
   const has = !!clips && (!!clips.canvas || !!clips.apple);
+  const last = card.lines.indexOf(words.lines.at(-1)!);
+  const song = <Song lines={card.lines} from={at} to={last} onPick={pick} />;
   return (
     <div className="au-over" onClick={onClose} role="dialog" aria-label="歌詞卡片">
+      <div className="flex h-full max-h-full items-center justify-center gap-4">
       <div className="flex max-h-full flex-col items-center gap-3 p-6" onClick={(e) => e.stopPropagation()}>
-        <div className="relative overflow-hidden rounded-[10px] bg-black ring-1 ring-(--au-paper)/20" style={{ aspectRatio: `${w} / ${h}`, width: `min(82vw, ${((58 * w) / h).toFixed(2)}vh)` }}>
+        <div className="relative overflow-hidden rounded-[10px] bg-black ring-1 ring-(--au-paper)/20" style={{ aspectRatio: `${w} / ${h}`, width: `min(${roomy ? '100vw - 420px' : '82vw'}, ${((58 * w) / h).toFixed(2)}vh)` }}>
           {moving && <video ref={clip} src={moving.url} autoPlay loop muted playsInline className="absolute inset-x-0 top-0 w-full object-cover" style={{ height: `${deep * 100}%` }} />}
           <canvas ref={view} className="absolute inset-0 h-full w-full" />
         </div>
         <fieldset disabled={busy} className="m-0 flex min-w-0 flex-col items-center gap-1 border-0 p-0">
           <div className="flex items-center">
-            <Btn glyph="previous" label="上一句" size={18} disabled={before === null} onClick={() => before !== null && setAt(before)} />
-            <Choices label="句數" of={COUNTS.map((n) => [String(n), `${n} 句`])} picked={String(count)} onPick={(n) => setCount(Number(n))} />
-            <Btn glyph="next" label="下一句" size={18} disabled={after === null} onClick={() => after !== null && setAt(after)} />
+            <Btn glyph="previous" label="上一句" size={18} disabled={before === null} onClick={() => go(before)} />
+            {roomy ? <Choices label="句數" of={COUNTS.map((n) => [String(n), `${n} 句`])} picked={String(words.lines.length)} onPick={(n) => setCount(Number(n))} /> : (
+              <button type="button" className="au-chosen au-serif" aria-expanded={open} onClick={() => { fresh.current = true; setOpen(true); }}>
+                <span>{words.lines[0]?.text}</span><small>{words.lines.length > 1 ? `等 ${words.lines.length} 句` : '選歌詞'}</small>
+              </button>
+            )}
+            <Btn glyph="next" label="下一句" size={18} disabled={after === null} onClick={() => go(after)} />
           </div>
           <div className="flex flex-wrap justify-center gap-x-8">
             <Choices label="形狀" of={[['desk', '電腦桌布'], ['phone', '手機桌布'], ['story', '限時動態'], ['square', '方形']]} picked={shape} onPick={setShape} />
@@ -355,6 +408,14 @@ export function LyricCard({ card, onClose }: { card: CardOf; onClose: () => void
           <button type="button" className="au-act opacity-60" onClick={onClose}>{done !== null ? '取消' : '關閉'}</button>
         </div>
       </div>
+      {roomy && <div className="h-[min(78vh,760px)] w-[320px] shrink-0" inert={busy} onClick={(e) => e.stopPropagation()}>{song}</div>}
+      </div>
+      {open && !roomy && (
+        <div className="absolute inset-0 flex flex-col items-center bg-black px-6 pt-4 pb-5" role="dialog" aria-label="選歌詞" onClick={(e) => e.stopPropagation()}>
+          <div className="min-h-0 w-full max-w-[560px] flex-1">{song}</div>
+          <div className="flex w-full max-w-[560px] items-center justify-between"><span className="text-[13px] opacity-45">最多連續 4 句</span><button type="button" className="au-act" onClick={() => setOpen(false)}>好</button></div>
+        </div>
+      )}
     </div>
   );
 }

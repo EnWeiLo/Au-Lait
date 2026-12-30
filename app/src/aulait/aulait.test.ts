@@ -1,3 +1,5 @@
+import { cardPick } from '@/aulait/cardWords';
+import { line as sungLine } from '@/lyrics/model';
 import { spotifyAsks } from '@/extension/useSpotifyAuth';
 import { cardLines, cardStep, fadeOf, verse } from './cardWords';
 import { covering, filmLength } from './film';
@@ -194,5 +196,26 @@ describe('the Spotify sign-in on a card', () => {
     expect(spotifyAsks(auth({ connected: false }))).toBe(null);
     expect(spotifyAsks(auth({ signedIn: true }))).toBe(null);
     expect(spotifyAsks({ state: 'unavailable' })).toBe(null);
+  });
+});
+
+describe('choosing lines for a card', () => {
+  const song = ['one', '', 'two', 'three', 'four', 'five', 'six', 'seven'].map((t, i) => sungLine(i * 1000, t));
+  const pick = (at: number, count: number, on: number, fresh = false) => { const p = cardPick(song, at, count, on, fresh); return [p.at, p.count]; };
+  it('takes one line, then all the way to the next one touched', () => {
+    expect(pick(0, 1, 4, true)).toEqual([4, 1]);
+    expect(pick(3, 1, 6)).toEqual([3, 4]);
+    expect(pick(4, 1, 0)).toEqual([0, 4]);
+    expect(pick(3, 1, 7)).toEqual([7, 1]);
+  });
+  it('grows by a neighbour, lets go of an end, and starts again elsewhere', () => {
+    expect(pick(3, 2, 5)).toEqual([3, 3]);
+    expect(pick(3, 2, 6)).toEqual([6, 1]);
+    expect(pick(3, 4, 7)).toEqual([7, 1]);
+    expect(pick(3, 3, 3)).toEqual([4, 2]);
+    expect(pick(3, 3, 5)).toEqual([3, 2]);
+    expect(pick(3, 3, 4)).toEqual([4, 1]);
+    expect(pick(3, 1, 3)).toEqual([3, 1]);
+    expect(pick(3, 1, 1)).toEqual([3, 1]);
   });
 });

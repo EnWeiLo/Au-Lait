@@ -322,7 +322,8 @@ export class Setter {
     };
   }
 
-  private advance = (u: Slug, px: number) => (isCjk(u.text[0]!) ? px * 1.02 * u.text.length : this.width(u, px, false)) + (u.space ? px * 0.26 : 0);
+  /** Small type set heavier takes more room, too. */
+  private advance = (u: Slug, px: number) => (isCjk(u.text[0]!) ? px * 1.02 * u.text.length : this.width(u, px, !!this.p.firm && px === this.small)) + (u.space ? px * 0.26 : 0);
   private widthOf = (units: Slug[], px: number) => Math.max(0.01, sum(units.map((u) => this.advance(u, px))));
 
   private rows(units: Slug[], px: number, room: number): Slug[][] {
