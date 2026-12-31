@@ -14,6 +14,8 @@ export type VideoQuality = 'auto' | number;
 export type VideoSurfaceMode = 'mini' | 'full';
 
 interface VideoState {
+  /** Whether pictures are to be shown at all: songs are heard without one. */
+  wanted: boolean;
   /** The track whose picture is loaded, once its first frame is ready to show. */
   videoId: string | null;
   /** Width over height, e.g. 16/9. */
@@ -39,6 +41,7 @@ function storedQuality(): VideoQuality {
 }
 
 export const useVideo = create<VideoState>()(() => ({
+  wanted: false,
   videoId: null,
   aspect: 16 / 9,
   surfaces: 0,

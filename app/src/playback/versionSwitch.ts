@@ -201,6 +201,18 @@ export async function versionsOf(track: Track): Promise<VersionInfo> {
   return info;
 }
 
+/** What a search came up with has to be the artist's own; a fan's upload is no video to be shown unasked. */
+export function suits(song: Track, video: Track): boolean {
+  const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const by = plain(video.artists.map((a) => a.name).join(' '));
+  return song.artists.map((a) => plain(a.name)).some((name) => !!name && !!by && (by.includes(name) || name.includes(by)));
+}
+
+/** The video each song stands in for, where it was the video that was picked. */
+const origin = new Map<string, Track>();
+export const pickedAsVideo = (songId: string) => origin.has(songId);
+export const cameFrom = (songId: string, video: Track) => void origin.set(songId, video);
+
 const artistLine = (track: Track) => track.artists.map((a) => a.name).join(', ');
 
 /**
@@ -210,6 +222,8 @@ const artistLine = (track: Track) => track.artists.map((a) => a.name).join(', ')
  */
 export async function otherVersionOf(track: Track): Promise<{ track: Track; isVideo: boolean; map: VersionTimeMap | null } | null> {
   const info = await versionsOf(track);
+  const from = info.isVideo ? undefined : origin.get(track.videoId);
+  if (from && from.videoId !== info.official?.track.videoId) return { track: { ...from, video: true }, isVideo: true, map: null };
   // The other cut carries its shape, so the queue and Up Next draw it as what it is.
   if (info.official) {
     return { track: { ...info.official.track, video: !info.isVideo }, isVideo: !info.isVideo, map: info.official.map };
@@ -248,11 +262,11 @@ export async function otherVersionOf(track: Track): Promise<{ track: Track; isVi
  */
 export async function videoOf(track: Track): Promise<Track | null> {
   const info = await versionsOf(track);
-  if (info.isVideo) return null;
+  if (info.isVideo) return { ...track, video: true };
   if (info.official) return { ...info.official.track, video: true };
   if (ytAuthSnapshot().signedIn) return null;
   const other = await otherVersionOf(track);
-  return other?.isVideo ? other.track : null;
+  return other?.isVideo && suits(track, other.track) ? other.track : null;
 }
 
 // ── State the menu reads ─────────────────────────────────────────────────────────────

@@ -31,6 +31,8 @@ import { getExclusiveFallbackReason } from '@/playback/exclusiveTransport';
 import { toast } from '@/state/toast';
 import { equalPowerCrossfade } from '@/playback/equalPowerFade';
 import { hasLocalDownload } from '@/playback/downloadedStore';
+import { nextShown, noVideoOf, passedBy, takeUp, useApart } from '@/aulait/apart';
+import { useVideo } from '@/state/video';
 import { useKaraoke } from '@/playback/karaoke/store';
 import { trackLog } from '@/playback/trackLog';
 import type { LoadedTrack, SourceMergeResult, StreamStats, TrackMeta, YouTubeEngine } from '@/playback/youtube/engine';
@@ -39,7 +41,7 @@ import { audioState, trace } from '@/playback/automix/engine/trace';
 
 export interface NowPlaying {
   videoId: string;
-  /** Original videoIds before Prefer Music Only / Convert to Audio/Video swapped the entry's cut. */
+  /** Original videoIds before Songs only / Convert to Audio/Video swapped the entry's cut. */
   aliasVideoIds?: string[];
   title: string;
   artist: string;
@@ -91,7 +93,6 @@ interface Settings {
   /** Stats for nerds: the stream's codec, bitrate and sample rate, and what Automix is doing, under the artist. */
   showNerdStats: boolean;
   /** Play a music video as its catalogue song (the phone's "Prefer music-only version"). */
-  preferMusicOnly: boolean;
   /** Asked for a video once: every song after it plays as its video too, where it has one. */
   mvMode: boolean;
   /** Sync the last played song across Desktop and Mobile signed in with the same YouTube account. */
@@ -158,7 +159,6 @@ interface PlayerState extends Settings {
   setAutomix: (on: boolean) => void;
   setAutomixBars: (bars: number) => void;
   setShowNerdStats: (on: boolean) => void;
-  setPreferMusicOnly: (on: boolean) => void;
   setMvMode: (on: boolean) => void;
   setSyncSong: (on: boolean) => void;
 }
@@ -176,25 +176,24 @@ const DEFAULT_SETTINGS: Settings = {
   automix: false,
   automixBars: 16,
   showNerdStats: false,
-  preferMusicOnly: false,
   mvMode: false,
   syncSong: true,
 };
 
 function loadSettings(): Settings {
   try {
-    return { ...DEFAULT_SETTINGS, ...(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as Partial<Settings>) };
+    return { ...DEFAULT_SETTINGS, ...(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as Partial<Settings>), mvMode: false };
   } catch {
     return DEFAULT_SETTINGS;
   }
 }
 
 function saveSettings(state: Settings) {
-  const { shuffle, repeat, autoplay, volume, muted, crossfadeSec, automix, automixBars, showNerdStats, preferMusicOnly, mvMode, syncSong } =
+  const { shuffle, repeat, autoplay, volume, muted, crossfadeSec, automix, automixBars, showNerdStats, syncSong } =
     state;
   localStorage.setItem(
     SETTINGS_KEY,
-    JSON.stringify({ shuffle, repeat, autoplay, volume, muted, crossfadeSec, automix, automixBars, showNerdStats, preferMusicOnly, mvMode, syncSong }),
+    JSON.stringify({ shuffle, repeat, autoplay, volume, muted, crossfadeSec, automix, automixBars, showNerdStats, syncSong }),
   );
 }
 
@@ -519,7 +518,7 @@ function ensureAutomix(): Promise<AutomixGraph | null> {
           const plan = planNext(true);
           if (plan?.kind !== 'index') return null;
           const entry = plan.queue[plan.index]!;
-          // Prefer Music Only: a blend plans against the song, never the video.
+          // Songs only: a blend plans against the song, never the video.
           if (owedCut(entry.track)) {
             void convertCut(plan.index);
             return null;
@@ -737,7 +736,7 @@ function hintOf(track: Track, aliasVideoIds?: string[]): NowPlaying {
   };
 }
 
-// ---- Prefer Music Only --------------------------------------------------------------
+// ---- Songs only --------------------------------------------------------------
 //
 // The phone's MusicOnlyPlayback: a music video plays as its catalogue song, and
 // never starts as the video first. A row's watch-queue entry pairs the two cuts,
@@ -753,8 +752,7 @@ const musicOnlyPending = new Map<string, Promise<void>>();
 
 /** Off in a party, where everyone hears the one cut. */
 function musicOnlyActive(): boolean {
-  const { preferMusicOnly, mvMode } = usePlayer.getState();
-  return preferMusicOnly && !mvMode && !partyHooks?.inParty();
+  return !usePlayer.getState().mvMode && !partyHooks?.inParty();
 }
 
 /** The catalogue cut of [videoId], through the same cached lookup the player menu uses. */
@@ -777,16 +775,10 @@ function musicOnlyCut(videoId: string): Promise<Track | null> {
  * does not ask again on every tick.
  */
 function convertMusicOnly(at: number): Promise<void> {
-  if (!musicOnlyActive()) {
-    console.warn('[music-only] inactive (setting off or in party)');
-    return Promise.resolve();
-  }
+  if (!musicOnlyActive()) return Promise.resolve();
   const entry = usePlayer.getState().queue[at];
   if (!entry) return Promise.resolve();
-  if (musicOnlyAnswered.has(entry.track.videoId)) {
-    console.warn('[music-only] already answered', entry.track.videoId);
-    return Promise.resolve();
-  }
+  if (musicOnlyAnswered.has(entry.track.videoId)) return Promise.resolve();
   const videoId = entry.track.videoId;
   const running = musicOnlyPending.get(videoId);
   if (running) return running;
@@ -795,7 +787,6 @@ function convertMusicOnly(at: number): Promise<void> {
       const cut = await musicOnlyCut(videoId);
       if (!cut || cut.videoId === videoId) {
         musicOnlyAnswered.add(videoId);
-        console.warn('[music-only] no audio version for', videoId);
         return;
       }
       if (!musicOnlyActive()) return;
@@ -821,10 +812,12 @@ function convertMusicOnly(at: number): Promise<void> {
         video: cut.video,
       };
       const aliases = [...new Set([...(now.aliasVideoIds ?? []), videoId])];
+      // Asked for its pictures, it goes back to the very video that was picked.
+      const video = now.track;
+      void import('@/playback/versionSwitch').then((m) => m.cameFrom(cut.videoId, video));
       usePlayer.setState({ queue: current.queue.map((e, i) => (i === at ? { ...now, track, aliasVideoIds: aliases } : e)) });
       musicOnlyAnswered.add(videoId);
       musicOnlyAnswered.add(cut.videoId);
-      console.warn('[music-only] converted', videoId, '->', cut.videoId, cut.title);
       trackLog.i(`music only: '${now.track.title}' plays as its catalogue song`, cut.videoId);
     } finally {
       musicOnlyPending.delete(videoId);
@@ -857,14 +850,21 @@ function convertToMv(at: number): Promise<void> {
   const run = (async () => {
     try {
       const { videoOf } = await import('@/playback/versionSwitch');
+      // No answer is not the answer "none": such a song is played, rather than passed by.
       const video = await Promise.race([
-        videoOf(song).catch(() => null),
-        new Promise<null>((resolve) => setTimeout(() => resolve(null), MV_TIMEOUT_MS)),
+        videoOf(song).catch(() => undefined),
+        new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), MV_TIMEOUT_MS)),
       ]);
       if (!mvActive()) return;
       mvAnswered.add(song.videoId);
-      if (!video || video.videoId === song.videoId) return;
+      if (video === null) noVideoOf(song.videoId);
+      if (!video) return;
       mvAnswered.add(video.videoId);
+      if (video.videoId === song.videoId) {
+        // It was a video all along, only not said to be.
+        usePlayer.setState((s) => ({ queue: s.queue.map((e) => (e.track.videoId === song.videoId ? { ...e, track: { ...e.track, video: true } } : e)) }));
+        return;
+      }
       usePlayer.setState((s) => ({
         queue: s.queue.map((e) =>
           e.entryId === entry.entryId && e.track.videoId === song.videoId
@@ -891,8 +891,10 @@ function undoMv(): void {
 /** Whether [track] is still owed its other cut before it is loaded: its song, or in MV mode its video. */
 function owedCut(track: Track): boolean {
   const id = track.videoId;
-  if (id.startsWith('disk:') || id.startsWith('src:') || hasLocalDownload(id)) return false;
-  if (mvActive()) return !track.video && !mvAnswered.has(id);
+  if (id.startsWith('disk:') || id.startsWith('src:')) return false;
+  if (mvActive()) return !track.video && !mvAnswered.has(id) && extensionReady();
+  // Said to be a song, or on an album: nothing to ask.
+  if (hasLocalDownload(id) || track.video === false || track.album) return false;
   return musicOnlyActive() && !musicOnlyAnswered.has(id);
 }
 
@@ -902,9 +904,42 @@ function convertCut(at: number): Promise<void> {
 
 /** Converts the row after the playing one, so a crossfade or blend starts the right cut. */
 function convertNextCut(): void {
+  if (mvActive()) return void findNextVideo();
   const { index, queue } = usePlayer.getState();
   const next = queue[index + 1];
   if (index >= 0 && next && owedCut(next.track)) void convertCut(index + 1);
+}
+
+/** Rows passed by on the way to the playing one, to be taken up again when the pictures are off. */
+const passed = new Set<string>();
+
+/** Whether what is loaded has a picture to show; taken to have one where that can't be told. */
+const hasPicture = (engine: YouTubeEngine): Promise<boolean> => engine.videoStream(null, 144).then((s) => !!s, () => true);
+
+let findingVideo: Promise<void> | null = null;
+/**
+ * Asks ahead, one row after another, until the next one with a video is known.
+ * Where the queue has none left, AutoPlay is asked for some.
+ */
+function findNextVideo(): Promise<void> {
+  findingVideo ??= (async () => {
+    let asked = 0;
+    while (mvActive()) {
+      const plan = planNext(false);
+      if (plan?.kind === 'index') {
+        const row = plan.queue[plan.index]!;
+        if (!owedCut(row.track)) return;
+        const at = usePlayer.getState().queue.findIndex((e) => e.entryId === row.entryId);
+        await convertToMv(at);
+        continue;
+      }
+      if (asked++ >= 2 || !usePlayer.getState().autoplay) return;
+      const { length } = usePlayer.getState().queue;
+      await refillAutoplay(true, true);
+      if (usePlayer.getState().queue.length === length) return;
+    }
+  })().finally(() => { findingVideo = null; });
+  return findingVideo;
 }
 
 // ---- Listen Together's two doors (playback/PartySync.kt) ----------------------------
@@ -1241,7 +1276,8 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     const { index, queue, repeat } = get();
     const sec = getPlayhead()?.sec ?? getAudio()?.currentTime ?? 0;
     if (sec > BACK_RESTARTS_AFTER_SEC) return get().seek(0);
-    if (index > 0) void startAt(index - 1);
+    const before = mvActive() ? nextShown(queue, index - 1, useApart.getState().without, -1) : index - 1;
+    if (before >= 0) void startAt(before);
     else if (repeat === 'all' && queue.length > 1) void startAt(queue.length - 1);
     else return get().seek(0);
     intent();
@@ -1440,33 +1476,19 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
   setMvMode(mvMode) {
     if (get().mvMode === mvMode) return;
     set({ mvMode });
-    saveSettings(get());
     mvAnswered.clear();
+    useApart.setState({ on: mvMode, without: new Set() });
     cancelNextPrefetch(true);
     if (mvMode) convertNextCut();
-    else undoMv();
+    else {
+      undoMv();
+      leaveVideosBehind();
+      set(takeUp(get().queue, get().index, passed));
+      convertNextCut();
+    }
+    passed.clear();
+    followVideo();
     syncNextPrefetch();
-  },
-
-  setPreferMusicOnly(preferMusicOnly) {
-    if (preferMusicOnly) get().setMvMode(false);
-    set({ preferMusicOnly });
-    saveSettings(get());
-    if (!preferMusicOnly) return;
-    const { index, status } = get();
-    if (index < 0) return;
-    // A video already playing is swapped for its song, at the same position.
-    const audio = getAudio();
-    const swapping = !!audio && (status === 'playing' || status === 'paused' || status === 'buffering' || status === 'error');
-    const startSec = audio?.currentTime ?? 0;
-    const autoplay = status !== 'paused';
-    const before = get().queue[index]?.track.videoId;
-    void convertMusicOnly(index).then(() => {
-      const state = get();
-      if (!swapping || state.index !== index || state.queue[index]?.track.videoId === before) return;
-      void startAt(index, { startSec, autoplay });
-    });
-    void convertMusicOnly(index + 1);
   },
 }));
 
@@ -1503,7 +1525,7 @@ function insertUser(tracks: Track[], source: QueueSource | null, isNext: boolean
 /** Loads queue[at] into the deck in front and plays it. `auto` marks a move the player made on its own. */
 async function startAt(
   at: number,
-  { startSec = 0, auto = false, autoplay = true, preserveDisplay = false } = {},
+  { startSec = 0, auto = false, autoplay = true, preserveDisplay = false, moved = false } = {},
 ): Promise<void> {
   if (remote()) return;
   const state = usePlayer.getState();
@@ -1541,7 +1563,7 @@ async function startAt(
     if (extensionReady()) {
       void decksReady.then((all) => all[0]?.engine.warm()).catch(() => {});
     }
-    // Prefer Music Only: downloaded tracks play directly from disk without remote swaps.
+    // Songs only: downloaded tracks play directly from disk without remote swaps.
     if (owedCut(entry.track)) {
       await convertCut(at);
       if (token !== loadToken || remote()) return;
@@ -1564,6 +1586,14 @@ async function startAt(
       if (remote()) void deck.engine.stop().catch(() => {});
       return;
     }
+    // An upload with nothing to see is a song by another name: on to the next, unless it was picked.
+    if (moved && mvActive() && entry.tier !== 'user' && !(await hasPicture(deck.engine))) {
+      if (token !== loadToken) return;
+      noVideoOf(entry.track.videoId);
+      void advance(false, autoplay);
+      return;
+    }
+    if (token !== loadToken) return;
     applyTrack(track, entry.track);
     if (deck.engine.isExclusiveActive()) usePlayer.setState({ status: autoplay ? 'playing' : 'paused' });
     else if (!autoplay) usePlayer.setState({ status: 'paused' });
@@ -1599,19 +1629,28 @@ type NextPlan = { kind: 'repeat-one' } | { kind: 'index'; queue: QueueEntry[]; i
 function planNext(auto: boolean): NextPlan | null {
   const { queue, index, repeat } = usePlayer.getState();
   if (auto && repeat === 'one') return { kind: 'repeat-one' };
-  if (index + 1 < queue.length) return { kind: 'index', queue, index: index + 1 };
+  const without = mvActive() ? useApart.getState().without : null;
+  const next = without ? nextShown(queue, index + 1, without) : index + 1 < queue.length ? index + 1 : -1;
+  if (next >= 0) return { kind: 'index', queue, index: next };
   if (repeat !== 'off' && queue.length) {
     // Round again: the hand-queued tracks have had their turn; the context repeats.
     const tiers = queue.map((e) => e.tier);
     const played = new Set(playedUserQueueIndices(tiers, index));
     const kept = queue.filter((e, i) => !played.has(i) && (e.tier !== 'user' || i > index));
-    return kept.length ? { kind: 'index', queue: kept, index: 0 } : null;
+    const first = without ? nextShown(kept, 0, without) : 0;
+    return kept.length && first >= 0 ? { kind: 'index', queue: kept, index: first } : null;
   }
   return null;
 }
 
 async function advance(auto: boolean, autoplay = true): Promise<void> {
   if (remote()) return;
+  if (mvActive() && !(auto && usePlayer.getState().repeat === 'one')) {
+    const token = loadToken;
+    await findNextVideo();
+    // Something else was picked while it was looked for.
+    if (token !== loadToken || remote()) return;
+  }
   let plan = planNext(auto);
   if (!plan && usePlayer.getState().autoplay) {
     await refillAutoplay(true);
@@ -1647,7 +1686,7 @@ async function advance(auto: boolean, autoplay = true): Promise<void> {
   }
   if (autoplay && (await tryPromoteNextPrefetch(plan))) return;
   usePlayer.setState({ queue: plan.queue });
-  await startAt(plan.index, { auto, autoplay });
+  await startAt(plan.index, { auto, autoplay, moved: true });
 }
 
 /** Once a track is under way: prune hand-queued tracks already played, and top up AutoPlay. */
@@ -1719,7 +1758,8 @@ async function runNextPrefetch(): Promise<void> {
   let target = currentPrefetchTarget();
   if (!target || !decks || (!extensionReady() && !hasLocalDownload(target.entry.track.videoId))) return;
   if (owedCut(target.entry.track)) {
-    await convertCut(target.index);
+    if (mvActive()) await findNextVideo();
+    else await convertCut(target.index);
     target = currentPrefetchTarget();
     if (!target || !decks || (!extensionReady() && !hasLocalDownload(target.entry.track.videoId))) return;
   }
@@ -1741,8 +1781,16 @@ async function runNextPrefetch(): Promise<void> {
       inParty: inParty(),
       prefetch: true,
     })
-    .then((track) => {
+    .then(async (track) => {
       if (!nextPrefetch || nextPrefetch.token !== pToken || decks?.[1 - active] !== back) return null;
+      if (mvActive() && !(await hasPicture(back.engine))) {
+        if (nextPrefetch?.token !== pToken) return null;
+        nextPrefetch = null;
+        noVideoOf(videoId);
+        void findNextVideo().then(syncNextPrefetch);
+        return null;
+      }
+      if (nextPrefetch?.token !== pToken) return null;
       nextPrefetch.ready = true;
       nextPrefetch.track = track;
       trackLog.d('prefetched next track ready', videoId);
@@ -1776,13 +1824,19 @@ function syncNextPrefetch() {
 }
 
 usePlayer.subscribe((state, prev) => {
+  if (state.index > prev.index + 1 && state.mvMode && prev.queue[prev.index]) {
+    const from = state.queue.findIndex((e) => e.entryId === prev.queue[prev.index]!.entryId);
+    const { without } = useApart.getState();
+    if (from >= 0) for (const e of state.queue.slice(from + 1, state.index)) if (passedBy(e, without)) passed.add(e.entryId);
+  }
+  const now = state.queue[state.index];
+  if (now) passed.delete(now.entryId);
   if (
     state.status !== prev.status ||
     state.index !== prev.index ||
     state.queue !== prev.queue ||
     state.repeat !== prev.repeat ||
     state.automix !== prev.automix ||
-    state.preferMusicOnly !== prev.preferMusicOnly ||
     state.mvMode !== prev.mvMode
   ) {
     syncNextPrefetch();
@@ -1860,7 +1914,8 @@ function refillAutoplay(force = false, anySeed = false): Promise<void> {
   if (!autoplay || repeat !== 'off' || index < 0) return Promise.resolve();
   // A party's AutoPlay goes through the server (party/partySync.ts), never straight onto this queue.
   if (partyHooks?.inParty()) return Promise.resolve();
-  const needed = MAX_QUEUED_AUTOPLAY - queue.slice(index + 1).filter((e) => e.tier === 'autoplay').length;
+  const without = mvActive() ? useApart.getState().without : null;
+  const needed = MAX_QUEUED_AUTOPLAY - queue.slice(index + 1).filter((e) => e.tier === 'autoplay' && !(without && passedBy(e, without))).length;
   if (needed <= 0) return Promise.resolve();
   // Seeded from the playing track (loadAutoplayForCurrentTrack), not the queue's tail.
   const playing = queue[index]?.track;
@@ -1882,14 +1937,15 @@ function refillAutoplay(force = false, anySeed = false): Promise<void> {
   refilling ??= (async () => {
     try {
       const { fetchRadio } = await import('@/data/music/api');
-      const { candidates, seedIsVideo } = await fetchRadio(seed.videoId);
+      const pictures = mvActive();
+      const { candidates, seedIsVideo } = await fetchRadio(seed.videoId, pictures);
       const current = usePlayer.getState();
       const extra = extendStation(
         current.queue.map((e) => e.track),
         candidates,
         needed,
-        // Music-only stations stay on catalogue cuts even when a video seeded them.
-        seedIsVideo && !musicOnlyActive() && !mvActive(),
+        // A station is of songs, whatever seeded it, but where the pictures are on.
+        pictures || (seedIsVideo && !musicOnlyActive()),
       );
       if (!extra.length) {
         exhaustedSeeds.add(seed.videoId);
@@ -1927,7 +1983,7 @@ let lastEmptyRetry = 0;
 function ensureAutoplay() {
   const { autoplay, repeat, queue, index, status } = usePlayer.getState();
   if (!autoplay || repeat !== 'off' || index < 0 || status !== 'playing' || partyHooks?.inParty()) return;
-  if (index + 1 < queue.length || refilling) return;
+  if (planNext(false) || refilling) return;
   // Only addon rows so far: no YouTube radio to ask for (refillAutoplay's seed).
   if (queue.slice(0, index + 1).every((e) => e.track.videoId.startsWith('src:'))) return;
   const now = Date.now();
@@ -2009,7 +2065,7 @@ function maybeCrossfade() {
   if (!plan || plan.kind !== 'index') return;
 
   const entry = plan.queue[plan.index]!;
-  // Prefer Music Only: downloaded tracks play directly from disk without remote swaps.
+  // Songs only: downloaded tracks play directly from disk without remote swaps.
   if (owedCut(entry.track)) {
     void convertCut(plan.index);
     return;
@@ -2111,21 +2167,32 @@ export async function convertVersion(): Promise<void> {
   const { queue, index } = usePlayer.getState();
   const entry = queue[index];
   if (!entry || !decks || inParty() || entry.track.videoId.startsWith('src:')) return;
-  const { otherVersionOf, markMissing, useVersionSwitch } = await import('@/playback/versionSwitch');
+  const { otherVersionOf, versionsOf, markMissing, useVersionSwitch } = await import('@/playback/versionSwitch');
   if (useVersionSwitch.getState().switching) return;
   const stillHere = () => usePlayer.getState().queue[usePlayer.getState().index]?.entryId === entry.entryId;
   useVersionSwitch.setState({ switching: entry.track.videoId });
+  const { mvMode, setMvMode } = usePlayer.getState();
   try {
+    // A video already, playing without its picture for want of a song: only the picture is missing.
+    if (!mvMode && (await versionsOf(entry.track)).isVideo && musicOnlyAnswered.has(entry.track.videoId)) {
+      if (!stillHere()) return;
+      usePlayer.setState((s) => ({ queue: s.queue.map((e) => (e.entryId === entry.entryId ? { ...e, track: { ...e.track, video: true } } : e)) }));
+      setMvMode(true);
+      return;
+    }
     const other = await otherVersionOf(entry.track);
     if (!stillHere()) return;
     if (!other) {
-      markMissing(entry.track.videoId);
+      // The way back is always open: the video plays on, heard and not seen.
+      if (mvMode && entry.track.video) {
+        musicOnlyAnswered.add(entry.track.videoId);
+        setMvMode(false);
+      } else markMissing(entry.track.videoId);
       return;
     }
     if (!(await swapVersion(entry, other.track, other.map, other.isVideo))) return;
     // The switch is a way of listening, not a favour for one song: what follows goes the same way.
     usePlayer.getState().setMvMode(other.isVideo);
-    if (!other.isVideo) leaveVideosBehind();
   } catch (error) {
     trackLog.w(`version switch failed: ${error instanceof Error ? error.message : String(error)}`, entry.track.videoId);
   } finally {
@@ -2136,7 +2203,7 @@ export async function convertVersion(): Promise<void> {
 /** Videos AutoPlay lined up by itself go with the one just left; its next batch follows the song. */
 function leaveVideosBehind(): void {
   const { queue, index } = usePlayer.getState();
-  const kept = queue.filter((e, i) => i <= index || e.tier !== 'autoplay' || !e.track.video || e.songCut);
+  const kept = queue.filter((e, i) => i <= index || e.tier !== 'autoplay' || !e.track.video);
   if (kept.length === queue.length) return;
   usePlayer.setState({ queue: kept });
   void refillAutoplay(true);
@@ -2451,6 +2518,8 @@ function applyTrack(track: LoadedTrack, from?: Track, aliasVideoIds?: string[]) 
 
 /** A music video's picture follows the deck in front (playback/youtube/videoDeck.ts, loaded with the engine). */
 function followVideo() {
+  // Pictures are for when they were asked for; in a party everyone is on the one cut, whichever it is.
+  useVideo.setState({ wanted: mvActive() || inParty() });
   const deck = decks?.[active];
   if (!deck) return;
   void import('@/playback/youtube/videoDeck').then((m) => m.followVideo(deck.engine, deck.audio));

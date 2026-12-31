@@ -9,7 +9,7 @@ import { sizedArtwork, highestArtwork } from '@/lib/artwork';
 import { endMs, hasKnownEnd, isGap, line as lyricLine, withInstrumentalGaps, type LyricLine } from '@/lyrics/model';
 import { adjustedLyricsSeekTargetSec, useLyricsSettings } from '@/lyrics/settings';
 import { useSleepTimer } from '@/playback/sleepTimer';
-import { useVersionSwitch } from '@/playback/versionSwitch';
+import { useVersionSwitch, pickedAsVideo } from '@/playback/versionSwitch';
 import { Credits, PageLink } from '@/shell/Lcd';
 import { albumPageFor } from '@/shell/nowPlayingLinks';
 import { MixingLabel } from '@/shell/MixingLabel';
@@ -143,9 +143,11 @@ function OtherCut({ video, known, videoId }: { video: boolean; known: boolean; v
   const missing = useVersionSwitch((s) => s.missing.includes(videoId));
   const mode = usePlayer((s) => s.mvMode);
   // No video of this one, but the songs after it are still to be shown as theirs: the way out stays.
+  // Out of the pictures is always open; into them, where there are some.
   if (!video && mode && (!known || missing)) return <Btn glyph="note" label="之後都播歌曲版" onClick={() => usePlayer.getState().setMvMode(false)} />;
-  if (!known || missing) return null;
-  return <span className={busy ? 'animate-pulse' : undefined}><Btn glyph={video ? 'note' : 'video'} label={busy ? '切換中' : video ? '換成歌曲版' : '看 MV'} disabled={busy} onClick={() => void convertVersion()} /></span>;
+  if (!(video && mode) && (!known || missing)) return null;
+  const seen = video && mode;
+  return <span className={busy ? 'animate-pulse' : undefined}><Btn glyph={seen ? 'note' : 'video'} label={busy ? '切換中' : seen ? '換成歌曲版' : '看 MV'} disabled={busy} onClick={() => void convertVersion()} /></span>;
 }
 
 function Volume() {
@@ -543,7 +545,7 @@ export function Stage() {
             <div className="mx-auto mt-3 max-w-[380px]"><Transport /></div>
             <div className="mt-3 flex items-center">
               <Volume />
-              <OtherCut video={versions?.isVideo ?? film} known={film || !!versions?.official} videoId={videoId} />
+              <OtherCut video={versions?.isVideo ?? film} known={film || !!versions?.official || !!versions?.isVideo || pickedAsVideo(videoId)} videoId={videoId} />
               <Btn glyph="lyrics" label="整頁歌詞" on={view === 'lines'} disabled={!lines} onClick={() => setView(view === 'lines' ? 'words' : 'lines')} />
               <Btn glyph="queue" label="待播清單" on={view === 'queue'} onClick={() => setView(view === 'queue' ? 'words' : 'queue')} />
               <Btn glyph="swap" label="挑選歌詞" onClick={() => setSheet('choose')} />

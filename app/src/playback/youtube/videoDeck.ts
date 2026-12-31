@@ -109,7 +109,7 @@ useVideo.subscribe((state, previous) => {
   const hasSurface = state.surfaces > 0;
   const wasMiniOnly = hadSurface && previous.fullSurfaces === 0;
   const isMiniOnly = hasSurface && state.fullSurfaces === 0;
-  if (hasSurface !== hadSurface || isMiniOnly !== wasMiniOnly || (!isMiniOnly && state.quality !== previous.quality)) {
+  if (state.wanted !== previous.wanted || hasSurface !== hadSurface || isMiniOnly !== wasMiniOnly || (!isMiniOnly && state.quality !== previous.quality)) {
     void refresh();
   }
 });
@@ -127,9 +127,9 @@ if (typeof document !== 'undefined') {
 
 async function refresh(): Promise<void> {
   const run = ++generation;
-  const { surfaces, fullSurfaces, quality } = useVideo.getState();
+  const { wanted: shown, surfaces, fullSurfaces, quality } = useVideo.getState();
   const miniOnly = surfaces > 0 && fullSurfaces === 0;
-  const wanted = source && surfaces > 0 ? source : null;
+  const wanted = shown && source && surfaces > 0 ? source : null;
   const stream = wanted
     ? await wanted.engine
         .videoStream(miniOnly ? null : quality === 'auto' ? null : quality, miniOnly ? MINI_VIDEO_MAX_HEIGHT : null)

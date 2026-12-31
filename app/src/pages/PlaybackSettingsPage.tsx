@@ -36,9 +36,8 @@ export default function PlaybackSettingsPage() {
   const crossfadeSec = usePlayer((s) => s.crossfadeSec);
   const automix = usePlayer((s) => s.automix);
   const automixBars = usePlayer((s) => s.automixBars);
-  const preferMusicOnly = usePlayer((s) => s.preferMusicOnly);
   const syncSong = usePlayer((s) => s.syncSong);
-  const { setAutoplay, setCrossfade, setAutomix, setAutomixBars, setPreferMusicOnly, setSyncSong } = usePlayer.getState();
+  const { setAutoplay, setCrossfade, setAutomix, setAutomixBars, setSyncSong } = usePlayer.getState();
   const automixWarning = useTurnOnAutomix();
 
   const settings = useDesktopSettings();
@@ -187,13 +186,6 @@ export default function PlaybackSettingsPage() {
               />
             </label>
           )}
-          <Toggle
-            label="Prefer Music Only"
-            detail="Music videos play their catalogue song, without the picture. Off in Listen Together, where everyone hears the same cut."
-            icon={<Music size={18} />}
-            checked={preferMusicOnly}
-            onChange={setPreferMusicOnly}
-          />
           <Toggle
             label="Sync Song"
             detail="Sync your song across Desktop and Mobile Application logged in with same Account"

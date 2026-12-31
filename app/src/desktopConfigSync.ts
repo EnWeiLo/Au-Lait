@@ -29,7 +29,6 @@ export function startConfigSync(): (() => void) | undefined {
         automix: s.automix,
         automixBars: s.automixBars,
         showNerdStats: s.showNerdStats,
-        preferMusicOnly: s.preferMusicOnly,
         syncSong: s.syncSong,
       },
     });
