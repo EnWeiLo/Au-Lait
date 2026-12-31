@@ -601,13 +601,6 @@ object AppSettings {
     /** Once a song has been suggested or played this session, AutoPlay won't offer it again. */
     val dontRepeatSuggestions = MutableStateFlow(false)
 
-    /**
-     * Music videos are replaced by their audio track, from an installed addon
-     * when one has it and YouTube Music's own audio version otherwise — see
-     * [com.music.bitchord.playback.MusicOnlyPlayback].
-     */
-    val preferMusicOnly = MutableStateFlow(false)
-
     /** The player's video button, which stays pressed: see [com.music.bitchord.playback.MvPlayback]. */
     val mvMode = MutableStateFlow(false)
 
@@ -1354,8 +1347,6 @@ object AppSettings {
         showQueueHistory.value = prefs.getBoolean(KEY_SHOW_QUEUE_HISTORY, false)
         swipeToPlayNext.value = prefs.getBoolean(KEY_SWIPE_TO_PLAY_NEXT, false)
         dontRepeatSuggestions.value = prefs.getBoolean(KEY_DONT_REPEAT_SUGGESTIONS, false)
-        preferMusicOnly.value = prefs.getBoolean(KEY_PREFER_MUSIC_ONLY, false)
-        mvMode.value = prefs.getBoolean(KEY_MV_MODE, false)
         hideRecents.value = prefs.getBoolean(KEY_HIDE_RECENTS, false)
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
         hideTopPicks.value = prefs.getBoolean(KEY_HIDE_TOP_PICKS, false)
@@ -1950,15 +1941,9 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_DONT_REPEAT_SUGGESTIONS, value).apply()
     }
 
+    /** For this once: the app opens to songs, whatever was last watched. */
     fun setMvMode(value: Boolean) {
         mvMode.value = value
-        prefs.edit().putBoolean(KEY_MV_MODE, value).apply()
-    }
-
-    fun setPreferMusicOnly(value: Boolean) {
-        if (value) setMvMode(false)
-        preferMusicOnly.value = value
-        prefs.edit().putBoolean(KEY_PREFER_MUSIC_ONLY, value).apply()
     }
 
     fun setHideRecents(value: Boolean) {
@@ -2976,8 +2961,6 @@ object AppSettings {
     private const val KEY_SHOW_QUEUE_HISTORY = "show_queue_history"
     private const val KEY_SWIPE_TO_PLAY_NEXT = "swipe_to_play_next"
     private const val KEY_DONT_REPEAT_SUGGESTIONS = "dont_repeat_suggestions"
-    private const val KEY_PREFER_MUSIC_ONLY = "prefer_music_only"
-    private const val KEY_MV_MODE = "mv_mode"
     private const val KEY_HIDE_RECENTS = "hide_recents"
     private const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"
     private const val KEY_HIDE_TOP_PICKS = "hide_top_picks"

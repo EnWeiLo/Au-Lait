@@ -1307,8 +1307,6 @@
     <string name="home_section_top_picks">Toppval</string>
     <string name="square_video_thumbnails">Fyrkantiga videominiatyrer</string>
     <string name="square_video_thumbnails_subtitle">Visa musikvideor som fyrkanter överallt, även i spelaren</string>
-    <string name="prefer_music_only">Ersätt musikvideor med spår</string>
-    <string name="prefer_music_only_subtitle">Spela ljudspåret i stället för videon. Installerade tillägg provas först, sedan YouTube Musics ljudversion; nästa spår i kön förbereds i förväg.</string>
     <string name="show_best_part">Knappen Bästa delen</string>
     <string name="show_best_part_subtitle">En knapp på omslaget som hoppar till den del av låten som folk spelar om mest</string>
     <string name="disable_blend_effects">Inaktivera blandningseffekter</string>

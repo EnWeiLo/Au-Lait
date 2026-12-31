@@ -296,8 +296,6 @@
     <string name="home_section_top_picks">برترین انتخاب‌ها</string>
     <string name="square_video_thumbnails">تصاویر بندانگشتی مربعی ویدیو</string>
     <string name="square_video_thumbnails_subtitle">نمایش موزیک‌ویدیوها به‌صورت مربع در همه‌جا، از جمله در پخش‌کننده</string>
-    <string name="prefer_music_only">جایگزینی موزیک‌ویدیوها با نسخهٔ صوتی</string>
-    <string name="prefer_music_only_subtitle">به‌جای ویدیو، نسخهٔ صوتی را پخش می‌کند. ابتدا افزونه‌های نصب‌شده بررسی می‌شوند و سپس نسخهٔ صوتی یوتیوب موزیک؛ قطعهٔ بعدی صف پیشاپیش آماده می‌شود.</string>
     <string name="smart_version_alignment">هم‌ترازی هوشمند صدا</string>
     <string name="smart_version_alignment_subtitle">تحلیل شکل‌موج صدا برای تطبیق دقیق همان لحظهٔ پخش</string>
     <string name="equalizer">اکولایزر</string>

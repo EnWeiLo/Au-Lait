@@ -469,7 +469,7 @@ internal fun InkPlayer(
                 }
                 if (song.isVideo || OtherCut.mode || OtherCut.known == song.videoId) InkSwitch(
                     Modifier.weight(1f).graphicsLayer { alpha = if (OtherCut.busy) 0.4f else 1f },
-                    if (song.isVideo || OtherCut.stuck(song.videoId)) "MusicNote" else "ink_video", stringResource(if (song.isVideo || OtherCut.stuck(song.videoId)) Res.string.ink_song else Res.string.ink_video), false,
+                    if (showsMusicVideo(song) || (!song.isVideo && OtherCut.stuck(song.videoId))) "MusicNote" else "ink_video", stringResource(if (showsMusicVideo(song) || (!song.isVideo && OtherCut.stuck(song.videoId))) Res.string.ink_song else Res.string.ink_video), false,
                 ) { if (locked) onBlockedControl() else if (!OtherCut.busy) { haptics.play(Haptic.Select); OtherCut.toggle() } }
                 InkSwitch(Modifier.weight(1f), "ink_moon", stringResource(Res.string.ink_sleep), timer != null) { haptics.play(Haptic.Tap); showSleep = true }
                 InkSwitch(Modifier.weight(1f), "bc_shuffle", stringResource(Res.string.queue_shuffle), shuffleEnabled) { haptics.play(Haptic.Select); if (locked) onBlockedControl() else onToggleShuffle() }

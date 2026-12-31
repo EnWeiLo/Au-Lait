@@ -18,12 +18,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * "Replace music videos with tracks": a music video is heard as its catalogue
+ * Without the pictures there are only songs: a music video is heard as its catalogue
  * song, and never starts as the video first.
  *
  * [PlaybackService] converts the playing row and the next one, so a blend into
@@ -44,7 +45,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * the loader thread, which ends the wait.
  *
  * A row with no audio version is let go — see [settle] — and plays as the
- * original music video, picture and all, rather than leaving the listener with
+ * original music video, heard and not seen, rather than leaving the listener with
  * a failure.
  */
 object MusicOnlyPlayback {
@@ -88,12 +89,12 @@ object MusicOnlyPlayback {
 
     /** Never in a party, where everyone hears the one cut — see [ListenTogether]. */
     fun isActive(): Boolean =
-        AppSettings.preferMusicOnly.value && !AppSettings.mvMode.value && !ListenTogether.state.value.inParty
+        !AppSettings.mvMode.value && !ListenTogether.state.value.inParty
 
     /** Whether [videoId], a music video, shows its picture rather than its artwork. */
     fun showsPicture(videoId: String): Boolean =
         // [decisions] is read only so that Compose re-asks when it moves.
-        decisions >= 0 && (!isActive() || videoId in kept.value || videoId in settled.value)
+        decisions >= 0 && (!isActive() || videoId in kept.value)
 
     /** Whether this playback URI is a music video still owed its answer. */
     fun holds(uri: Uri): Boolean {
@@ -120,16 +121,13 @@ object MusicOnlyPlayback {
     /** The listener switched away from [videoId] by hand. */
     fun letGo(videoId: String) = decide { kept.update { it - videoId } }
 
-    /** The setting changed, so nothing decided under the old value stands. */
-    fun reset() = decide {
-        kept.value = emptySet()
-        settled.value = emptySet()
-    }
+    /** The way of listening changed, so nothing kept under the old one stands. */
+    fun reset() = decide { kept.value = emptySet() }
 
     private suspend fun awaitAnswer(videoId: String) {
         withTimeoutOrNull(HOLD_LIMIT_MS) {
             combine(
-                combine(AppSettings.preferMusicOnly, AppSettings.mvMode) { on, mv -> on && !mv },
+                AppSettings.mvMode.map { !it },
                 ListenTogether.state,
                 kept,
                 settled,

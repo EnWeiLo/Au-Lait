@@ -308,6 +308,8 @@ const val ACTION_QUEUE_REPLAY_HISTORY = "com.music.bitchord.action.QUEUE_REPLAY_
 /** A full first page for an explicitly requested station. */
 private const val INITIAL_STATION_TRACKS = 24
 
+private val YOUTUBE_ID = Regex("[A-Za-z0-9_-]{11}")
+
 /**
  * How long a version switch will sit on a not-yet-downloaded opening before
  * it gives up on the head — [com.music.bitchord.playback.AudioCache.awaitAnalysisHead]
@@ -1452,6 +1454,8 @@ class PlaybackService : MediaLibraryService() {
             // *first* item of the other player — so it is booked by
             // [adoptPlayer] instead, and what is left arriving here is only ever
             // ExoPlayer moving the queue on by itself, a repeat, or a skip.
+            MvPlayback.followed = mediaItem?.mediaId.takeIf { reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || MvPlayback.movingOn }
+            MvPlayback.movingOn = false
             onTrackBecameCurrent(
                 mediaItem,
                 previousEnded = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
@@ -4040,6 +4044,7 @@ class PlaybackService : MediaLibraryService() {
         val result = prepareBoundedContext(request) ?: return
         val exoPlayer = player ?: return
         crossfade?.cancelAutoMixVisual()
+        MvPlayback.forgetAside()
         exoPlayer.setMediaItems(result.mediaItems, result.startIndex, result.startPositionMs)
         saveBoundedContextSnapshot(exoPlayer)
         exoPlayer.prepare()
@@ -7658,8 +7663,13 @@ class PlaybackService : MediaLibraryService() {
         val range = LastPlayed.window(player.mediaItemCount, player.currentMediaItemIndex)
         if (range.isEmpty()) return
         persistedQueueStart = range.first
+        // With what the videos passed by: the app opens to songs again.
+        val asideAt = asideIndex(player)
         LastPlayed.saveQueue(
-            songs = range.map { player.getMediaItemAt(it).toSong() },
+            songs = range.flatMap { at ->
+                val row = player.getMediaItemAt(at).toSong()
+                if (at + 1 == asideAt) listOf(row) + MvPlayback.aside.map { it.toSong() } else listOf(row)
+            },
             index = player.currentMediaItemIndex - range.first,
         )
         saveBoundedContextSnapshot(player)
@@ -7695,13 +7705,16 @@ class PlaybackService : MediaLibraryService() {
         val currentIndex = safeCurrentIndex(player.currentMediaItemIndex, player.mediaItemCount)
         val range = LastPlayed.window(player.mediaItemCount, currentIndex)
         if (range.isEmpty()) return
-        val entries = range.map { index ->
+        val asideAt = asideIndex(player)
+        val entries = range.flatMap { index ->
             val item = player.getMediaItemAt(index)
-            BoundedContextPersistence.Entry(
+            val entry = BoundedContextPersistence.Entry(
                 song = item.toSong(),
                 canonicalIndex = if (item.queueTier == QueueTier.CONTEXT) item.canonicalIndex else null,
                 cycleId = if (item.queueTier == QueueTier.CONTEXT) item.contextCycleId else null,
             )
+            if (index + 1 != asideAt) listOf(entry)
+            else listOf(entry) + MvPlayback.aside.map { BoundedContextPersistence.Entry(song = it.toSong(), canonicalIndex = null, cycleId = null) }
         }
         val state = BoundedContextPersistence.State(
             context = context,
@@ -7716,6 +7729,7 @@ class PlaybackService : MediaLibraryService() {
 
     /** Drop every service-side reference that could resurrect the former queue. */
     private fun beginRadioQueue() {
+        MvPlayback.forgetAside()
         crossfade?.onSkipRequested()
         clearBoundedContext()
         autoplayLoadJob?.cancel()
@@ -8027,21 +8041,24 @@ class PlaybackService : MediaLibraryService() {
         warm(upcomingSongs)
     }
 
-    /** Audio-version lookups running for "Replace music videos with tracks", by video id. */
+    /** Audio-version lookups running for songs only, by video id. */
     private val musicOnlyLookups = HashMap<String, Job>()
 
     /**
      * Turns the playing row and the next one into their audio versions, for
-     * "Replace music videos with tracks" — see [MusicOnlyPlayback]. Run whenever
+     * songs only — see [MusicOnlyPlayback]. Run whenever
      * either could have changed; a row already answered costs a map lookup.
      *
      * Not mid-blend or mid-swap, which both copy this queue onto the standby
      * player. Both end in [onTrackBecameCurrent], which comes back here.
      */
     private fun convertVideosAround(exoPlayer: ExoPlayer) {
+        // Its queue is everyone's; what was passed by here is no part of it.
+        if (ListenTogether.state.value.inParty) MvPlayback.forgetAside()
         if (MvPlayback.isActive()) return convertSongsAround(exoPlayer)
         if (!MusicOnlyPlayback.isActive()) return
         if (crossfade?.isTransitioning() == true || versionSwapJob?.isActive == true) return
+        takeUpAside(exoPlayer)
         val rows = listOf(exoPlayer.currentMediaItemIndex, exoPlayer.nextMediaItemIndex)
             .filter { it in 0 until exoPlayer.mediaItemCount }
             .distinct()
@@ -8077,11 +8094,25 @@ class PlaybackService : MediaLibraryService() {
         MvPlayback.forgetExcept(rows.map { exoPlayer.getMediaItemAt(it).mediaId }.toSet())
         for (index in rows) {
             val item = exoPlayer.getMediaItemAt(index)
+            if (index != exoPlayer.currentMediaItemIndex && MvPlayback.passesBy(item) && setAside(exoPlayer, index, item)) {
+                // The removal has come back here by itself, for the row that is next now.
+                return
+            }
+            // Come to before it was known to have none: on to the next.
+            if (index == exoPlayer.currentMediaItemIndex && MvPlayback.followed == item.mediaId &&
+                MvPlayback.passesBy(item) && exoPlayer.hasNextMediaItem()
+            ) {
+                MvPlayback.movingOn = true
+                exoPlayer.seekToNextMediaItem()
+                return
+            }
             if (!MvPlayback.wants(item)) continue
             val song = item.toSong()
-            if (song.isVideo || song.isPodcast) {
+            if (song.isPodcast || !YOUTUBE_ID.matches(song.videoId)) {
+                MvPlayback.noVideo(song.videoId)
                 MvPlayback.settle(song.videoId)
-                continue
+                convertSongsAround(exoPlayer)
+                return
             }
             val video = YtMusicRepository.cachedVideoVersion(song.videoId)?.takeIf { MvPlayback.suits(song, it) }
             if (video == null) {
@@ -8096,13 +8127,45 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** Takes a song with no video out of the way; false where it has to stay. */
+    private fun setAside(exoPlayer: ExoPlayer, index: Int, item: MediaItem): Boolean {
+        val canonicalIndex = item.canonicalIndex
+        val window = boundedContextWindow
+        if (window != null && item.queueTier == QueueTier.CONTEXT && canonicalIndex != null &&
+            // Left in the window, it would only be put back in the queue at the next top-up.
+            !window.exclude(QueueWindowEntry(canonicalIndex, item.contextCycleId ?: window.cycleId))
+        ) return false
+        if (item.fromAutoplay) MvPlayback.declined += item.toSong() else MvPlayback.aside += item
+        TrackLog.d("BitChord", "mv mode: no video, passed by", about = item.mediaId)
+        exoPlayer.removeMediaItem(index)
+        return true
+    }
+
+    /** What the videos passed by, back in the queue: next, after anything queued by hand. */
+    private fun takeUpAside(exoPlayer: ExoPlayer) {
+        val rows = asideRows()
+        MvPlayback.forgetAside()
+        if (rows.isEmpty() || exoPlayer.mediaItemCount == 0) return
+        exoPlayer.addMediaItems(asideIndex(exoPlayer), rows)
+    }
+
+    /** In a bounded queue they are rows of their own by now: the window has gone on without them. */
+    private fun asideRows(): List<MediaItem> =
+        if (boundedContextWindow == null) MvPlayback.aside.toList() else MvPlayback.aside.map { it.toSong().toMediaItem() }
+
+    private fun asideIndex(player: Player): Int {
+        var at = player.currentMediaItemIndex + 1
+        while (at < player.mediaItemCount && player.getMediaItemAt(at).queueTier == QueueTier.USER_QUEUE) at++
+        return at.coerceAtMost(player.mediaItemCount)
+    }
+
     private fun lookUpMv(song: Song) {
         if (mvLookups[song.videoId]?.isActive == true) return
         mvLookups[song.videoId] = scope.launch {
             val video = MvPlayback.videoOf(song)
             mvLookups.remove(song.videoId)
             if (video == null) {
-                TrackLog.d("BitChord", "mv mode: no video, playing the song", about = song.videoId)
+                if (!YtMusicRepository.versionUnanswered(song.videoId)) MvPlayback.noVideo(song.videoId)
                 MvPlayback.settle(song.videoId)
             } else {
                 YtMusicRepository.rememberVideoVersion(song.videoId, video)
@@ -8191,7 +8254,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
-     * The audio row for [video] under "Replace music videos with tracks".
+     * The audio row for [video] under songs only.
      *
      * An installed addon is asked first: its search runs alongside YouTube
      * Music's own version lookup, so a slow addon never delays YouTube's answer.
@@ -9085,20 +9148,9 @@ class PlaybackService : MediaLibraryService() {
             AppSettings.skipSilence.collect { on -> eachPlayer { it.skipSilenceEnabled = on } }
         }
         scope.launch {
-            // The queue as it stands is re-judged at once, rather than at the
-            // next track, and read-ahead may have been warming a video.
-            AppSettings.preferMusicOnly.drop(1).collect {
-                MusicOnlyPlayback.reset()
-                cancelPrefetch()
-                player?.let { live ->
-                    convertVideosAround(live)
-                    if (live.isPlaying) prefetchAround(live)
-                }
-            }
-        }
-        scope.launch {
             AppSettings.mvMode.drop(1).collect { on ->
                 MvPlayback.reset()
+                MusicOnlyPlayback.reset()
                 cancelPrefetch()
                 player?.let { live ->
                     if (!on) undoMv(live)
@@ -9795,6 +9847,8 @@ class PlaybackService : MediaLibraryService() {
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
+        // Put away with nothing playing is closed: it opens to songs.
+        if (player?.isPlaying != true) AppSettings.setMvMode(false)
         if (AppSettings.stopOnTaskRemoved.value) {
             crossfade?.cancelAutoMixVisual()
             // A receiver left playing with nothing on the phone to drive it
@@ -10555,6 +10609,7 @@ class PlaybackService : MediaLibraryService() {
         override fun setMediaItems(mediaItems: List<MediaItem>, resetPosition: Boolean) {
             if (refused()) return
             onAutoMixInterruptingIntent()
+            MvPlayback.forgetAside()
             super.setMediaItems(mediaItems, resetPosition)
         }
 
@@ -10565,6 +10620,7 @@ class PlaybackService : MediaLibraryService() {
         ) {
             if (refused()) return
             onAutoMixInterruptingIntent()
+            MvPlayback.forgetAside()
             super.setMediaItems(mediaItems, startIndex, startPositionMs)
         }
 
@@ -10698,6 +10754,7 @@ class PlaybackService : MediaLibraryService() {
             if (refused()) return
             onUserIntent()
             crossfade.onSkipRequested()
+            MvPlayback.movingOn = wrappedPlayer.hasNextMediaItem()
             wrappedPlayer.seekToNextMediaItem()
         }
 
@@ -10705,6 +10762,7 @@ class PlaybackService : MediaLibraryService() {
             if (refused()) return
             onUserIntent()
             crossfade.onSkipRequested()
+            MvPlayback.movingOn = wrappedPlayer.hasNextMediaItem()
             wrappedPlayer.seekToNext()
         }
     }

@@ -6,6 +6,7 @@ import com.music.bitchord.data.TrackLog
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.innertube.Innertube
 import com.music.bitchord.data.listentogether.ListenTogether
+import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,11 +22,9 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * It works the same way: [PlaybackService] converts the playing row and the
  * next one, and a row still owed its answer is held above the cache so that it
- * does not start as the song first. A song with no video is let go at once and
- * plays as itself; the mode stays, and the next one with a video resumes it.
- *
- * A download has no `bitchord` URI, so it is never converted: it is what's on
- * the device.
+ * does not start as the song first. A song with no video is set aside, unless
+ * it was picked by hand, and the next one is asked about; what was set aside is
+ * put back after the playing row when the songs are asked for again.
  */
 object MvPlayback {
 
@@ -52,7 +51,33 @@ object MvPlayback {
         return videoId !in settled.value
     }
 
-    fun wants(item: MediaItem): Boolean = item.localConfiguration?.uri?.let(::holds) == true
+    fun wants(item: MediaItem): Boolean = isActive() && item.mediaId !in settled.value && !item.toSong().isVideo
+
+    /** Known to have no video, as against one that could not be asked about. */
+    private val without = ConcurrentHashMap.newKeySet<String>()
+    fun noVideo(videoId: String) { without += videoId }
+
+    /** A row to be passed by: what was queued by hand was meant, and is played. */
+    fun passesBy(item: MediaItem): Boolean =
+        isActive() && item.mediaId in without && item.queueTier != QueueTier.USER_QUEUE && !item.toSong().isVideo
+
+    /** Next was pressed, and what it leads to is not the listener's own pick. */
+    @Volatile var movingOn = false
+
+    /** The row the queue came to by itself; one picked by hand is played whether it has a video or not. */
+    @Volatile var followed: String? = null
+
+    /** The rows passed by, in the order they were met, for when the songs are asked for again. */
+    val aside = mutableListOf<MediaItem>()
+
+    /** AutoPlay's own that were passed by: not to be suggested again, and not missed. */
+    val declined = mutableListOf<Song>()
+
+    /** Another queue: nothing of the old one is waiting. */
+    fun forgetAside() {
+        aside.clear()
+        declined.clear()
+    }
 
     fun settle(videoId: String) = settled.update { it + videoId }
 
@@ -60,6 +85,7 @@ object MvPlayback {
     fun forgetExcept(videoIds: Set<String>) = settled.update { it intersect videoIds }
 
     fun reset() {
+        without.clear()
         settled.value = emptySet()
     }
 

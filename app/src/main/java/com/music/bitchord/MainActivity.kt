@@ -1526,6 +1526,12 @@ private fun BitChordApp(
             // to release the loading state and resume it immediately.
             if (audio == null || audio.videoId == song.videoId) {
                 TrackLog.w("Player", "audio switch found no distinct official song", song.videoId)
+                // The way back is always open: the video plays on, heard and not seen.
+                if (stillCurrent && AppSettings.mvMode.value) {
+                    com.music.bitchord.playback.MusicOnlyPlayback.settle(song.videoId)
+                    AppSettings.setMvMode(false)
+                    return
+                }
                 // The switch is always offered now, so say when there was nothing to switch to.
                 if (song.videoId !in missingVersions) missingVersions += song.videoId
                 if (stillCurrent) showQueueNotice(versionContext.getString(R.string.no_audio_version))
@@ -2862,6 +2868,8 @@ private fun BitChordApp(
             com.music.bitchord.ui.player.OtherCut.toggle = {
                 player.song?.let {
                     if (!it.isVideo && com.music.bitchord.ui.player.OtherCut.stuck(it.videoId)) AppSettings.setMvMode(false)
+                    // A video already, heard without its picture for want of a song: only the picture is missing.
+                    else if (it.isVideo && !mvMode && !partyState.inParty) AppSettings.setMvMode(true)
                     else toggleVersion(it)
                 }
             }

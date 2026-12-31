@@ -151,7 +151,7 @@ object MusicVideoEngine {
             }
         }
         scope.launch {
-            AppSettings.preferMusicOnly.drop(1).collect { refresh() }
+            AppSettings.mvMode.drop(1).collect { refresh() }
         }
         scope.launch {
             // A held video that found no audio version settles as itself

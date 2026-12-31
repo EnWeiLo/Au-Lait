@@ -309,7 +309,6 @@ fun SettingsScreen(
     val showQueueHistory by AppSettings.showQueueHistory.collectAsStateWithLifecycle()
     val swipeToPlayNext by AppSettings.swipeToPlayNext.collectAsStateWithLifecycle()
     val dontRepeatSuggestions by AppSettings.dontRepeatSuggestions.collectAsStateWithLifecycle()
-    val preferMusicOnly by AppSettings.preferMusicOnly.collectAsStateWithLifecycle()
     val squareVideoThumbnails by AppSettings.squareVideoThumbnails.collectAsStateWithLifecycle()
     val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
@@ -855,21 +854,6 @@ fun SettingsScreen(
                             )
                         },
                         onClick = { AppSettings.setDontRepeatSuggestions(!dontRepeatSuggestions) },
-                    )
-                }
-                val replaceVideosTitle = stringResource(R.string.prefer_music_only)
-                row(replaceVideosTitle, "video", "audio", "music video", "convert", "song", "replace", "track") {
-                    SettingsRow(
-                        icon = SfIcons.Video,
-                        title = replaceVideosTitle,
-                        subtitle = stringResource(R.string.prefer_music_only_subtitle),
-                        trailing = {
-                            IosSwitch(
-                                checked = preferMusicOnly,
-                                onCheckedChange = AppSettings::setPreferMusicOnly,
-                            )
-                        },
-                        onClick = { AppSettings.setPreferMusicOnly(!preferMusicOnly) },
                     )
                 }
                 val smartAlignmentTitle = stringResource(R.string.smart_version_alignment)

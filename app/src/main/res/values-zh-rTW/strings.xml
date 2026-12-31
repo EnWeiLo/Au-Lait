@@ -1142,8 +1142,6 @@
     <string name="home_section_top_picks">為你精選</string>
     <string name="square_video_thumbnails">影片縮圖用方形</string>
     <string name="square_video_thumbnails_subtitle">MV 的縮圖跟專輯封面一樣裁成方形</string>
-    <string name="prefer_music_only">MV 換成歌曲版</string>
-    <string name="prefer_music_only_subtitle">播到 MV 時，自動改播沒有對白的歌曲版</string>
     <string name="smart_version_alignment">歌曲和 MV 對準</string>
     <string name="smart_version_alignment_subtitle">切換時從同一個地方接著播</string>
 

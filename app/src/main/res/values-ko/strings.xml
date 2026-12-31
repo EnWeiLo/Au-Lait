@@ -284,8 +284,6 @@
     <string name="home_section_top_picks">내 추천</string>
     <string name="square_video_thumbnails">정사각형 동영상 썸네일</string>
     <string name="square_video_thumbnails_subtitle">플레이어를 포함한 모든 화면에서 뮤직비디오를 정사각형으로 표시합니다</string>
-    <string name="prefer_music_only">뮤직비디오를 오디오 트랙으로 대체</string>
-    <string name="prefer_music_only_subtitle">동영상 대신 오디오 트랙을 재생합니다. 설치된 애드온을 먼저 시도한 다음 YouTube Music 오디오 버전을 사용하며, 다음 대기열 트랙은 미리 준비합니다.</string>
     <string name="smart_version_alignment">스마트 오디오 정렬</string>
     <string name="smart_version_alignment_subtitle">오디오 파형을 분석해 재생 위치를 정확하게 맞춥니다</string>
     <string name="equalizer">이퀄라이저</string>

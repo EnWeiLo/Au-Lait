@@ -514,6 +514,10 @@ object YtMusicRepository {
     }
 
     /** The video YouTube itself pairs [song] with, and only that: nothing is searched for. */
+    /** Songs whose other version could not be asked for: that is no word on whether there is one. */
+    private val unansweredVersions = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    fun versionUnanswered(videoId: String): Boolean = videoId in unansweredVersions
+
     suspend fun pairedVideo(song: Song): Song? {
         if (song.isVideo) return null
         videoVersionCache[song.videoId]?.let { return it }
@@ -538,6 +542,7 @@ object YtMusicRepository {
         val target = TrackMatcher.targetOf(song)
         for (query in TrackMatcher.queries(target)) {
             val candidates = search(query, SearchFilter.VIDEOS)
+                .onFailure { unansweredVersions += song.videoId }
                 .getOrNull()
                 ?.filterIsInstance<SearchResult.Track>()
                 ?.map { it.song }
@@ -549,7 +554,7 @@ object YtMusicRepository {
             }
         }
         Log.w(TAG, "video switch: no video match for '${song.title}' by '${song.artist}'")
-        videoVersionCache[song.videoId] = null
+        if (song.videoId !in unansweredVersions) videoVersionCache[song.videoId] = null
         return null
     }
 
@@ -564,6 +569,7 @@ object YtMusicRepository {
      * Signed out, YouTube pairs nothing, so the request is not made at all.
      */
     private suspend fun officialVersion(song: Song, wantAudio: Boolean): Song? {
+        unansweredVersions -= song.videoId
         if (Innertube.cookie == null) return null
         val pair = try {
             InnertubeParser.parseVersionPair(Innertube.next(song.videoId), song.videoId, wantAudio)
@@ -571,6 +577,7 @@ object YtMusicRepository {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "version pair lookup failed for '${song.title}': ${e.message}")
+            unansweredVersions += song.videoId
             null
         } ?: run {
             Log.d(TAG, "version pair: YouTube pairs nothing with '${song.title}'")
