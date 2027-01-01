@@ -72,8 +72,8 @@ import com.music.bitchord.ui.components.librarySkeleton
  * to the same question and read as one list that couldn't make up its mind: a
  * track that stopped being liked didn't leave the page, it moved down it, into
  * a section most people had taken for more of the same. Liked Music is a
- * playlist, and it is reached the way every other playlist here is, by opening
- * its card.
+ * playlist, opened from a row of its own at the head of the page, and so left
+ * out of the playlists under it.
  *
  * The liked list is still fetched — it is what the rest of the app reads a
  * track's rating off (see MainViewModel's `likeStatuses`); it just isn't a
@@ -123,6 +123,7 @@ fun LibraryScreen(
 ) {
     val pinnedPlaylists by AppUi.host.pinnedPlaylists.collectAsStateWithLifecycle()
     val onDevice = stringResource(Res.string.on_device)
+    val collections = remember(state) { (state as? UiState.Success)?.data?.shelves.orEmpty().withoutLiked() }
     PullToRefresh(
         refreshing = refreshing,
         onRefresh = onRefresh,
@@ -147,7 +148,7 @@ fun LibraryScreen(
             if (signedIn && state is UiState.Success) {
                 item(key = "chips") {
                     LibraryFilterChips(
-                        shelves = state.data.shelves,
+                        shelves = collections,
                         onOpen = { shelf ->
                             onShowAll(if (shelf.title == PLAYLISTS) shelf.pinnedFirst(pinnedPlaylists) else shelf)
                         },
@@ -200,7 +201,7 @@ fun LibraryScreen(
                     // is exactly the account most in need of the button that
                     // makes one — so the row is drawn either way, empty but
                     // for the tile that creates the first playlist.
-                    val shelves = state.data.shelves
+                    val shelves = collections
                     if (shelves.none { it.title == PLAYLISTS }) {
                         item(key = "shelf:$PLAYLISTS") {
                             val emptyPlaylists = HomeShelf(PLAYLISTS, emptyList())
@@ -535,6 +536,12 @@ fun LibraryGridPage(
  * A no-op on any shelf that isn't Playlists: [pinned] only ever holds playlist
  * browse ids, so an album or artist shelf never has a card that matches.
  */
+/** The shelves without the one playlist that has a row of its own. */
+internal fun List<HomeShelf>.withoutLiked(): List<HomeShelf> = mapNotNull { shelf ->
+    if (shelf.title != PLAYLISTS) return@mapNotNull shelf
+    shelf.copy(items = shelf.items.filterNot { it.browseId == YtMusicRepository.LIKED_MUSIC || it.browseId == "LM" }).takeIf { it.items.isNotEmpty() }
+}
+
 private fun HomeShelf.pinnedFirst(pinned: List<String>): HomeShelf {
     if (pinned.isEmpty()) return this
     val byId = items.filter { it.browseId != null }.associateBy { it.browseId }

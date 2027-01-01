@@ -447,6 +447,7 @@
     <string name="quality_per_track">%1$s · 每首歌曲 %2$s</string>
     <string name="queued">已加入待播清單</string>
     <string name="remove">移除</string>
+    <string name="liked_music">喜歡的音樂</string>
     <string name="remove_from_liked">從喜歡的音樂中移除</string>
     <string name="remove_from_playlist">從此播放清單中移除</string>
     <string name="rename_playlist">重新命名播放清單</string>

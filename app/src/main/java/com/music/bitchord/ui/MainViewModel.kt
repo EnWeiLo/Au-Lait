@@ -3207,7 +3207,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                                 } else if (subtitle.isBlank()) {
                                     credit = header.subtitle
                                 }
-                                if (thumbnailUrl == null) artwork = header.thumbnailUrl
+                                // Liked Music goes by its star, not by YouTube's own purple square.
+                                if (thumbnailUrl == null && browseId != YtMusicRepository.LIKED_MUSIC) artwork = header.thumbnailUrl
                             }
                             description = page.description
                             if (page.songs.isEmpty()) {

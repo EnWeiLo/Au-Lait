@@ -37,7 +37,7 @@ import com.music.bitchord.ui.replay.ReplayStoryPage
  * libraries it can reach.
  */
 @Composable
-fun libraryLinks(): List<LibraryLink> {
+fun libraryLinks(signedIn: Boolean): List<LibraryLink> {
     val webdavConfigured by AppSettings.webdavUrl.collectAsStateWithLifecycle()
     val smbHost by AppSettings.smbHost.collectAsStateWithLifecycle()
     val smbShare by AppSettings.smbShare.collectAsStateWithLifecycle()
@@ -54,6 +54,12 @@ fun libraryLinks(): List<LibraryLink> {
         icon = icon,
     )
     return listOfNotNull(
+        // What was starred, always the first thing on the page.
+        link(
+            stringResource(R.string.liked_music),
+            "",
+            com.music.bitchord.data.YtMusicRepository.LIKED_MUSIC,
+        ).takeIf { signedIn },
         link(
             stringResource(R.string.downloads),
             stringResource(R.string.downloaded_songs),
@@ -124,6 +130,7 @@ fun libraryDeviceItems(downloadedReleases: List<SavedCollection>): List<ShelfIte
  * one of the folders.
  */
 fun deviceFolderIcon(browseId: String): ImageVector? = when (browseId) {
+    com.music.bitchord.data.YtMusicRepository.LIKED_MUSIC -> com.music.bitchord.ui.icons.BitChordIcons.Star
     "local:downloads" -> Icons.Rounded.Download
     "local:all" -> Icons.Rounded.Folder
     CACHE_FOLDER_BROWSE_ID -> Icons.Rounded.Storage
