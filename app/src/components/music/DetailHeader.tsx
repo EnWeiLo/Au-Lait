@@ -19,6 +19,8 @@ import { artistHref } from './links';
 
 interface DetailHeaderProps {
   info: HeaderInfo;
+  /** Drawn where the cover would be, for a list that has none. */
+  mark?: React.ReactNode;
   onPlay: () => void;
   onShuffle: () => void;
   canPlay: boolean;
@@ -43,7 +45,7 @@ export const detailButton = {
  * Album and playlist header (report §3, §14): artwork with its glow, title,
  * artist, metadata, a three-line description, then Shuffle · Play.
  */
-export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightActions, motion, source }: DetailHeaderProps) {
+export function DetailHeader({ info, mark, onPlay, onShuffle, canPlay, extra, rightActions, motion, source }: DetailHeaderProps) {
   const [expanded, setExpanded] = useState(false);
   const signedIn = useSignedIn();
   const setSaved = useSetListSaved();
@@ -65,6 +67,7 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, rightAct
       <div className="mx-(--body-gutter) au-page-head mb-4 grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_1fr_auto] gap-x-[34px] pt-5 [grid-template-areas:'artwork_headings'_'artwork_description'_'artwork_actions'] max-md:grid-cols-[1fr] max-md:grid-rows-[auto] max-md:justify-items-center max-md:pt-3 max-md:text-center max-md:[grid-template-areas:'artwork'_'headings'_'actions'_'description']">
         <div className="relative w-[196px] self-start rounded-artwork-lg shadow-[0_10px_20px_0_var(--radiosityShadowColor)] [grid-area:artwork] max-lg:w-[168px] max-md:w-[168px]">
           <Artwork src={info.thumbnail} displayWidth={HIGHEST_SQUARE_SIZE} radius="var(--radius-artwork-large)" eager />
+          {mark && !info.thumbnail && <span className="pointer-events-none absolute inset-0 grid place-items-center text-primary">{mark}</span>}
           {/* Apple's motion artwork, over the cover once it's playing. */}
           {motion && (
             <MotionArtwork

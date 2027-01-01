@@ -4,7 +4,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { CircleLockup, SquareLockup, VideoLockup } from '@/components/music/Lockups';
 import { EmptyState, LoadError, LoadMoreError, NeedsExtension } from '@/components/music/States';
 import { TrackList } from '@/components/music/TrackList';
-import { isLibrarySection, LIBRARY_SECTIONS } from '@/data/music/library';
+import { isLibrarySection, isLikedMusic, LIBRARY_SECTIONS } from '@/data/music/library';
 import { useLibrary, useSignedIn, useYouTubeReady } from '@/data/music/queries';
 import { useYtAuth } from '@/extension/useYtAuth';
 import { PlainSkeleton } from '@/skeletons/PageSkeletons';
@@ -55,7 +55,7 @@ export default function LibraryPage() {
   if (library.isError && !library.data) return <LoadError error={library.error} onRetry={() => void library.refetch()} />;
   if (!library.data) return <PlainSkeleton />;
 
-  const grid = library.data.pages.flatMap((page) => page.data.grid);
+  const grid = library.data.pages.flatMap((page) => page.data.grid).filter((item) => !isLikedMusic(item.id));
   const tracks = library.data.pages.flatMap((page) => page.data.tracks);
   return (
     <>

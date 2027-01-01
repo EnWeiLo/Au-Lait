@@ -9,6 +9,8 @@ import { TrackList } from '@/components/music/TrackList';
 import { drainPlaylist, usePlaylist, useYouTubeReady } from '@/data/music/queries';
 import { useArtworkColor } from '@/lib/artworkColor';
 import { usePageTint } from '@/lib/usePageTint';
+import { StarIcon } from '@/components/icons/Transport';
+import { isLikedMusic, LIKED_MUSIC_TITLE } from '@/data/music/library';
 import { PlaylistSkeleton } from '@/skeletons/PageSkeletons';
 import { detailFooter } from './pageStyles';
 
@@ -17,7 +19,9 @@ export default function PlaylistPage() {
   const id = decodeURIComponent(useParams().id ?? '');
   const { missing } = useYouTubeReady();
   const playlist = usePlaylist(id);
-  const header = playlist.data?.pages[0]?.header ?? null;
+  const sent = playlist.data?.pages[0]?.header ?? null;
+  const liked = isLikedMusic(id);
+  const header = useMemo(() => (sent && liked ? { ...sent, title: LIKED_MUSIC_TITLE, thumbnail: null } : sent), [sent, liked]);
   usePageTint(useArtworkColor(header?.thumbnail));
 
   const tracks = useMemo(() => playlist.data?.pages.flatMap((page) => page.tracks) ?? [], [playlist.data?.pages]);
@@ -46,6 +50,7 @@ export default function PlaylistPage() {
     <>
       <DetailHeader
         info={header}
+        mark={liked ? <StarIcon size={56} /> : undefined}
         source={context.source}
         canPlay={controls.sortedTracks.length > 0}
         onPlay={() => playList(controls.sortedTracks, 0, context)}

@@ -3,7 +3,7 @@ import type { Candidate } from '@/playback/queue/builder';
 import { getInnertube, getMusicClient, getSignedInnertube } from '@/playback/youtube/innertube';
 import { isExactArtistMatch, normalizedArtistName } from '@/lib/artistCredits';
 import { best, queries, type MatchTarget } from '@/data/match/trackMatcher';
-import { LIBRARY_SECTIONS, LIKED_MUSIC_PLAYLIST, type LibrarySection } from './library';
+import { isLikedMusic, LIBRARY_SECTIONS, LIKED_MUSIC_PLAYLIST, type LibrarySection } from './library';
 import {
   mapAlbum,
   mapArtist,
@@ -240,7 +240,7 @@ async function libraryContinuation(token: string, title: string): Promise<Paged<
 /** The user's playlists for the sidebar, in YouTube's order (most recent activity first). */
 export async function fetchLibraryPlaylists(): Promise<MusicItem[]> {
   const { data } = await fetchLibrary('playlists');
-  return data.grid.filter((item) => item.kind === 'playlist');
+  return data.grid.filter((item) => item.kind === 'playlist' && !isLikedMusic(item.id));
 }
 
 export type LikeStatus = 'LIKE' | 'DISLIKE' | 'INDIFFERENT';

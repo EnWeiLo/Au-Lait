@@ -10,6 +10,7 @@ import {
   ArtistsIcon,
   DownloadsNavIcon,
   HomeIcon,
+  LikedIcon,
   MadeForYouIcon,
   NewIcon,
   RecentlyAddedIcon,
@@ -23,7 +24,7 @@ import { isQueueSourceCurrent } from '@/components/music/nowPlayingMatch';
 import { PlayingIndicator } from '@/components/music/PlayingIndicator';
 import { config } from '@/config';
 import { desktop } from '@/desktop';
-import { LIBRARY_SECTIONS, type LibrarySection } from '@/data/music/library';
+import { LIBRARY_SECTIONS, LIKED_MUSIC_PLAYLIST, LIKED_MUSIC_TITLE, type LibrarySection } from '@/data/music/library';
 import { useLibraryPlaylists, useSignedIn } from '@/data/music/queries';
 import { useSpotifyPlaylists } from '@/data/spotify/queries';
 import { useExtensionUpdate } from '@/extension/useExtensionUpdate';
@@ -60,6 +61,7 @@ const LIBRARY_ICONS: Record<Exclude<LibrarySection, 'playlists'>, NavItem['Icon'
 };
 
 const LIBRARY: NavItem[] = [
+  { to: `/playlist/${LIKED_MUSIC_PLAYLIST}`, label: LIKED_MUSIC_TITLE, Icon: LikedIcon },
   ...(Object.keys(LIBRARY_ICONS) as (keyof typeof LIBRARY_ICONS)[]).map((section) => ({
     to: `/library/${section}`,
     label: LIBRARY_SECTIONS[section].title,

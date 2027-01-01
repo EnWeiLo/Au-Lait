@@ -22,3 +22,6 @@ export function isLibrarySection(value: string): value is LibrarySection {
 
 /** YouTube's "Liked Music" auto-playlist. */
 export const LIKED_MUSIC_PLAYLIST = 'LM';
+export const LIKED_MUSIC_TITLE = 'Liked Music';
+/** It has a row of its own in the sidebar, and a star for a cover: not one more among the playlists. */
+export const isLikedMusic = (id: string): boolean => id === LIKED_MUSIC_PLAYLIST || id === `VL${LIKED_MUSIC_PLAYLIST}`;
